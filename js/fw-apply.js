@@ -19,6 +19,7 @@
     restaurant: { name: "Restaurant", icon: "bag", blurb: "List your restaurant, publish your menu and receive delivery or pickup orders.", steps: ["role", "you", "restaurant", "docs", "review"], workspace: "restaurant/index.html" }
   };
   const STEP_TITLE = { role: "What would you like to do?", you: "Your details", courier: "Your vehicle and areas", ops: "Your availability", seller: "About your selling", restaurant: "About your restaurant", docs: "Verify your identity", review: "Check and submit" };
+  const STEP_SHORT = { role: "Role", you: "Details", courier: "Vehicle", ops: "Availability", seller: "Selling", restaurant: "Restaurant", docs: "Identity", review: "Review" };
   const STATUS = { pending: ["info", "In review"], needs_info: ["warn", "We need more from you"], approved: ["good", "Approved"], rejected: ["bad", "Not accepted"], withdrawn: ["", "Withdrawn"], suspended: ["bad", "Suspended"] };
 
   const A = { client: null, user: null, roles: [], apps: [], appsOk: true, step: 0, errors: {}, files: {}, previews: {}, busy: false, done: null };
@@ -72,7 +73,7 @@
   const chips = (id, label, opts, hint) => field(id, label, '<div class="fw-chips" role="group" aria-label="' + esc(label) + '">' + opts.map(o => '<button class="fw-chip" type="button" data-multi="' + id + '" data-v="' + esc(o[0]) + '" aria-pressed="' + F[id].includes(o[0]) + '">' + esc(o[1]) + "</button>").join("") + "</div>", hint);
   const drop = (id, label, hint, accept) => {
     const f = A.files[id], p = A.previews[id];
-    return '<div class="fw-field"><span>' + esc(label) + '</span><label class="ap-drop ' + (f ? "ap-drop--ok" : "") + '">' + (p ? '<img alt="Preview of ' + esc(label) + '" src="' + esc(p) + '">' : f ? "<b>" + esc(f.name) + "</b>" : FW.icon("upload")) + "<span>" + (f ? "Tap to replace" : "Tap to choose a file") + '</span><input type="file" data-file="' + id + '" accept="' + accept + '"></label><small>' + esc(hint) + '</small><div class="fw-err" data-err="' + id + '" role="alert">' + esc(A.errors[id] || "") + "</div></div>";
+    return '<div class="fw-field"><span>' + esc(label) + '</span><label class="ap-drop ' + (f ? "ap-drop--ok" : "") + '">' + (p ? '<img alt="Preview of ' + esc(label) + '" src="' + esc(p) + '">' : '<span class="ap-drop__ico">' + (f ? FW.icon("check") : FW.icon("upload")) + "</span>") + "<strong>" + (f ? esc(f.name) : "Upload a photo or PDF") + "</strong><em>" + (f ? "Tap to replace" : "Tap to choose a file, or take a photo") + '</em><input type="file" data-file="' + id + '" accept="' + accept + '"></label><small>' + esc(hint) + '</small><div class="fw-err" data-err="' + id + '" role="alert">' + esc(A.errors[id] || "") + "</div></div>";
   };
 
   function stepBody(name) {
@@ -94,7 +95,7 @@
 
   function wizard() {
     const list = steps(), n = list.length, name = stepName(), last = A.step >= n - 1;
-    return '<section class="fw-card ap-wizard" id="apWizard"><div class="ap-wizard__head"><div class="fw-steps" aria-hidden="true">' + list.map((s, i) => '<i class="' + (i <= A.step ? "is-done" : "") + '"></i>').join("") + '</div><div><span class="fw-faint" style="font-size:13px">Step ' + (A.step + 1) + " of " + n + "</span><h2>" + STEP_TITLE[name] + '</h2></div></div><div class="ap-wizard__body">' + stepBody(name) + '</div><div class="ap-wizard__foot">' + (A.step > 0 ? '<button class="fw-btn" type="button" data-act="back">Back</button>' : "<span></span>") + '<button class="fw-btn fw-btn--primary" type="button" data-act="' + (last ? "submit" : "next") + '"' + (A.busy ? " disabled" : "") + ">" + (last ? (A.busy ? "Submitting…" : "Submit application") : "Continue") + "</button></div></section>";
+    return '<section class="fw-card ap-wizard" id="apWizard"><div class="ap-wizard__head"><ol class="ap-stp" style="--n:' + n + ';--p:' + (n > 1 ? A.step / (n - 1) : 0) + '" aria-label="Progress">' + list.map((x, i) => '<li class="' + (i < A.step ? "is-done" : i === A.step ? "is-now" : "") + '"' + (i === A.step ? ' aria-current="step"' : "") + "><b>" + (i < A.step ? "&#10003;" : i + 1) + "</b><span>" + STEP_SHORT[x] + "</span></li>").join("") + '</ol><div class="ap-title"><span>Step ' + (A.step + 1) + " of " + n + "</span><h2>" + STEP_TITLE[name] + '</h2></div></div><div class="ap-wizard__body">' + stepBody(name) + '</div><div class="ap-wizard__foot">' + (A.step > 0 ? '<button class="fw-btn" type="button" data-act="back">Back</button>' : "<span></span>") + '<button class="fw-btn fw-btn--primary" type="button" data-act="' + (last ? "submit" : "next") + '"' + (A.busy ? " disabled" : "") + ">" + (last ? (A.busy ? "Submitting…" : "Submit application") : "Continue") + "</button></div></section>";
   }
 
   function appCard(a) {
@@ -109,11 +110,11 @@
 
   function render() {
     const main = $("#apMain");
-    if (!A.user) { const next = "worker-apply.html" + (F.role ? "?role=" + encodeURIComponent(F.role) : ""); main.innerHTML = hero() + '<section class="fw-card ap-app"><h2>Sign in to apply</h2><p class="fw-muted">You need a JulaDirect account so we can keep your application and documents safe.</p><div class="fw-row" style="flex-wrap:wrap"><a class="fw-btn fw-btn--primary" href="login.html?redirect=' + encodeURIComponent(next) + '">Sign in</a><a class="fw-btn" href="signup.html?redirect=' + encodeURIComponent(next) + '">Create an account</a></div></section>'; return; }
-    if (A.done) { main.innerHTML = '<section class="fw-card ap-done"><div class="fw-avatar" style="width:56px;height:56px">' + FW.icon("check").replace("<svg", '<svg style="width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2.4"') + '</div><h2>Application sent</h2><p class="fw-muted">Keep this reference. We\'ll update your status below, usually within two working days.</p><div class="ap-ref">' + esc(A.done.reference_code) + '</div><button class="fw-btn fw-btn--primary" type="button" data-act="again">View my applications</button></section>'; return; }
+    if (!A.user) { const next = "worker-apply.html" + (F.role ? "?role=" + encodeURIComponent(F.role) : ""); main.innerHTML = '<div class="ap-split">' + hero() + '<div class="ap-form"><section class="fw-card ap-app"><h2>Sign in to apply</h2><p class="fw-muted">You need a JulaDirect account so we can keep your application and documents safe.</p><div class="fw-row" style="flex-wrap:wrap"><a class="fw-btn fw-btn--primary" href="login.html?redirect=' + encodeURIComponent(next) + '">Sign in</a><a class="fw-btn" href="signup.html?redirect=' + encodeURIComponent(next) + '">Create an account</a></div></section></div></div>'; return; }
+    if (A.done) { main.innerHTML = '<div class="ap-split">' + hero() + '<div class="ap-form"><section class="fw-card ap-done"><div class="fw-avatar" style="width:56px;height:56px">' + FW.icon("check").replace("<svg", '<svg style="width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2.4"') + '</div><h2>Application sent</h2><p class="fw-muted">Keep this reference. We\'ll update your status below, usually within two working days.</p><div class="ap-ref">' + esc(A.done.reference_code) + '</div><button class="fw-btn fw-btn--primary" type="button" data-act="again">View my applications</button></section></div></div>'; return; }
     const hasOpenAll = A.apps.some(a => ["pending", "needs_info"].includes(a.status));
-    main.innerHTML = hero() + (A.apps.length ? '<div class="fw-stack"><h2 style="font-size:18px">Your applications</h2>' + A.apps.map(appCard).join("") + "</div>" : "") + (A.appsOk ? "" : '<div class="fw-note fw-note--warn">Application tracking needs a database update to be applied. You can still apply.</div>') +
-      '<div class="fw-stack"><h2 style="font-size:18px">' + (A.apps.length ? "Start a new application" : "Apply") + "</h2>" + wizard() + "</div>" + (hasOpenAll ? "" : "");
+    main.innerHTML = '<div class="ap-split">' + hero() + '<div class="ap-form">' + (A.apps.length ? '<div class="fw-stack"><h2 style="font-size:18px">Your applications</h2>' + A.apps.map(appCard).join("") + "</div>" : "") + (A.appsOk ? "" : '<div class="fw-note fw-note--warn">Application tracking needs a database update to be applied. You can still apply.</div>') +
+      '<div class="fw-stack">' + (A.apps.length ? '<h2 style="font-size:18px">Start a new application</h2>' : "") + wizard() + "</div></div></div>";
   }
   const HERO = {
     seller: { brand: "Sell on JulaDirect", title: "Become a Seller on JulaDirect", text: "Open your own store, list products for free and sell to customers across The Gambia. It takes a few minutes. Your ID stays private and you can track your application here.", perks: [["Free to list", "Add as many products as you like. No listing fees."], ["Orders and delivery handled", "Couriers collect and deliver. You track every order."], ["Verified badge", "Pass a quick ID check and earn buyers' trust."]] },
@@ -124,7 +125,8 @@
   const hero = () => {
     const h = heroFor(), brand = document.querySelector(".ap-brand span"); if (brand) brand.textContent = h.brand; document.title = h.title + " · JulaDirect";
     const perks = h.perks.concat(HERO[F.role] ? [["Private and safe", "Your ID is only seen by the review team."]] : []);
-    return '<div class="ap-hero"><h1>' + esc(h.title) + "</h1><p>" + esc(h.text) + '</p></div><div class="ap-perks">' + perks.map(x => '<div class="ap-perk"><b>' + esc(x[0]) + "</b><span>" + esc(x[1]) + "</span></div>").join("") + "</div>";
+    const tick = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+    return '<aside class="ap-side"><span class="ap-kick">' + esc(h.brand) + '</span><h1>' + esc(h.title) + "</h1><p>" + esc(h.text) + '</p><ul class="ap-pts">' + perks.map(x => "<li><i>" + tick + "</i><div><b>" + esc(x[0]) + "</b><span>" + esc(x[1]) + "</span></div></li>").join("") + '</ul><p class="ap-help">Need help? Email <a href="mailto:juladirect@gmail.com">juladirect@gmail.com</a></p></aside>';
   };
 
   /* ---------- actions ---------- */
