@@ -547,7 +547,8 @@
                             phone: phone,
                             country: "The Gambia",
                             region: region || "Greater Banjul",
-                            area: area || ""
+                            area: area || "",
+                            profile_complete: Boolean(phone && firstName && lastName)
                         }
                     }
                 });

@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Personal details — JulaDirect</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../css/auth.css">
+<script>try{if(localStorage.getItem("gambasket-theme")==="dark")document.documentElement.classList.add("dark")}catch(e){}</script>
+<style>
+.pd-card{background:var(--surface,#fff);border:1px solid var(--border,#e2e8f0);border-radius:24px;padding:30px 26px;box-shadow:0 25px 70px rgba(15,23,42,.08)}
+.pd-who{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:var(--blue-100,#e8f0ff);margin-bottom:20px;font-size:13.5px;color:var(--navy,#0b1a4a)}
+.pd-who img,.pd-who i{width:38px;height:38px;border-radius:50%;flex:none;object-fit:cover;background:#cfe0ff;display:grid;place-items:center;font-style:normal;font-weight:800;color:#1450e6}
+.pd-who b{display:block;font-size:14px}.pd-who span{opacity:.75;word-break:break-all}
+.pd-form{display:grid;gap:16px}.pd-hint{font-size:12.5px;color:var(--text-secondary,#64748b);margin:0}
+.pd-phone{display:grid;grid-template-columns:96px 1fr;gap:10px}.pd-pre{display:flex;align-items:center;justify-content:center;gap:6px;min-height:50px;border:1px solid var(--border,#d7e0f0);border-radius:12px;background:#f5f8ff;font-weight:700;color:var(--navy,#0b1a4a)}
+.pd-bday{display:grid;grid-template-columns:.8fr 1.4fr 1fr;gap:10px}.pd-bday select,.pd-bday input{min-height:50px;border:1px solid var(--border,#d7e0f0);border-radius:12px;padding:0 12px;font:inherit;background:#fff;color:inherit;width:100%;box-sizing:border-box}
+.pd-bday select:focus,.pd-bday input:focus{outline:0;border-color:var(--blue,#1450e6);box-shadow:0 0 0 4px var(--blue-100,#e8f0ff)}
+.pd-bad input,.pd-bad select{border-color:#d92d20!important}.pd-msg{display:none;color:#b42318;font-size:12.5px;font-weight:600}.pd-bad .pd-msg{display:block}
+.pd-help{margin:22px 0 0;text-align:center;font-size:13px;color:var(--text-secondary,#64748b)}
+html.dark .pd-card{background:#101a33;border-color:#24325a}html.dark .pd-pre{background:#16213f;color:#fff}html.dark .pd-bday select,html.dark .pd-bday input{background:#16213f;color:#fff;border-color:#2a3a68}
+@media(max-width:480px){.pd-card{padding:22px 16px}.pd-bday{grid-template-columns:.8fr 1.3fr 1fr}}
+</style>
+<script src="../js/jd-jelly.js" defer></script>
+</head>
+<body>
+<div class="auth-page">
+<header class="auth-topbar"><a href="../index.html" class="auth-logo"><svg class="auth-logo__mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="10" fill="currentColor"/><path d="M10 12.5h12l-1 10a2 2 0 0 1-2 1.8h-6a2 2 0 0 1-2-1.800l-1-10Z" fill="#fff"/><path d="M12.800 12.500V11a3.200 3.200 0 0 1 6.400 0v1.500" fill="none" stroke="#fff" stroke-width="1.800" stroke-linecap="round"/></svg><span>JulaDirect</span></a></header>
+<main class="auth-main"><div class="auth-container" style="width:min(460px,100%)">
+<div class="auth-heading"><h1>Personal details</h1><p>We just need you to fill in some details.</p></div>
+<div class="pd-card">
+<div class="pd-who" id="who" hidden></div>
+<form class="pd-form" id="pd" novalidate>
+<div class="form-error" id="pdErr" role="alert"></div>
+<div class="field" data-f="first"><label class="field-label" for="first">First name</label><input id="first" autocomplete="given-name" placeholder="First name"><p class="pd-hint">Please type your first name as in your national ID</p><span class="pd-msg">Enter your first name.</span></div>
+<div class="field" data-f="last"><label class="field-label" for="last">Last name</label><input id="last" autocomplete="family-name" placeholder="Last name"><p class="pd-hint">Please type your last name as in your national ID</p><span class="pd-msg">Enter your last name.</span></div>
+<div class="field" data-f="bd"><label class="field-label">Birth date</label><div class="pd-bday"><select id="bd" aria-label="Day"><option value="">Day</option></select><select id="bm" aria-label="Month"><option value="">Month</option></select><select id="by" aria-label="Year"><option value="">Year</option></select></div><p class="pd-hint">Please type a valid birth date</p><span class="pd-msg">Choose a valid birth date. You must be 16 or older.</span></div>
+<div class="field" data-f="phone"><label class="field-label" for="phone">Phone number</label><div class="pd-phone"><div class="pd-pre" aria-label="Country code">🇬🇲 +220</div><input id="phone" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="7 digit number" maxlength="9"></div><p class="pd-hint">We use it for order and delivery updates.</p><span class="pd-msg">Enter a valid 7 digit Gambian phone number.</span></div>
+<div class="checkbox-row" data-f="terms"><input id="terms" type="checkbox"><label for="terms">I read and consented to the <a class="auth-link" href="../terms.html" target="_blank" rel="noopener">Terms and Conditions</a> and <a class="auth-link" href="../privacy.html" target="_blank" rel="noopener">Privacy Policy</a></label></div>
+<span class="pd-msg" id="termsMsg" style="margin-top:-8px">Please accept the Terms and Privacy Policy to continue.</span>
+<div class="checkbox-row"><input id="mkt" type="checkbox"><label for="mkt">I consent to receive marketing communications and offers</label></div>
+<button class="primary-btn" id="go" type="submit">Continue</button>
+</form></div>
+<p class="pd-help">Need help? <a class="auth-link" href="mailto:juladirect@gmail.com">Contact our Help Center</a> at juladirect@gmail.com</p>
+</div></main></div>
+<script src="../js/config.js"></script><script src="../js/supabase.js"></script><script src="../js/auth-errors.js"></script><script src="../js/jd-profile-gate.js"></script>
+<script>
+(async function(){
+const $=s=>document.querySelector(s), G=window.JDProfileGate;
+const redirect=G.safeRedirect(new URLSearchParams(location.search).get("redirect"));
+await window.GamBasketAuth.ready();
+const user=await window.GamBasketAuth.getUser();
+if(!user){location.replace("../login.html?redirect="+encodeURIComponent("auth/complete-profile.html"));return}
+if(G.isComplete(user,null)){location.replace(redirect);return}
+const m=user.user_metadata||{}, full=(m.full_name||m.name||"").trim().split(/\s+/);
+$("#first").value=m.first_name||m.given_name||full[0]||"";$("#last").value=m.last_name||m.family_name||(full.length>1?full.slice(1).join(" "):"")||"";
+const w=$("#who");w.hidden=false;const pic=m.avatar_url||m.picture;w.innerHTML=(pic?`<img src="${pic.replace(/"/g,"")}" alt="" referrerpolicy="no-referrer">`:`<i>${(user.email||"?")[0].toUpperCase()}</i>`)+`<div><b>Signed in with ${(user.app_metadata&&user.app_metadata.provider)==="google"?"Google":"your account"}</b><span>${(user.email||"").replace(/</g,"&lt;")}</span></div>`;
+const d=$("#bd"),mo=$("#bm"),y=$("#by");for(let i=1;i<=31;i++)d.add(new Option(i,i));["January","February","March","April","May","June","July","August","September","October","November","December"].forEach((n,i)=>mo.add(new Option(n,i+1)));const yr=new Date().getFullYear();for(let i=yr-16;i>=yr-100;i--)y.add(new Option(i,i));
+const ph=$("#phone");ph.oninput=()=>{ph.value=ph.value.replace(/\D/g,"").replace(/^220/,"").slice(0,7).replace(/^(\d{3})(\d)/,"$1 $2")};
+const bad=(k,on)=>{const e=document.querySelector(`[data-f="${k}"]`);if(e)e.classList.toggle("pd-bad",on);return on};
+$("#pd").addEventListener("submit",async e=>{e.preventDefault();const err=$("#pdErr");err.classList.remove("show");
+const first=$("#first").value.trim(),last=$("#last").value.trim(),digits=ph.value.replace(/\D/g,"");
+const bdOk=(()=>{if(!d.value||!mo.value||!y.value)return false;const dt=new Date(+y.value,mo.value-1,+d.value);if(dt.getMonth()+1!==+mo.value)return false;const age=new Date(Date.now()-dt.getTime()).getUTCFullYear()-1970;return age>=16})();
+let f=false;f=bad("first",first.length<2)||f;f=bad("last",last.length<2)||f;f=bad("bd",!bdOk)||f;f=bad("phone",!/^\d{7}$/.test(digits))||f;const tOk=$("#terms").checked;$("#termsMsg").style.display=tOk?"none":"block";if(f||!tOk)return;
+const b=$("#go");b.disabled=true;b.textContent="Saving…";
+const res=await G.save(user,{first,last,phone:"+220"+digits,birth:`${y.value}-${String(mo.value).padStart(2,"0")}-${String(d.value).padStart(2,"0")}`,marketing:$("#mkt").checked});
+if(!res.ok){err.textContent=res.message;err.classList.add("show");b.disabled=false;b.textContent="Continue";return}
+location.replace(redirect)})
+})();
+</script>
+</body></html>

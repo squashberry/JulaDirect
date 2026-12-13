@@ -193,6 +193,7 @@
 <script src="../js/supabase.js"></script>
 <script src="../js/auth-errors.js"></script>
 <script src="../js/auth-guard.js"></script>
+<script src="../js/jd-profile-gate.js"></script>
 
 
 <script>
@@ -607,6 +608,19 @@
 
     }
 
+
+    /*
+     * First sign-in with Google (or any account lacking real details):
+     * collect personal details and consent before entering the marketplace.
+     */
+    try {
+        if (window.JDProfileGate && await window.JDProfileGate.needs(session.user)) {
+            window.location.replace("complete-profile.html?redirect=" + encodeURIComponent(safeRedirect));
+            return;
+        }
+    } catch (error) {
+        console.warn("[JulaDirect Callback] Profile gate skipped:", error);
+    }
 
     /*
      * ---------------------------------------------------------
