@@ -18,7 +18,7 @@
     seller: { name: "Seller", icon: "bag", blurb: "Sell products on JulaDirect with your own store.", steps: ["role", "you", "seller", "docs", "review"], workspace: "supplier/index.html" },
     restaurant: { name: "Restaurant", icon: "bag", blurb: "List your restaurant, publish your menu and receive delivery or pickup orders.", steps: ["role", "you", "restaurant", "docs", "review"], workspace: "restaurant/index.html" }
   };
-  const STEP_TITLE = { role: "What would you like to do?", you: "About you", courier: "Your vehicle and areas", ops: "Your availability", seller: "About your selling", restaurant: "About your restaurant", docs: "Verify your identity", review: "Check and submit" };
+  const STEP_TITLE = { role: "What would you like to do?", you: "Your details", courier: "Your vehicle and areas", ops: "Your availability", seller: "About your selling", restaurant: "About your restaurant", docs: "Verify your identity", review: "Check and submit" };
   const STATUS = { pending: ["info", "In review"], needs_info: ["warn", "We need more from you"], approved: ["good", "Approved"], rejected: ["bad", "Not accepted"], withdrawn: ["", "Withdrawn"], suspended: ["bad", "Suspended"] };
 
   const A = { client: null, user: null, roles: [], apps: [], appsOk: true, step: 0, errors: {}, files: {}, previews: {}, busy: false, done: null };
@@ -27,7 +27,7 @@
   const saveDraft = () => { try { localStorage.setItem(DRAFT_KEY, JSON.stringify(Object.assign({}, F, { agree: false }))); } catch (e) { /* storage blocked */ } };
   const loadDraft = () => { try { const d = JSON.parse(localStorage.getItem(DRAFT_KEY) || "null"); if (d && typeof d === "object") F = Object.assign(F, d); } catch (e) { /* ignore */ } };
   const clearDraft = () => { try { localStorage.removeItem(DRAFT_KEY); } catch (e) { /* ignore */ } };
-  const steps = () => (F.role && ROLES[F.role] ? ROLES[F.role].steps : ["role"]);
+  const steps = () => (F.role && ROLES[F.role] ? (A.pre ? ROLES[F.role].steps.filter(x => x !== "role") : ROLES[F.role].steps) : ["role"]);
   const stepName = () => steps()[Math.min(A.step, steps().length - 1)];
   const phoneRe = /^\+?[0-9][0-9 ()-]{6,19}$/;
   const clean = n => String(n).replace(/[^a-zA-Z0-9._-]/g, "_").slice(-100) || "document";
@@ -78,7 +78,7 @@
   function stepBody(name) {
     if (name === "role") return '<div class="ap-roles" role="group" aria-label="Choose a role">' + Object.keys(ROLES).map(k => { const r = ROLES[k], has = A.roles.includes(k); return '<button class="ap-role" type="button" data-role="' + k + '" aria-pressed="' + (F.role === k) + '"' + (has ? " disabled" : "") + ">" + FW.icon(r.icon) + "<b>" + r.name + "</b><span>" + (has ? "You already have this role." : r.blurb) + "</span></button>"; }).join("") + '</div><div class="fw-err" data-err="role" role="alert">' + esc(A.errors.role || "") + "</div>";
     if (name === "you") return '<div class="ap-cols">' + input("name", "Full name", { autocomplete: "name", max: 150, hint: "As it appears on your ID." }) + input("phone", "Phone number", { type: "tel", autocomplete: "tel", inputmode: "tel", max: 20, placeholder: "+220 …" }) + "</div>" + select("location", "Area where you live", AREAS.map(a => [a, a])) +
-      (F.role !== "seller" ? '<div class="ap-cols">' + input("ecName", "Emergency contact name", { max: 150 }) + input("ecPhone", "Emergency contact phone", { type: "tel", inputmode: "tel", max: 20 }) + "</div>" : "");
+      (F.role !== "seller" && F.role !== "restaurant" ? '<div class="ap-cols">' + input("ecName", "Emergency contact name", { max: 150 }) + input("ecPhone", "Emergency contact phone", { type: "tel", inputmode: "tel", max: 20 }) + "</div>" : "");
     if (name === "courier") return '<div class="ap-cols">' + select("vehicle", "Vehicle", VEHICLES) + input("plate", "Plate number", { max: 30, hint: "Leave empty for a bicycle." }) + "</div>" + chips("areas", "Areas you can deliver in", AREAS.filter(a => a !== "Other").map(a => [a, a])) + chips("days", "Days you usually work", DAYS.map(d => [d, d])) + select("shift", "Best time of day", SHIFTS) + field("experience", "Delivery experience (optional)", '<textarea class="fw-textarea" id="ap-experience" data-f="experience" maxlength="1000" placeholder="Tell us about any delivery or driving experience.">' + esc(F.experience) + "</textarea>") +
       field("phoneOk", "Smartphone", '<label class="ap-check"><input type="checkbox" data-f="phoneOk"' + (F.phoneOk ? " checked" : "") + '><span>I have a smartphone with mobile data to use the Courier Workspace.</span></label>');
     if (name === "ops") return '<div class="ap-cols">' + input("hours", "Hours you can work per week", { type: "number", inputmode: "numeric", min: 1, max: 2, placeholder: "e.g. 20" }) + select("shift", "Best time of day", SHIFTS) + "</div>" + chips("languages", "Languages you speak", LANGS.map(l => [l, l])) + chips("days", "Days you can work", DAYS.map(d => [d, d])) + field("experience", "Relevant experience (optional)", '<textarea class="fw-textarea" id="ap-experience" data-f="experience" maxlength="1000" placeholder="Customer support, moderation, admin work, anything relevant.">' + esc(F.experience) + "</textarea>");
@@ -115,7 +115,17 @@
     main.innerHTML = hero() + (A.apps.length ? '<div class="fw-stack"><h2 style="font-size:18px">Your applications</h2>' + A.apps.map(appCard).join("") + "</div>" : "") + (A.appsOk ? "" : '<div class="fw-note fw-note--warn">Application tracking needs a database update to be applied. You can still apply.</div>') +
       '<div class="fw-stack"><h2 style="font-size:18px">' + (A.apps.length ? "Start a new application" : "Apply") + "</h2>" + wizard() + "</div>" + (hasOpenAll ? "" : "");
   }
-  const hero = () => '<div class="ap-hero"><h1>Work with JulaDirect</h1><p>Become a seller, list your restaurant, deliver orders or help run the marketplace. Apply in a few minutes, upload your documents privately and track your application here.</p></div><div class="ap-perks"><div class="ap-perk"><b>Paid per task</b><span>Earnings are tracked in your workspace. Request a payout any time you reach the minimum.</span></div><div class="ap-perk"><b>Work when you want</b><span>Go online or offline whenever it suits you.</span></div><div class="ap-perk"><b>Private and safe</b><span>Your ID is only seen by the review team.</span></div></div>';
+  const HERO = {
+    seller: { brand: "Sell on JulaDirect", title: "Become a Seller on JulaDirect", text: "Open your own store, list products for free and sell to customers across The Gambia. It takes a few minutes. Your ID stays private and you can track your application here.", perks: [["Free to list", "Add as many products as you like. No listing fees."], ["Orders and delivery handled", "Couriers collect and deliver. You track every order."], ["Verified badge", "Pass a quick ID check and earn buyers' trust."]] },
+    restaurant: { brand: "List your restaurant", title: "Bring your restaurant to JulaDirect", text: "Publish your menu, receive delivery and pickup orders, and accept JulaDirect gift cards. Apply in a few minutes and track your application here.", perks: [["Menu live in minutes", "Build your menu and set your own prices."], ["Delivery and pickup", "Customers order in the app. You prepare, we deliver."], ["Gift cards welcome", "Get paid for every JulaDirect gift card spent with you."]] }
+  };
+  const WORK = { brand: "Work with us", title: "Work with JulaDirect", text: "Deliver orders or help run the marketplace. Apply in a few minutes, upload your documents privately and track your application here.", perks: [["Paid per task", "Earnings are tracked in your workspace. Request a payout any time you reach the minimum."], ["Work when you want", "Go online or offline whenever it suits you."], ["Private and safe", "Your ID is only seen by the review team."]] };
+  const heroFor = () => (F.role && HERO[F.role]) || (A.pre ? null : { brand: "Work with us", title: "Work with JulaDirect", text: "Become a seller, list your restaurant, deliver orders or help run the marketplace. Apply in a few minutes, upload your documents privately and track your application here.", perks: WORK.perks }) || WORK;
+  const hero = () => {
+    const h = heroFor(), brand = document.querySelector(".ap-brand span"); if (brand) brand.textContent = h.brand; document.title = h.title + " · JulaDirect";
+    const perks = h.perks.concat(HERO[F.role] ? [["Private and safe", "Your ID is only seen by the review team."]] : []);
+    return '<div class="ap-hero"><h1>' + esc(h.title) + "</h1><p>" + esc(h.text) + '</p></div><div class="ap-perks">' + perks.map(x => '<div class="ap-perk"><b>' + esc(x[0]) + "</b><span>" + esc(x[1]) + "</span></div>").join("") + "</div>";
+  };
 
   /* ---------- actions ---------- */
   async function loadApps() {
@@ -204,7 +214,7 @@
   (async function () {
     FW.hydrateIcons(document); loadDraft();
     const requestedRole = new URLSearchParams(location.search).get("role");
-    if (requestedRole && ROLES[requestedRole]) { F.role = requestedRole; A.step = 1; }
+    if (requestedRole && ROLES[requestedRole]) { F.role = requestedRole; A.pre = true; A.step = 0; }
     try {
       await window.GamBasketAuth.ready(); A.client = window.GamBasketAuth.getClient(); A.user = await window.GamBasketAuth.getUser();
       FW.state.client = A.client; FW.state.user = A.user;
@@ -212,7 +222,7 @@
         const [prof, roles] = await Promise.all([A.client.from("profiles").select("first_name,last_name,phone").eq("id", A.user.id).maybeSingle(), A.client.from("user_roles").select("role_id").eq("user_id", A.user.id).eq("is_active", true)]);
         A.roles = (roles.data || []).map(r => r.role_id);
         const p = prof.data || {}; if (!F.name) F.name = [p.first_name, p.last_name].filter(Boolean).join(" "); if (!F.phone && p.phone) F.phone = p.phone;
-        if (F.role && A.roles.includes(F.role)) { F.role = ""; A.step = 0; }
+        if (F.role && A.roles.includes(F.role)) { F.role = ""; A.pre = false; A.step = 0; }
         await loadApps();
       }
     } catch (e) { console.error("[apply] boot:", e); FW.toast(FW.errText(e), "bad"); }
