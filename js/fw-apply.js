@@ -84,7 +84,7 @@
     m.addEventListener("click", e => { if (e.target === m) m.remove(); }); document.body.appendChild(m); const b = m.querySelector("[data-act=giftclose]"); if (b) b.focus();
   }
   function stepBody(name) {
-    if (name === "role") return '<div class="ap-roles" role="group" aria-label="Choose a role">' + Object.keys(ROLES).map(k => { const r = ROLES[k], has = A.roles.includes(k); return '<button class="ap-role" type="button" data-role="' + k + '" aria-pressed="' + (F.role === k) + '"' + (has ? " disabled" : "") + ">" + FW.icon(r.icon) + "<b>" + r.name + "</b><span>" + (has ? "You are already " + r.an + "." : r.blurb) + "</span></button>"; }).join("") + '</div><div class="fw-err" data-err="role" role="alert">' + esc(A.errors.role || "") + "</div>";
+    if (name === "role") return '<div class="ap-roles" role="group" aria-label="Choose a role">' + Object.keys(ROLES).map(k => { const r = ROLES[k], has = A.roles.includes(k), rev = !has && openFor(k); return '<button class="ap-role" type="button" data-role="' + k + '" aria-pressed="' + (F.role === k) + '"' + (has || rev ? " disabled" : "") + ">" + FW.icon(r.icon) + "<b>" + r.name + "</b><span>" + (has ? "You are already " + r.an + "." : rev ? (rev.status === "needs_info" ? "We need more information from you." : "Your application is in review.") : r.blurb) + "</span></button>"; }).join("") + '</div><div class="fw-err" data-err="role" role="alert">' + esc(A.errors.role || "") + "</div>";
     if (name === "you") return '<div class="ap-cols">' + input("name", "Full name", { autocomplete: "name", max: 150, hint: "As it appears on your ID." }) + input("phone", "Phone number", { type: "tel", autocomplete: "tel", inputmode: "tel", max: 20, placeholder: "+220 …" }) + "</div>" + select("location", "Area where you live", AREAS.map(a => [a, a])) +
       (F.role !== "seller" && F.role !== "restaurant" ? '<div class="ap-cols">' + input("ecName", "Emergency contact name", { max: 150 }) + input("ecPhone", "Emergency contact phone", { type: "tel", inputmode: "tel", max: 20 }) + "</div>" : "");
     if (name === "courier") return '<div class="ap-cols">' + select("vehicle", "Vehicle", VEHICLES) + input("plate", "Plate number", { max: 30, hint: "Leave empty for a bicycle." }) + "</div>" + chips("areas", "Areas you can deliver in", AREAS.filter(a => a !== "Other").map(a => [a, a])) + chips("days", "Days you usually work", DAYS.map(d => [d, d])) + select("shift", "Best time of day", SHIFTS) + field("experience", "Delivery experience (optional)", '<textarea class="fw-textarea" id="ap-experience" data-f="experience" maxlength="1000" placeholder="Tell us about any delivery or driving experience.">' + esc(F.experience) + "</textarea>") +
@@ -100,7 +100,14 @@
       field("agree", "Confirmation", '<label class="ap-check"><input type="checkbox" data-f="agree"' + (F.agree ? " checked" : "") + '><span>I confirm that everything above is true and I agree to JulaDirect checking my documents. I understand that false information means my application will be rejected.</span></label>') + "</div>";
   }
 
+  const OPEN = ["pending", "needs_info"];
+  const openFor = role => A.apps.find(a => a.worker_type === role && OPEN.includes(a.status));
+  function blockedCard(role) {
+    const a = openFor(role), r = ROLES[role], need = a.status === "needs_info";
+    return '<section class="fw-card ap-block"><div class="ap-block__ico">' + FW.icon(need ? "inbox" : "check") + "</div><h2>" + (need ? "We need a bit more from you" : "Your application is in review") + "</h2><p class=\"fw-muted\">" + (need ? "Your " + esc(r.name.toLowerCase()) + " application is waiting on your reply. Answer the team's question in the application above and it goes straight back into review." : "You already sent a " + esc(r.name.toLowerCase()) + " application" + (a.reference_code ? " (<b>" + esc(a.reference_code) + "</b>)" : "") + ". We'll update its status here, usually within two working days. You can't send another one while it's in review.") + '</p><div class="fw-row" style="flex-wrap:wrap;justify-content:center"><button class="fw-btn fw-btn--primary" type="button" data-act="seeapps">View my application</button>' + (A.pre ? '<button class="fw-btn" type="button" data-act="other">Apply for something else</button>' : "") + "</div></section>";
+  }
   function wizard() {
+    if (F.role && openFor(F.role)) return blockedCard(F.role);
     const list = steps(), n = list.length, name = stepName(), last = A.step >= n - 1;
     return '<section class="fw-card ap-wizard" id="apWizard"><div class="ap-wizard__head"><ol class="ap-stp" style="--n:' + n + ';--p:' + (n > 1 ? A.step / (n - 1) : 0) + '" aria-label="Progress">' + list.map((x, i) => '<li class="' + (i < A.step ? "is-done" : i === A.step ? "is-now" : "") + '"' + (i === A.step ? ' aria-current="step"' : "") + "><b>" + (i < A.step ? "&#10003;" : i + 1) + "</b><span>" + STEP_SHORT[x] + "</span></li>").join("") + '</ol><div class="ap-title"><span>Step ' + (A.step + 1) + " of " + n + "</span><h2>" + STEP_TITLE[name] + '</h2></div></div><div class="ap-wizard__body">' + stepBody(name) + '</div><div class="ap-wizard__foot">' + (A.step > 0 ? '<button class="fw-btn" type="button" data-act="back">Back</button>' : "<span></span>") + '<button class="fw-btn fw-btn--primary" type="button" data-act="' + (last ? "submit" : "next") + '"' + (A.busy ? " disabled" : "") + ">" + (last ? (A.busy ? "Submitting…" : "Submit application") : "Continue") + "</button></div></section>";
   }
@@ -159,6 +166,8 @@
   }
   async function submit() {
     const e = validate("review"); A.errors = e; if (Object.keys(e).length) return render();
+    try { await loadApps(); } catch (x) { /* keep going with what we have */ }
+    if (openFor(F.role)) { FW.toast("You already have an application in review.", "warn"); return render(); }
     A.busy = true; render(); const uploaded = [];
     try {
       const idPath = await upload(A.files.id); uploaded.push(idPath);
@@ -199,6 +208,8 @@
     if (t.hasAttribute("data-role")) { F.role = t.getAttribute("data-role"); delete A.errors.role; saveDraft(); return render(); }
     if (t.hasAttribute("data-multi")) { const k = t.getAttribute("data-multi"), v = t.getAttribute("data-v"), i = F[k].indexOf(v); if (i < 0) F[k].push(v); else F[k].splice(i, 1); t.setAttribute("aria-pressed", String(i < 0)); delete A.errors[k]; const er = $('[data-err="' + k + '"]'); if (er) er.textContent = ""; return saveDraft(); }
     const act = t.getAttribute("data-act");
+    if (act === "seeapps") { const c = document.querySelector(".ap-app"); return c ? c.scrollIntoView({ behavior: "smooth", block: "center" }) : window.scrollTo({ top: 0, behavior: "smooth" }); }
+    if (act === "other") { F.role = ""; A.pre = false; A.step = 0; saveDraft(); history.replaceState(null, "", "worker-apply.html"); return render(); }
     if (act === "giftinfo") return giftInfo();
     if (act === "giftclose") { const pop = document.getElementById("apGiftPop"); if (pop) pop.remove(); return; }
     if (act === "next") { const er = validate(stepName()); A.errors = er; if (!Object.keys(er).length) { A.step++; } render(); return window.scrollTo({ top: $("#apWizard") ? $("#apWizard").offsetTop - 80 : 0 }); }
