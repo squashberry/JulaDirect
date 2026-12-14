@@ -1027,7 +1027,7 @@
             if (!session?.user || !client) return { items: [] };
             const { data, error } = await client
                 .from("conversations")
-                .select("id, product_id, order_id, created_at, updated_at, product:products(id, title, price, stock, status, main_image)")
+                .select("*, product:products(id, title, price, stock, status, main_image)")
                 .order("updated_at", { ascending: false });
             if (error) throw error;
             /* Batched + parallel: was 4 sequential queries per conversation. */
@@ -1060,6 +1060,8 @@
                     id: conversation.id,
                     product_id: conversation.product_id,
                     product: conversation.product,
+                    kind: conversation.kind || null,
+                    support_user_id: conversation.support_user_id || null,
                     other_user_name: otherProfile?.business_name || `${otherProfile?.first_name || "JulaDirect"} ${otherProfile?.last_name || "Member"}`.trim(),
                     other_user_id: otherId,
                     other_user_avatar: otherProfile?.avatar_url || null,
@@ -1079,12 +1081,33 @@
             return { conversation: data };
         },
 
+        startSupportConversation: async function () {
+            await this.ready();
+            const { data, error } = await this.getClient().rpc("start_support_conversation");
+            if (error) throw error;
+            return { conversation: data };
+        },
+
+        joinSupportConversation: async function (conversationId) {
+            await this.ready();
+            const { error } = await this.getClient().rpc("support_join", { p_conversation_id: conversationId });
+            if (error) throw error;
+            return { ok: true };
+        },
+
+        getSupportInbox: async function () {
+            await this.ready();
+            const { data, error } = await this.getClient().rpc("support_inbox");
+            if (error) throw error;
+            return { items: data || [] };
+        },
+
         getConversation: async function (conversationId) {
             await this.ready();
             const client = this.getClient();
             /* Everything that does not depend on another result runs together. */
             const [convRes, msgs, session, memRes] = await Promise.all([
-                client.from("conversations").select("id, product_id, order_id, created_at, updated_at, product:products(id, title, price, stock, status, main_image)").eq("id", conversationId).single(),
+                client.from("conversations").select("*, product:products(id, title, price, stock, status, main_image)").eq("id", conversationId).single(),
                 this.getConversationMessages(conversationId),
                 this.getSession(),
                 client.from("conversation_participants").select("user_id").eq("conversation_id", conversationId)

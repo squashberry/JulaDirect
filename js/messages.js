@@ -109,6 +109,12 @@
         return `<span class="ms-av ${cls}${online ? " is-online" : ""}">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : ch}<i class="ms-dot"></i></span>`;
     }
     const verifiedBadge = on => on ? `<span class="ms-vf">${IC.verified}</span>` : "";
+    /* Customer care: a support conversation has no product or order. The customer sees "JulaDirect Customer Care"; staff see the customer. */
+    const CARE = "JulaDirect Customer Care";
+    const isSupport = c => !!c && !c.product_id && !c.order_id && c.kind === "support";
+    const isMySupport = c => isSupport(c) && String(c.support_user_id || "") === String(state.user?.id || "");
+    const careAvatar = (cls = "") => `<span class="ms-av ms-av--care ${cls}" aria-hidden="true">${IC.chat}</span>`;
+    const CARE_QUICK = ["Where is my order?", "I have a payment problem", "Help with a gift card", "My delivery is late", "I can't sign in to my account"];
     function decorateIcons(root) { (root || document).querySelectorAll("[data-ms-ico]").forEach(el => { el.innerHTML = IC[el.getAttribute("data-ms-ico")] || ""; }); }
     function fillStaticIcons() {
         $("mobileChatBack").innerHTML = IC.back; $("chatOrderIcon").innerHTML = IC.bag; $("chatMore").innerHTML = IC.more;
@@ -137,7 +143,7 @@
         fillStaticIcons(); bindUI(); buildPopovers();
         $("conversationList").innerHTML = '<div class="ms-skel"></div><div class="ms-skel"></div><div class="ms-skel"></div>';
         /* Direct-to-chat links (?conversation / ?product): show the chat pane at once and open it first; the list loads after. */
-        const direct = /[?&](conversation|product)=/.test(location.search);
+        const direct = /[?&](conversation|product|support)=/.test(location.search);
         if (direct) {
             document.body.classList.add("ms-open"); $("chatEmpty").hidden = true;
             const chat = $("chatEmpty").parentNode, w = document.createElement("div");
@@ -158,6 +164,8 @@
     async function routeFromUrl(href) {
         const u = new URL(href, location.href);
         const conversationId = u.searchParams.get("conversation"), productId = u.searchParams.get("product");
+        if (u.searchParams.get("support") && !conversationId) { await openCare(); return; }
+        if (conversationId && u.searchParams.get("join") && window.GamBasketAuth.joinSupportConversation) { try { await window.GamBasketAuth.joinSupportConversation(conversationId); await loadConversations(); } catch (e) { console.warn("[JulaDirect Support Join]", e); } }
         if (conversationId) { if (state.active?.id !== conversationId) await openConversation(conversationId); }
         else if (productId && window.GamBasketAuth.startConversation) await startConversation(productId);
     }
@@ -176,14 +184,26 @@
 
     function renderConversations(animate) {
         const query = state.search.toLowerCase().trim();
-        const items = state.conversations.filter(i => !query || `${i.other_user_name} ${i.product?.title || ""} ${i.last_message}`.toLowerCase().includes(query));
+        const mine = state.conversations.find(isMySupport);
+        const items = state.conversations.filter(i => !isMySupport(i)).filter(i => !query || `${i.other_user_name} ${i.product?.title || ""} ${i.last_message}`.toLowerCase().includes(query));
         const unread = state.conversations.reduce((s, i) => s + Number(i.unread_count || 0), 0);
         const badge = $("unreadTotalBadge"); badge.textContent = unread > 99 ? "99+" : unread; badge.dataset.zero = unread ? "false" : "true";
-        $("conversationList").innerHTML = items.length ? items.map(i => `<button class="ms-row${state.active?.id === i.id ? " is-active" : ""}${i.unread_count ? " is-unread" : ""}" data-conversation-id="${esc(i.id)}" type="button">${avatar(i.other_user_name, i.other_user_avatar)}<span class="ms-row__main"><span class="ms-row__n"><span>${esc(i.other_user_name)}</span>${verifiedBadge(i.other_user_verified)}</span>${i.product?.title ? `<span class="ms-row__p">${esc(i.product.title)}</span>` : ""}<span class="ms-row__m">${esc(previewOf(i.last_message))}</span></span><span class="ms-row__meta"><time>${esc(time(i.last_message_at))}</time>${i.unread_count ? `<b class="ms-unread">${i.unread_count > 99 ? "99+" : i.unread_count}</b>` : ""}</span></button>`).join("")
-            : `<div class="ms-none"><div class="ms-empty__logo" style="width:64px;height:64px;border-radius:22px">${IC.chat}</div><strong>${query ? "No matches" : "No conversations yet"}</strong><span>${query ? "Try another name or product." : "Tap \"Message seller\" on any product to start chatting."}</span><a class="ms-btn" style="display:grid;place-items:center" href="explore.html">Browse products</a></div>`;
+        const careRow = (!query || "customer care support help".includes(query) || query.includes("care")) ? `<button class="ms-row ms-row--care${mine && state.active?.id === mine.id ? " is-active" : ""}${mine?.unread_count ? " is-unread" : ""}" data-care="1" data-conversation-id="${esc(mine?.id || "")}" type="button">${careAvatar()}<span class="ms-row__main"><span class="ms-row__n"><span>${CARE}</span>${verifiedBadge(true)}</span><span class="ms-row__m">${esc(mine ? previewOf(mine.last_message) : "Orders, payments, gift cards and your account")}</span></span><span class="ms-row__meta">${mine ? `<time>${esc(time(mine.last_message_at))}</time>` : ""}${mine?.unread_count ? `<b class="ms-unread">${mine.unread_count > 99 ? "99+" : mine.unread_count}</b>` : ""}</span></button>` : "";
+        $("conversationList").innerHTML = careRow + (items.length ? items.map(i => `<button class="ms-row${state.active?.id === i.id ? " is-active" : ""}${i.unread_count ? " is-unread" : ""}" data-conversation-id="${esc(i.id)}" type="button">${avatar(i.other_user_name, i.other_user_avatar)}<span class="ms-row__main"><span class="ms-row__n"><span>${esc(i.other_user_name)}</span>${verifiedBadge(i.other_user_verified)}</span>${i.product?.title ? `<span class="ms-row__p">${esc(i.product.title)}</span>` : ""}<span class="ms-row__m">${esc(previewOf(i.last_message))}</span></span><span class="ms-row__meta"><time>${esc(time(i.last_message_at))}</time>${i.unread_count ? `<b class="ms-unread">${i.unread_count > 99 ? "99+" : i.unread_count}</b>` : ""}</span></button>`).join("")
+            : `<div class="ms-none"><div class="ms-empty__logo" style="width:64px;height:64px;border-radius:22px">${IC.chat}</div><strong>${query ? "No matches" : "No seller chats yet"}</strong><span>${query ? "Try another name or product." : "Tap \"Message seller\" on any product to start chatting."}</span><a class="ms-btn" style="display:grid;place-items:center" href="explore.html">Browse products</a></div>`);
         if (animate) [...$("conversationList").children].slice(0, 9).forEach((el, i) => Spring.run(el, { y: 26, sx: .94, sy: .9, o: 0 }, {}, 170, 10, i * 55));
     }
 
+    async function openCare() {
+        const mine = state.conversations.find(isMySupport);
+        if (mine) { history.replaceState({}, "", `messages.html?conversation=${encodeURIComponent(mine.id)}`); await openConversation(mine.id); return; }
+        try {
+            const r = await window.GamBasketAuth.startSupportConversation();
+            const id = r?.conversation?.id || r?.id; if (!id) throw new Error("NO_ID");
+            history.replaceState({}, "", `messages.html?conversation=${encodeURIComponent(id)}`);
+            await loadConversations(); await openConversation(id);
+        } catch (error) { console.error("[JulaDirect Customer Care]", error); showToast("Customer care is not available yet", "Please try again shortly or email juladirect@gmail.com."); }
+    }
     async function startConversation(productId) {
         try {
             const result = await window.GamBasketAuth.startConversation(productId);
@@ -231,14 +251,15 @@
         el.classList.toggle("is-typing", state.peerTyping);
         if (state.peerTyping) el.textContent = "typing…";
         else if (state.peerOnline) el.innerHTML = '<i></i>Online';
-        else el.textContent = state.active?.other_user_verified ? "Verified seller" : "JulaDirect member";
+        else el.textContent = isMySupport(state.active) ? "JulaDirect support team" : isSupport(state.active) ? "Customer · support request" : state.active?.other_user_verified ? "Verified seller" : "JulaDirect member";
         av.classList.toggle("is-online", state.peerOnline);
     }
 
     function renderActive() {
         const item = state.active || {};
-        $("chatName").innerHTML = `<span>${esc(item.other_user_name || "JulaDirect Member")}</span>${verifiedBadge(item.other_user_verified)}`;
-        $("chatAvatar").outerHTML = avatar(item.other_user_name, item.other_user_avatar, "", false).replace('class="ms-av', 'id="chatAvatar" class="ms-av');
+        const care = isMySupport(item);
+        $("chatName").innerHTML = `<span>${esc(care ? CARE : (item.other_user_name || "JulaDirect Member"))}</span>${verifiedBadge(care || item.other_user_verified)}`;
+        $("chatAvatar").outerHTML = (care ? careAvatar() : avatar(item.other_user_name, item.other_user_avatar, "", false)).replace('class="ms-av', 'id="chatAvatar" class="ms-av');
         setStatus();
         const product = item.product, context = $("chatProductContext"), orderIcon = $("chatOrderIcon");
         if (product) {
@@ -259,7 +280,7 @@
     function tickFor(m) { return m.failed ? '<span class="fail">Not sent</span>' : m.pending ? IC.clock : m.is_read ? IC.ticks : IC.tick; }
     function renderMessages() {
         const flow = $("msFlow"), list = state.messages;
-        if (!list.length) { flow.innerHTML = `<div class="ms-start"><div class="ms-empty__logo">${IC.chat}</div><strong>Say hello</strong><span>Ask about availability, delivery, pickup or the price.</span><div class="ms-quick">${QUICK.map(q => `<button type="button" data-q="${esc(q)}">${esc(q)}</button>`).join("")}</div></div>`; Spring.run(flow.firstChild, { y: 20, sx: .8, sy: .8, o: 0 }, {}, 160, 8); [...flow.querySelectorAll(".ms-quick button")].forEach((b, i) => Spring.run(b, { y: 24, sx: .7, sy: .7, o: 0 }, {}, 220, 10, 120 + i * 60)); return; }
+        if (!list.length) { flow.innerHTML = `<div class="ms-start"><div class="ms-empty__logo">${IC.chat}</div><strong>${isMySupport(state.active) ? "How can we help?" : "Say hello"}</strong><span>${isMySupport(state.active) ? "Tell us what happened and our team will reply here. Have your order number ready if it is about an order." : "Ask about availability, delivery, pickup or the price."}</span><div class="ms-quick">${(isMySupport(state.active) ? CARE_QUICK : QUICK).map(q => `<button type="button" data-q="${esc(q)}">${esc(q)}</button>`).join("")}</div></div>`; Spring.run(flow.firstChild, { y: 20, sx: .8, sy: .8, o: 0 }, {}, 160, 8); [...flow.querySelectorAll(".ms-quick button")].forEach((b, i) => Spring.run(b, { y: 24, sx: .7, sy: .7, o: 0 }, {}, 220, 10, 120 + i * 60)); return; }
         const meName = state.user?.user_metadata?.first_name || "";
         let last = "", html = "";
         list.forEach((m, i) => {
@@ -536,7 +557,7 @@
     function bindUI() {
         bindJelly(document);
         $("conversationSearch").addEventListener("input", e => { state.search = e.target.value; renderConversations(); });
-        $("conversationList").addEventListener("click", e => { const row = e.target.closest("[data-conversation-id]"); if (!row) return; Spring.pop(row, .06, 320, 9); openConversation(row.dataset.conversationId); });
+        $("conversationList").addEventListener("click", e => { const row = e.target.closest("[data-conversation-id]"); if (!row) return; if (row.dataset.care && !row.dataset.conversationId) { Spring.pop(row, .06, 320, 9); openCare(); return; } Spring.pop(row, .06, 320, 9); openConversation(row.dataset.conversationId); });
         $("messageComposer").addEventListener("submit", e => { e.preventDefault(); if (state.rec) stopRecording(true); else if (modeOf() === "mic") startRecording(); else sendComposer(); });
         const input = $("messageInput");
         input.addEventListener("input", () => { autosizeState(); sendTyping(); });

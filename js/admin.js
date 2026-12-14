@@ -3166,7 +3166,32 @@
        MESSAGES
     ======================================================== */
 
+    let supportInbox = [];
+    async function loadSupportInbox() {
+        try {
+            const client = await getAdminClient();
+            const { data, error } = await client.rpc("support_inbox");
+            if (error) throw error;
+            supportInbox = data || [];
+        } catch (_) { supportInbox = null; }
+    }
+    function renderSupportInbox() {
+        const box = $("#supportInboxList"); if (!box) return;
+        if (supportInbox === null) { box.innerHTML = empty("Customer care inbox is not set up yet. Apply the customer care migration."); return; }
+        if (!supportInbox.length) { box.innerHTML = empty("No customer care chats yet."); return; }
+        box.innerHTML = supportInbox.map(c => `
+            <div class="admin-list-item">
+                <div class="admin-list-icon">C</div>
+                <div class="admin-list-copy">
+                    <strong>${escapeHtml(c.customer_name || "Customer")}${c.unread_from_customer ? ` · ${Number(c.unread_from_customer)} new` : ""}${c.handled ? "" : " · waiting for a reply"}</strong>
+                    <span>${escapeHtml(String(c.last_message || "No messages yet").slice(0, 110))}</span>
+                </div>
+                <a class="admin-btn" style="text-decoration:none" href="../messages.html?conversation=${encodeURIComponent(c.conversation_id)}&join=1">Open chat</a>
+            </div>`).join("");
+    }
+
     async function loadMessages() {
+        await loadSupportInbox();
 
         try {
 
@@ -3191,6 +3216,7 @@
 
 
     function renderMessages() {
+        renderSupportInbox();
 
         if (!messages.length) {
 

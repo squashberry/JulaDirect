@@ -257,3 +257,9 @@ body.ms-embed .ms-shell { height: 100dvh; min-height: 0; margin: 0; max-width: n
   .ms-send .ms-ic svg { width: 22px; height: 22px; }
   .ms-rec { min-height: 44px; }
 }
+
+/* Customer care channel */
+.ms-av--care { background: linear-gradient(135deg, #1d4ed8, #3b82f6); color: #fff; display: grid; place-items: center; }
+.ms-av--care svg { width: 52%; height: 52%; }
+.ms-row--care { border-bottom: 1px solid var(--ms-line, #e6ebf5); background: linear-gradient(0deg, rgba(37, 99, 235, .05), rgba(37, 99, 235, .05)); }
+.ms-row--care .ms-row__m { color: #4b5b82; }
