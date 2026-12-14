@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script src="js/jd-theme.js"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
     <script src="js/jd-splash-boot.js"></script>
@@ -92,6 +93,10 @@
                 </div>
 
                 <div class="ac-col">
+                    <section class="ac-card" aria-labelledby="h-look">
+                        <div class="ac-card__head"><h2 id="h-look">Appearance</h2></div>
+                        <label class="jd-switch ac-sw"><span><b>Dark mode</b><small>Off by default. Applies across JulaDirect on this device.</small></span><input type="checkbox" data-jd-theme-switch><span class="jd-switch__track" aria-hidden="true"></span></label>
+                    </section>
                     <section class="ac-card" aria-labelledby="h-account">
                         <div class="ac-card__head"><h2 id="h-account">Account</h2></div>
                         <a class="ac-row" href="settings.html"><span class="ac-ico" data-ico="user"></span><span class="ac-row__t"><b>Profile &amp; preferences</b><small>Name, phone, location, language and notification choices.</small></span><span class="ac-chev" data-ico="chevronRight" data-size="18"></span></a>
@@ -145,5 +150,10 @@
     <script src="js/jd-core.js"></script>
     <script src="js/jd-data.js"></script>
     <script src="js/me.js"></script>
+<script>
+(function(){function s(){var c=document.querySelectorAll("[data-jd-theme-switch]");c.forEach(function(i){i.checked=!!(window.JDTheme&&JDTheme.isDark());});}
+document.addEventListener("change",function(e){var t=e.target;if(t&&t.hasAttribute&&t.hasAttribute("data-jd-theme-switch")&&window.JDTheme)JDTheme.set(t.checked?"dark":"light");});
+window.addEventListener("gambasket:theme:change",s);document.addEventListener("DOMContentLoaded",s);window.addEventListener("load",s);setTimeout(s,300);})();
+</script>
 </body>
 </html>

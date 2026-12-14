@@ -1,8 +1,7 @@
 /* Mounts the new JulaDirect shell (header, footer, floating navigation) on pages
-   that still run on the legacy stylesheet, and keeps those pages light-themed. */
+   that still run on the legacy stylesheet, and follows the site theme. */
 (function () {
   "use strict";
-  document.documentElement.classList.remove("dark");
   var JD = window.JD;
   if (!JD || !JD.mountShell) return;
   var file = location.pathname.split("/").pop().replace(/\.html$/, "");
