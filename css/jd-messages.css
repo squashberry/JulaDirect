@@ -263,3 +263,5 @@ body.ms-embed .ms-shell { height: 100dvh; min-height: 0; margin: 0; max-width: n
 .ms-av--care svg { width: 52%; height: 52%; }
 .ms-row--care { border-bottom: 1px solid var(--ms-line, #e6ebf5); background: linear-gradient(0deg, rgba(37, 99, 235, .05), rgba(37, 99, 235, .05)); }
 .ms-row--care .ms-row__m { color: #4b5b82; }
+.ms-vf--official { color: #0b0f19; }
+html.dark .ms-vf--official { color: #f1f5ff; }

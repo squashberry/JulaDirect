@@ -3183,7 +3183,7 @@
             <div class="admin-list-item">
                 <div class="admin-list-icon">C</div>
                 <div class="admin-list-copy">
-                    <strong>${escapeHtml(c.customer_name || "Customer")}${c.unread_from_customer ? ` · ${Number(c.unread_from_customer)} new` : ""}${c.handled ? "" : " · waiting for a reply"}</strong>
+                    <strong>${escapeHtml(c.customer_name || "Customer")} · ${escapeHtml(({care:"Customer Care",international:"International",payments:"Payments",safety:"Trust & Safety",sellers:"Sellers",restaurants:"Restaurants",workers:"Workers"})[c.channel] || "Customer Care")}${c.unread_from_customer ? ` · ${Number(c.unread_from_customer)} new` : ""}${c.handled ? "" : " · waiting for a reply"}</strong>
                     <span>${escapeHtml(String(c.last_message || "No messages yet").slice(0, 110))}</span>
                 </div>
                 <a class="admin-btn" style="text-decoration:none" href="../messages.html?conversation=${encodeURIComponent(c.conversation_id)}&join=1">Open chat</a>

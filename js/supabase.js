@@ -1061,6 +1061,7 @@
                     product_id: conversation.product_id,
                     product: conversation.product,
                     kind: conversation.kind || null,
+                    support_channel: conversation.support_channel || null,
                     support_user_id: conversation.support_user_id || null,
                     other_user_name: otherProfile?.business_name || `${otherProfile?.first_name || "JulaDirect"} ${otherProfile?.last_name || "Member"}`.trim(),
                     other_user_id: otherId,
@@ -1081,9 +1082,16 @@
             return { conversation: data };
         },
 
-        startSupportConversation: async function () {
+        getSupportChannels: async function () {
             await this.ready();
-            const { data, error } = await this.getClient().rpc("start_support_conversation");
+            const { data, error } = await this.getClient().rpc("my_support_channels");
+            if (error) throw error;
+            return { channels: data || [] };
+        },
+
+        startSupportConversation: async function (channel) {
+            await this.ready();
+            const { data, error } = await this.getClient().rpc("start_support_conversation", { p_channel: channel || "care" });
             if (error) throw error;
             return { conversation: data };
         },

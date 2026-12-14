@@ -5,7 +5,7 @@
 (() => {
     "use strict";
     const JD = window.JD;
-    const state = { user: null, conversations: [], active: null, messages: [], channel: null, live: null, search: "", subscriptionToken: 0, openToken: 0, seen: new Set(), peerOnline: false, peerTyping: false, typingTimer: 0, lastTypingSent: 0, loaded: false };
+    const state = { chans: ["care"], user: null, conversations: [], active: null, messages: [], channel: null, live: null, search: "", subscriptionToken: 0, openToken: 0, seen: new Set(), peerOnline: false, peerTyping: false, typingTimer: 0, lastTypingSent: 0, loaded: false };
     const $ = id => document.getElementById(id);
     const qs = key => new URLSearchParams(location.search).get(key);
     const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" }[c]));
@@ -110,11 +110,21 @@
     }
     const verifiedBadge = on => on ? `<span class="ms-vf">${IC.verified}</span>` : "";
     /* Customer care: a support conversation has no product or order. The customer sees "JulaDirect Customer Care"; staff see the customer. */
-    const CARE = "JulaDirect Customer Care";
+    /* Official JulaDirect channels. Black badge = official JulaDirect; blue badge = verified seller. */
+    const CHANNELS = {
+        care: { name: "JulaDirect Customer Care", blurb: "Orders, payments, gift cards and your account", hello: "How can we help?", sub: "Tell us what happened and our team will reply here. Have your order number ready if it is about an order.", quick: ["Where is my order?", "I have a payment problem", "Help with a gift card", "My delivery is late", "I can't sign in to my account"] },
+        international: { name: "JulaDirect International", blurb: "Orders from abroad, shipping overseas and partnerships", hello: "JulaDirect International", sub: "Ordering for family in The Gambia, shipping abroad, or partnering with us from another country? Ask here.", quick: ["I'm ordering from outside The Gambia", "Can you ship my order abroad?", "I want to send a gift to family", "I'd like to partner with JulaDirect"] },
+        payments: { name: "Payments & Gift Cards", blurb: "Payments, refunds, payouts and gift cards", hello: "Payments & Gift Cards", sub: "Questions about a payment, a refund, a payout or a JulaDirect gift card.", quick: ["My payment went through but no order", "I want a refund", "My gift card won't activate", "When is my payout?"] },
+        safety: { name: "Trust & Safety", blurb: "Report a scam, fake listing or unsafe behaviour", hello: "Trust & Safety", sub: "Tell us about a suspicious seller, a fake listing or anything that felt unsafe. Reports are reviewed by the JulaDirect team.", quick: ["I want to report a seller", "This listing looks fake", "I think I was scammed", "Someone is harassing me"] },
+        sellers: { name: "Seller Support", blurb: "Listings, orders, verification and payouts for sellers", hello: "Seller Support", sub: "Help with your store, listings, verification, orders and payouts.", quick: ["My listing was rejected", "How do I get verified?", "I haven't received my payout", "Help with an order"] },
+        restaurants: { name: "Restaurant Support", blurb: "Menus, food orders and gift card payments for restaurants", hello: "Restaurant Support", sub: "Help with your restaurant profile, menu, incoming food orders and gift card payments.", quick: ["Update my menu", "A food order has a problem", "How do gift card payments work?", "I need to change my opening hours"] },
+        workers: { name: "JulaDirect Worker Care", blurb: "Support for couriers and operations workers", hello: "Worker Care", sub: "Help for couriers and operations workers: tasks, delivery issues, earnings and payouts.", quick: ["I have a problem with a delivery", "My earnings look wrong", "I can't go online", "Help with a payout request"] }
+    };
+    const chanOf = c => CHANNELS[c?.support_channel] ? c.support_channel : "care";
     const isSupport = c => !!c && !c.product_id && !c.order_id && c.kind === "support";
     const isMySupport = c => isSupport(c) && String(c.support_user_id || "") === String(state.user?.id || "");
     const careAvatar = (cls = "") => `<span class="ms-av ms-av--care ${cls}" aria-hidden="true">${IC.chat}</span>`;
-    const CARE_QUICK = ["Where is my order?", "I have a payment problem", "Help with a gift card", "My delivery is late", "I can't sign in to my account"];
+    const officialBadge = `<span class="ms-vf ms-vf--official" title="Official JulaDirect">${IC.verified}</span>`;
     function decorateIcons(root) { (root || document).querySelectorAll("[data-ms-ico]").forEach(el => { el.innerHTML = IC[el.getAttribute("data-ms-ico")] || ""; }); }
     function fillStaticIcons() {
         $("mobileChatBack").innerHTML = IC.back; $("chatOrderIcon").innerHTML = IC.bag; $("chatMore").innerHTML = IC.more;
@@ -155,6 +165,7 @@
         const session = await window.GamBasketAuth.getSession();
         if (!session?.user) { location.href = `login.html?redirect=${encodeURIComponent(location.href)}`; return; }
         state.user = session.user;
+        try { const r = await window.GamBasketAuth.getSupportChannels?.(); if (r?.channels?.length) state.chans = r.channels; } catch (e) { }
         if (direct) {
             try { await routeFromUrl(location.href); } finally { clearOpening(); }
             if (!state.active) { document.body.classList.remove("ms-open"); $("chatEmpty").hidden = false; }
@@ -164,7 +175,7 @@
     async function routeFromUrl(href) {
         const u = new URL(href, location.href);
         const conversationId = u.searchParams.get("conversation"), productId = u.searchParams.get("product");
-        if (u.searchParams.get("support") && !conversationId) { await openCare(); return; }
+        if (u.searchParams.get("support") && !conversationId) { await openCare(u.searchParams.get("support")); return; }
         if (conversationId && u.searchParams.get("join") && window.GamBasketAuth.joinSupportConversation) { try { await window.GamBasketAuth.joinSupportConversation(conversationId); await loadConversations(); } catch (e) { console.warn("[JulaDirect Support Join]", e); } }
         if (conversationId) { if (state.active?.id !== conversationId) await openConversation(conversationId); }
         else if (productId && window.GamBasketAuth.startConversation) await startConversation(productId);
@@ -184,25 +195,24 @@
 
     function renderConversations(animate) {
         const query = state.search.toLowerCase().trim();
-        const mine = state.conversations.find(isMySupport);
+        const mineBy = {}; state.conversations.filter(isMySupport).forEach(c => { mineBy[chanOf(c)] = c; });
         const items = state.conversations.filter(i => !isMySupport(i)).filter(i => !query || `${i.other_user_name} ${i.product?.title || ""} ${i.last_message}`.toLowerCase().includes(query));
-        const unread = state.conversations.reduce((s, i) => s + Number(i.unread_count || 0), 0);
-        const badge = $("unreadTotalBadge"); badge.textContent = unread > 99 ? "99+" : unread; badge.dataset.zero = unread ? "false" : "true";
-        const careRow = (!query || "customer care support help".includes(query) || query.includes("care")) ? `<button class="ms-row ms-row--care${mine && state.active?.id === mine.id ? " is-active" : ""}${mine?.unread_count ? " is-unread" : ""}" data-care="1" data-conversation-id="${esc(mine?.id || "")}" type="button">${careAvatar()}<span class="ms-row__main"><span class="ms-row__n"><span>${CARE}</span>${verifiedBadge(true)}</span><span class="ms-row__m">${esc(mine ? previewOf(mine.last_message) : "Orders, payments, gift cards and your account")}</span></span><span class="ms-row__meta">${mine ? `<time>${esc(time(mine.last_message_at))}</time>` : ""}${mine?.unread_count ? `<b class="ms-unread">${mine.unread_count > 99 ? "99+" : mine.unread_count}</b>` : ""}</span></button>` : "";
+        const careRow = state.chans.filter(k => CHANNELS[k]).filter(k => !query || `${CHANNELS[k].name} ${CHANNELS[k].blurb} support official`.toLowerCase().includes(query)).map(k => { const mine = mineBy[k], ch = CHANNELS[k]; return `<button class="ms-row ms-row--care${mine && state.active?.id === mine.id ? " is-active" : ""}${mine?.unread_count ? " is-unread" : ""}" data-care="${k}" data-conversation-id="${esc(mine?.id || "")}" type="button">${careAvatar()}<span class="ms-row__main"><span class="ms-row__n"><span>${esc(ch.name)}</span>${officialBadge}</span><span class="ms-row__m">${esc(mine ? previewOf(mine.last_message) : ch.blurb)}</span></span><span class="ms-row__meta">${mine ? `<time>${esc(time(mine.last_message_at))}</time>` : ""}${mine?.unread_count ? `<b class="ms-unread">${mine.unread_count > 99 ? "99+" : mine.unread_count}</b>` : ""}</span></button>`; }).join("");
         $("conversationList").innerHTML = careRow + (items.length ? items.map(i => `<button class="ms-row${state.active?.id === i.id ? " is-active" : ""}${i.unread_count ? " is-unread" : ""}" data-conversation-id="${esc(i.id)}" type="button">${avatar(i.other_user_name, i.other_user_avatar)}<span class="ms-row__main"><span class="ms-row__n"><span>${esc(i.other_user_name)}</span>${verifiedBadge(i.other_user_verified)}</span>${i.product?.title ? `<span class="ms-row__p">${esc(i.product.title)}</span>` : ""}<span class="ms-row__m">${esc(previewOf(i.last_message))}</span></span><span class="ms-row__meta"><time>${esc(time(i.last_message_at))}</time>${i.unread_count ? `<b class="ms-unread">${i.unread_count > 99 ? "99+" : i.unread_count}</b>` : ""}</span></button>`).join("")
             : `<div class="ms-none"><div class="ms-empty__logo" style="width:64px;height:64px;border-radius:22px">${IC.chat}</div><strong>${query ? "No matches" : "No seller chats yet"}</strong><span>${query ? "Try another name or product." : "Tap \"Message seller\" on any product to start chatting."}</span><a class="ms-btn" style="display:grid;place-items:center" href="explore.html">Browse products</a></div>`);
         if (animate) [...$("conversationList").children].slice(0, 9).forEach((el, i) => Spring.run(el, { y: 26, sx: .94, sy: .9, o: 0 }, {}, 170, 10, i * 55));
     }
 
-    async function openCare() {
-        const mine = state.conversations.find(isMySupport);
+    async function openCare(channel) {
+        const key = CHANNELS[channel] ? channel : "care";
+        const mine = state.conversations.find(c => isMySupport(c) && chanOf(c) === key);
         if (mine) { history.replaceState({}, "", `messages.html?conversation=${encodeURIComponent(mine.id)}`); await openConversation(mine.id); return; }
         try {
-            const r = await window.GamBasketAuth.startSupportConversation();
+            const r = await window.GamBasketAuth.startSupportConversation(key);
             const id = r?.conversation?.id || r?.id; if (!id) throw new Error("NO_ID");
             history.replaceState({}, "", `messages.html?conversation=${encodeURIComponent(id)}`);
             await loadConversations(); await openConversation(id);
-        } catch (error) { console.error("[JulaDirect Customer Care]", error); showToast("Customer care is not available yet", "Please try again shortly or email juladirect@gmail.com."); }
+        } catch (error) { console.error("[JulaDirect Support]", error); showToast("This channel is not available yet", "Please try again shortly or email juladirect@gmail.com."); }
     }
     async function startConversation(productId) {
         try {
@@ -251,14 +261,14 @@
         el.classList.toggle("is-typing", state.peerTyping);
         if (state.peerTyping) el.textContent = "typing…";
         else if (state.peerOnline) el.innerHTML = '<i></i>Online';
-        else el.textContent = isMySupport(state.active) ? "JulaDirect support team" : isSupport(state.active) ? "Customer · support request" : state.active?.other_user_verified ? "Verified seller" : "JulaDirect member";
+        else el.textContent = isMySupport(state.active) ? "Official JulaDirect channel" : isSupport(state.active) ? "Customer · support request" : state.active?.other_user_verified ? "Verified seller" : "JulaDirect member";
         av.classList.toggle("is-online", state.peerOnline);
     }
 
     function renderActive() {
         const item = state.active || {};
-        const care = isMySupport(item);
-        $("chatName").innerHTML = `<span>${esc(care ? CARE : (item.other_user_name || "JulaDirect Member"))}</span>${verifiedBadge(care || item.other_user_verified)}`;
+        const care = isMySupport(item), ch = CHANNELS[chanOf(item)];
+        $("chatName").innerHTML = `<span>${esc(care ? ch.name : (item.other_user_name || "JulaDirect Member"))}</span>${care ? officialBadge : verifiedBadge(item.other_user_verified)}`;
         $("chatAvatar").outerHTML = (care ? careAvatar() : avatar(item.other_user_name, item.other_user_avatar, "", false)).replace('class="ms-av', 'id="chatAvatar" class="ms-av');
         setStatus();
         const product = item.product, context = $("chatProductContext"), orderIcon = $("chatOrderIcon");
@@ -280,7 +290,7 @@
     function tickFor(m) { return m.failed ? '<span class="fail">Not sent</span>' : m.pending ? IC.clock : m.is_read ? IC.ticks : IC.tick; }
     function renderMessages() {
         const flow = $("msFlow"), list = state.messages;
-        if (!list.length) { flow.innerHTML = `<div class="ms-start"><div class="ms-empty__logo">${IC.chat}</div><strong>${isMySupport(state.active) ? "How can we help?" : "Say hello"}</strong><span>${isMySupport(state.active) ? "Tell us what happened and our team will reply here. Have your order number ready if it is about an order." : "Ask about availability, delivery, pickup or the price."}</span><div class="ms-quick">${(isMySupport(state.active) ? CARE_QUICK : QUICK).map(q => `<button type="button" data-q="${esc(q)}">${esc(q)}</button>`).join("")}</div></div>`; Spring.run(flow.firstChild, { y: 20, sx: .8, sy: .8, o: 0 }, {}, 160, 8); [...flow.querySelectorAll(".ms-quick button")].forEach((b, i) => Spring.run(b, { y: 24, sx: .7, sy: .7, o: 0 }, {}, 220, 10, 120 + i * 60)); return; }
+        if (!list.length) { flow.innerHTML = `<div class="ms-start"><div class="ms-empty__logo">${IC.chat}</div><strong>${isMySupport(state.active) ? CHANNELS[chanOf(state.active)].hello : "Say hello"}</strong><span>${isMySupport(state.active) ? CHANNELS[chanOf(state.active)].sub : "Ask about availability, delivery, pickup or the price."}</span><div class="ms-quick">${(isMySupport(state.active) ? CHANNELS[chanOf(state.active)].quick : QUICK).map(q => `<button type="button" data-q="${esc(q)}">${esc(q)}</button>`).join("")}</div></div>`; Spring.run(flow.firstChild, { y: 20, sx: .8, sy: .8, o: 0 }, {}, 160, 8); [...flow.querySelectorAll(".ms-quick button")].forEach((b, i) => Spring.run(b, { y: 24, sx: .7, sy: .7, o: 0 }, {}, 220, 10, 120 + i * 60)); return; }
         const meName = state.user?.user_metadata?.first_name || "";
         let last = "", html = "";
         list.forEach((m, i) => {
@@ -557,7 +567,7 @@
     function bindUI() {
         bindJelly(document);
         $("conversationSearch").addEventListener("input", e => { state.search = e.target.value; renderConversations(); });
-        $("conversationList").addEventListener("click", e => { const row = e.target.closest("[data-conversation-id]"); if (!row) return; if (row.dataset.care && !row.dataset.conversationId) { Spring.pop(row, .06, 320, 9); openCare(); return; } Spring.pop(row, .06, 320, 9); openConversation(row.dataset.conversationId); });
+        $("conversationList").addEventListener("click", e => { const row = e.target.closest("[data-conversation-id]"); if (!row) return; if (row.dataset.care && !row.dataset.conversationId) { Spring.pop(row, .06, 320, 9); openCare(row.dataset.care); return; } Spring.pop(row, .06, 320, 9); openConversation(row.dataset.conversationId); });
         $("messageComposer").addEventListener("submit", e => { e.preventDefault(); if (state.rec) stopRecording(true); else if (modeOf() === "mic") startRecording(); else sendComposer(); });
         const input = $("messageInput");
         input.addEventListener("input", () => { autosizeState(); sendTyping(); });
