@@ -77,7 +77,7 @@
 
   /* ---------- theme ---------- */
   FW.theme = {
-    init() { try { const t = localStorage.getItem("gambasket-theme"); if (t === "dark" || (!t && matchMedia("(prefers-color-scheme: dark)").matches)) document.documentElement.classList.add("dark"); } catch (e) { /* storage blocked */ } },
+    init() { try { const t = localStorage.getItem("gambasket-theme"); if (t === "dark") document.documentElement.classList.add("dark"); } catch (e) { /* storage blocked */ } },
     toggle() { const d = document.documentElement.classList.toggle("dark"); try { localStorage.setItem("gambasket-theme", d ? "dark" : "light"); } catch (e) { /* ignore */ } }
   };
   FW.theme.init();

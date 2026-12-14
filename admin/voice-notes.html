@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en"><head>
+<script src="../js/jd-theme.js"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Voice descriptions — JulaDirect Admin</title>
+<style>
+:root{--ink:#172033;--muted:#687386;--line:#e5eaf1;--blue:#2563eb;--bg:#f5f7fb}*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif}
+header{background:#fff;border-bottom:1px solid var(--line);padding:16px max(16px,calc((100vw - 1000px)/2));display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:wrap}
+header a{color:var(--blue);text-decoration:none;font-weight:600}
+.wrap{max-width:1000px;margin:22px auto;padding:0 16px}h1{margin:0 0 4px;font-size:26px}p{color:var(--muted);margin:4px 0}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.tabs button{border:1.5px solid var(--line);background:#fff;border-radius:99px;padding:8px 16px;font:inherit;font-weight:700;cursor:pointer;color:var(--ink)}.tabs button.on{border-color:var(--blue);color:var(--blue);background:#eef3ff}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px;display:grid;gap:12px}
+.top{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}.t{font-weight:800;font-size:16px}.m{font-size:13px;color:var(--muted)}
+.tag{font-size:11px;font-weight:800;border-radius:99px;padding:3px 9px;background:#eef1f7;color:#475467;margin-right:4px}.tag.l{background:#e8f0ff;color:#1d4ed8}.tag.w{background:#fff6e0;color:#8a5a00}.tag.g{background:#e8f8ef;color:#0d6b3a}.tag.r{background:#fdecec;color:#9a1f1f}
+audio{width:100%}label{display:grid;gap:4px;font-size:12.5px;font-weight:700;color:var(--muted)}
+textarea{font:inherit;border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:90px;width:100%;color:var(--ink);background:#fff;resize:vertical}
+.seller{background:#f7f9fe;border-radius:10px;padding:8px 12px;font-size:14px}
+.acts{display:flex;gap:8px;flex-wrap:wrap}.b{border:0;border-radius:10px;padding:10px 16px;font-weight:700;cursor:pointer;background:var(--blue);color:#fff;font:inherit;font-weight:700;min-height:42px}.b.g{background:#eef1f7;color:var(--ink)}.b.r{background:#fdecec;color:#9a1f1f}.b:disabled{opacity:.6;cursor:wait}
+#st{color:var(--muted)}.note{background:#fff8e6;border:1px solid #f5d98b;border-radius:12px;padding:10px 14px;font-size:13.5px;margin:12px 0}
+</style></head><body><header><strong>JulaDirect · Admin · Voice descriptions</strong><nav><a href="index.html">Back to control center</a></nav></header>
+<main class="wrap"><h1>Voice descriptions</h1><p>Sellers record product descriptions in Wolof, Mandinka or Fula. Listen, write the text (or start from an AI draft and correct it), then approve. Only approved text is shown to buyers.</p>
+<div class="note">AI drafts are unreliable for these languages. Always listen and correct before approving. Recordings are private to reviewers.</div>
+<div id="st" role="status">Checking access…</div><div class="tabs" id="tabs" hidden></div><div id="list"></div></main>
+<script src="../js/config.js"></script><script src="../js/supabase.js"></script><script src="../js/auth-errors.js"></script><script src="../js/auth-guard.js"></script>
+<script>
+(async function(){"use strict";
+const $=s=>document.querySelector(s),esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+await GamBasketAuth.ready();const ses=await GamBasketAuth.getSession(),st=$("#st");if(!ses?.user){st.textContent="Please sign in with a staff account.";return}
+const c=GamBasketAuth.getClient();const {data:ok}=await c.rpc("is_support_staff");if(!ok){st.textContent="Admin or marketplace worker access is required.";return}
+const TABS=[["open","Waiting"],["transcribed","Transcribed"],["needs_rerecord","Asked to re-record"],["all","All"]],LN={wolof:"Wolof",mandinka:"Mandinka",fula:"Fula"};
+const SL={submitted:["Waiting","w"],in_review:["In review","w"],transcribed:["Transcribed","g"],needs_rerecord:["Re-record asked","r"]};
+let tab="open",rows=[];
+$("#tabs").hidden=false;$("#tabs").innerHTML=TABS.map(t=>`<button data-t="${t[0]}" class="${t[0]===tab?"on":""}">${t[1]}</button>`).join("");
+$("#tabs").onclick=e=>{const b=e.target.closest("[data-t]");if(!b)return;tab=b.dataset.t;[...$("#tabs").children].forEach(x=>x.classList.toggle("on",x===b));load()};
+async function load(){st.textContent="Loading…";$("#list").innerHTML="";const {data,error}=await c.rpc("voice_notes_queue",{p_status:tab});
+ if(error){st.textContent=/function|does not exist/i.test(error.message)?"Voice descriptions are not set up yet. Apply the product_voice_notes migration.":error.message;return}
+ rows=data||[];st.textContent=rows.length?"":"Nothing here.";paint()}
+function paint(){$("#list").innerHTML=rows.map(r=>`<article class="card" data-id="${r.id}">
+ <div class="top"><div><div class="t">${esc(r.product_title)}</div><div class="m">${esc(r.seller_name)} · ${new Date(r.created_at).toLocaleString()}${r.audio_seconds?" · "+r.audio_seconds+"s":""}</div></div>
+ <div><span class="tag l">${esc(LN[r.language]||r.language)}</span><span class="tag">${r.method==="ai"?"AI draft requested":"Manual only"}</span><span class="tag ${SL[r.status][1]}">${SL[r.status][0]}</span></div></div>
+ ${r.audio_path?`<audio controls preload="none" data-audio="${esc(r.audio_path)}"></audio>`:'<div class="m">No recording, text only.</div>'}
+ ${r.typed_text?`<div class="seller"><b>Seller typed:</b> ${esc(r.typed_text)}</div>`:""}
+ ${r.reviewer_note?`<div class="m">Note to seller: ${esc(r.reviewer_note)}</div>`:""}
+ <label>Text in ${esc(LN[r.language]||r.language)} (shown to buyers)<textarea data-f="tr">${esc(r.transcript||r.ai_draft||r.typed_text||"")}</textarea></label>
+ <label>English meaning (optional, helps other buyers)<textarea data-f="en" style="min-height:60px">${esc(r.english_text||"")}</textarea></label>
+ <div class="acts">${r.audio_path?'<button class="b g" data-a="ai">AI draft</button>':""}<button class="b g" data-a="save">Save for later</button><button class="b" data-a="ok">Approve and publish</button><button class="b r" data-a="redo">Ask seller to re-record</button></div>
+ <div class="m" data-msg></div></article>`).join("");
+ document.querySelectorAll("audio[data-audio]").forEach(async a=>{const {data}=await c.storage.from("voice-notes").createSignedUrl(a.dataset.audio,3600);if(data?.signedUrl)a.src=data.signedUrl});}
+$("#list").onclick=async e=>{const b=e.target.closest("[data-a]");if(!b)return;const card=b.closest(".card"),id=card.dataset.id,msg=card.querySelector("[data-msg]"),tr=card.querySelector('[data-f="tr"]'),en=card.querySelector('[data-f="en"]');
+ const say=t=>msg.textContent=t;b.disabled=true;const done=()=>b.disabled=false;
+ try{
+  if(b.dataset.a==="ai"){say("Asking the AI for a draft…");const {data,error}=await c.functions.invoke("juladirect-voice-transcribe",{body:{id}});
+   if(error||!data?.draft){say(data?.error==="AI_NOT_CONFIGURED"||/501|not.*configured/i.test(String(error?.message||""))?"AI drafting isn't set up. Type the text yourself.":"The AI couldn't make a draft. Type the text yourself.");done();return}
+   tr.value=data.draft;await c.rpc("voice_note_review",{p_id:id,p_status:"in_review",p_ai_draft:data.draft});say("Draft added. Listen and correct it before approving.");done();return}
+  if(b.dataset.a==="save"){const {error}=await c.rpc("voice_note_review",{p_id:id,p_status:"in_review",p_transcript:tr.value,p_english:en.value});if(error)throw error;say("Saved.");done();return}
+  if(b.dataset.a==="ok"){if(!tr.value.trim()){say("Write the text first.");done();return}const {error}=await c.rpc("voice_note_review",{p_id:id,p_status:"transcribed",p_transcript:tr.value,p_english:en.value});if(error)throw error;say("Approved. It will show on the product page once the product is live.");setTimeout(load,900);return}
+  if(b.dataset.a==="redo"){const note=prompt("Tell the seller what to fix (e.g. too noisy, too quiet, please speak slowly):");if(!note||!note.trim()){done();return}const {error}=await c.rpc("voice_note_review",{p_id:id,p_status:"needs_rerecord",p_note:note});if(error)throw error;say("Seller will see your note.");setTimeout(load,900);return}
+ }catch(err){say(err.message||"Something went wrong.");done()}};
+load();
+})();
+</script></body></html>

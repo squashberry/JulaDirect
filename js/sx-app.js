@@ -429,7 +429,7 @@
     $("#sxPeriod").style.display = r === "overview" || r === "earnings" ? "" : "none";
     document.title = ROUTES[r] + " — Seller Studio";
     const my = ++token, host = $("#v-" + r);
-    try { await VIEWS[r](host); } catch (e) { if (my === token) { console.error("[Seller Studio]", e); host.innerHTML = empty("Couldn't load this page", errMsg(e), '<p><button class="sx-btn" data-act="reload" type="button">Try again</button></p>'); } }
+    try { await VIEWS[r](host); if (my === token) document.dispatchEvent(new CustomEvent("sx:view", { detail: { name: r, host: host, force: !!force } })); } catch (e) { if (my === token) { console.error("[Seller Studio]", e); host.innerHTML = empty("Couldn't load this page", errMsg(e), '<p><button class="sx-btn" data-act="reload" type="button">Try again</button></p>'); } }
     if (!force) window.scrollTo({ top: 0 });
   }
 

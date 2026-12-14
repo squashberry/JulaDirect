@@ -236,7 +236,7 @@
       field("Description", '<textarea class="sx-textarea" id="apDesc" rows="5" maxlength="2000" placeholder="Condition, what is included, anything a buyer should know">' + esc(p.description || "") + "</textarea>") +
       field("Pickup location", input("apLoc", p.location || (U.state.store && U.state.store.location), { max: 120, ph: "e.g. Serrekunda" })) +
       '<p class="sx-note sx-note--info">Delivery is required for every JulaDirect listing and is included automatically.</p></div></section>' +
-      '<section class="sx-card"><div class="sx-card__body" id="apAttrs"></div></section></div>' +
+      '<section class="sx-card"><div class="sx-card__body" id="apAttrs"></div></section><section id="apVoice"></section></div>' +
       '<aside class="sm-stack" style="max-width:none"><section class="sx-card"><div class="sx-card__head"><h2>Photos</h2><span class="sx-hint" style="margin:0">Up to 8 · first is the cover</span></div><div class="sx-card__body"><div class="sm-photos" id="apPhotos"></div><input type="file" id="apFile" accept="image/jpeg,image/png,image/webp,image/gif" multiple class="sx-sr"></div></section>' +
       '<section class="sx-card"><div class="sx-card__body"><dl class="sx-kv" style="grid-template-columns:1fr auto"><dt>Price</dt><dd id="apPv">—</dd><dt>Est. fee (' + FEE + '%)</dt><dd id="apFee">—</dd><dt>You receive</dt><dd id="apNet"><b>—</b></dd></dl><p class="sx-hint">Estimate only. New listings and price changes are reviewed before buyers see them.</p>' +
       '<div class="sm-actions"><button class="sx-btn sx-btn--primary" type="submit" id="apSave">' + (p.id ? "Save changes" : "Submit for review") + '</button>' +
@@ -259,6 +259,7 @@
     const attrs = window.GamBasketProductAttributes;
     const paintAttrs = () => { const box = $("#apAttrs"); if (attrs && attrs.render) attrs.render(box, val("apCat"), p.attributes || {}); else box.innerHTML = '<p class="sx-hint">No extra details for this category.</p>'; };
     paintAttrs();
+    if (window.SXVoice) window.SXVoice.mount($("#apVoice"), p);
     $("#apCat").addEventListener("change", () => { p.attributes = {}; paintAttrs(); });
     const calc = () => { const v = U.num(val("apPrice")); $("#apPv").textContent = v ? U.money(v) : "—"; $("#apFee").textContent = v ? U.money(v * FEE / 100) : "—"; $("#apNet").innerHTML = "<b>" + (v ? U.money(v - v * FEE / 100) : "—") + "</b>"; };
     $("#apPrice").addEventListener("input", calc); calc();
@@ -301,8 +302,9 @@
         if (pid) { const { error } = await client().from("products").update(row).eq("id", pid).eq("seller_id", uid()); if (error) throw error; await client().from("product_images").delete().eq("product_id", pid); }
         else { const { data, error } = await client().from("products").insert({ ...row, status: "pending_review", seller_id: uid() }).select("id").single(); if (error) throw error; pid = data.id; }
         if (urls.length > 1) { const { error } = await client().from("product_images").insert(urls.slice(1).map((image_url, i) => ({ product_id: pid, image_url, sort_order: i + 1 }))); if (error) throw new Error("Saved, but the extra photos could not be attached: " + error.message); }
-        D.invalidate(); toast(p.id ? "Product updated" : "Submitted for review. It goes live once approved.", "good");
-        location.hash = "#/products";
+        let vmsg = "";
+        if (window.SXVoice) { const vr = await window.SXVoice.save(pid); if (vr.failed.length) vmsg = " But the " + vr.failed.join(" / ") + " voice note could not be sent. Open the product and try again."; }
+        D.invalidate(); toast((p.id ? "Product updated" : "Submitted for review. It goes live once approved.") + vmsg, vmsg ? "bad" : "good"); location.hash = "#/products";
       } catch (err) {
         const m = errMsg(err); toast(/seller or supplier|row-level security/i.test(m) ? "Your account isn't enabled to sell yet. Complete seller verification first." : m, "bad");
         btn.disabled = false; btn.textContent = label;

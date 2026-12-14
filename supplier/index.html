@@ -8,11 +8,12 @@
 <title>Seller Studio — JulaDirect</title>
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../css/sx.css">
+<link rel="stylesheet" href="../css/sx-pro.css?v=5">
 <script>
 (function () {
   try {
     var t = localStorage.getItem("gambasket-theme");
-    if (t === "dark" || (!t && window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches)) document.documentElement.classList.add("dark");
+    if (t === "dark") document.documentElement.classList.add("dark");
   } catch (e) { /* storage unavailable */ }
 })();
 </script>
@@ -124,6 +125,8 @@
 <script src="../js/jd-jelly.js"></script>
 <script src="../js/product-attributes.js"></script>
 <script src="../js/sx-app.js"></script>
-<script src="../js/sx-manage.js?v=4"></script>
+<script src="../js/sx-manage.js?v=5"></script>
+<script src="../js/sx-voice.js?v=2"></script>
+<script src="../js/sx-pro.js?v=2"></script>
 </body>
 </html>

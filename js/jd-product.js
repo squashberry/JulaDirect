@@ -319,6 +319,21 @@
       if (token !== loadToken || requestedId !== id) return;
       if (!d.product) { current = null; notFound("This product is no longer available", "It may have been sold, removed or is awaiting review."); return; }
       current = d; render(d);
+      /* Verified local-language descriptions (Wolof / Mandinka / Fula), approved by a JulaDirect reviewer */
+      (async () => {
+        try {
+          const c = await JD.client(); const { data } = await c.rpc("public_product_voice_notes", { p_product_id: d.product.id });
+          const host = document.getElementById("pd-about"); if (!host || !data || !data.length) return;
+          const names = { wolof: "Wolof", mandinka: "Mandinka", fula: "Fula" };
+          data.forEach(n => {
+            const b = document.createElement("div"); b.className = "pd-local";
+            const h = document.createElement("strong"); h.textContent = "In " + (names[n.language] || n.language);
+            const t = document.createElement("p"); t.textContent = n.transcript; b.append(h, t);
+            if (n.english_text) { const m = document.createElement("small"); m.textContent = "Meaning: " + n.english_text; b.append(m); }
+            host.append(b);
+          });
+        } catch (e) { /* optional feature */ }
+      })();
     };
     try { await JD.swr("product:" + requestedId, () => JD.data.product(requestedId), paint); }
     catch (e) {
