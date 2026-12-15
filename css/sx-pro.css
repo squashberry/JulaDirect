@@ -149,3 +149,5 @@ html.dark .sxv-rec.is-rec { background: #3a1b1f; }
 }
 html.dark .sxp-submit .sx-btn--primary, html.dark .sxp-tour .sx-btn--primary, html.dark .sxp-fab, html.dark .sxp-start .sx-btn--primary, html.dark .sxp-pay .sx-btn--primary { background: #2f66ff; color: #fff; border-color: transparent; }
 html.dark .sxp-tour__x { background: rgba(0, 0, 0, .35) !important; }
+.sxp-rowact { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+@media (max-width: 720px) { .sxp-rowact .sx-btn { flex: 1; justify-content: center; } }

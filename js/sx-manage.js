@@ -147,22 +147,21 @@
     el.innerHTML = skel(3);
     const { data: store } = await client().from("stores").select("location").eq("seller_id", uid()).maybeSingle();
     const products = (await D.products(true)).filter(p => p.status !== "archived");
-    const paint = () => {
+    const home = (store && store.location) || "";
+    const modeOf = () => { const c = {}; products.forEach(p => { const k = (p.location || "").trim(); if (k) c[k] = (c[k] || 0) + 1; }); const top = Object.keys(c).sort((x, y) => c[y] - c[x])[0]; return top || home; };
+    let def = modeOf();
+    const paint = (openList) => {
+      const same = products.filter(p => ((p.location || "").trim() || home) === def).length, diff = products.length - same;
       el.innerHTML =
-        '<div class="sx-note sx-note--info">Delivery is required for every JulaDirect listing. Keep each pickup location up to date so a courier knows where to collect the order. Delivery fees and service areas are confirmed at checkout.' +
-          (store && store.location ? " Your store address is " + esc(store.location) + "." : "") +
-        '</div>' +
-        '<div class="sx-toolbar" style="margin-top:14px"><b>Delivery required · ' + products.length + ' listings</b><span class="sx-toolbar__space"></span></div>' +
+        '<section class="sx-card sxd-hero"><div class="sx-card__body"><div class="sxd-hero__t"><i><svg viewBox="0 0 24 24"><path d="M3 6h11v10H3zM14 9h4l3 3v4h-7"/><circle cx="7.5" cy="17.5" r="1.8"/><circle cx="17.5" cy="17.5" r="1.8"/></svg></i><div><h2>Where do couriers collect your orders?</h2><p>JulaDirect couriers deliver every order for you. Set one pickup place for all your products, and change single products below if they are somewhere else.</p></div></div>' +
+        '<label class="sx-field">Default pickup location<input class="sx-input" id="dlDef" maxlength="120" value="' + esc(def) + '" placeholder="e.g. Brusubi Phase 2, near the mosque"></label>' +
+        '<div class="sm-actions"><button class="sx-btn sx-btn--primary" type="button" id="dlApply"' + (products.length ? "" : " disabled") + '>Use for all ' + products.length + ' listings</button>' + (home && home !== def ? '<button class="sx-btn" type="button" id="dlStore">Use my store address</button>' : "") + '</div>' +
+        '<p class="sx-hint" style="margin:10px 0 0">' + (home ? "Your store address is " + esc(home) + ". " : "") + 'Delivery fees and service areas are confirmed at checkout.</p></div></section>' +
+        '<div class="sxd-stats"><div><b>' + same + '</b><span>use your default</span></div><div><b>' + diff + '</b><span>have their own place</span></div><div><b>' + products.length + '</b><span>listings, all with delivery</span></div></div>' +
         (products.length
-          ? '<section class="sx-card"><div class="sx-card__body"><div class="sx-rows">' +
-            products.map(p =>
-              '<div class="sx-row sm-dl"><div class="sm-dl__p">' + thumb(p.main_image, p.title) +
-              '<div><div class="sx-row__t">' + esc(p.title) + '</div><div class="sx-row__s">' + esc(U.label(p.status)) + '</div></div></div>' +
-              '<label class="sx-field sm-dl__loc">Courier pickup location<input class="sx-input" data-dl-loc="' + esc(p.id) +
-              '" value="' + esc(p.location || "") + '" maxlength="120" placeholder="' + esc((store && store.location) || "Where the courier collects") + '"></label>' +
-              '<span class="sx-pill">Delivery required</span></div>'
-            ).join("") +
-            "</div></div></section>"
+          ? '<details class="sx-card sxd-list"' + (openList || diff ? " open" : "") + '><summary><b>Pickup place per product</b><small>Only change these if a product is stored somewhere else</small></summary><div class="sx-card__body"><div class="sx-rows">' +
+            products.map(p => '<div class="sx-row sm-dl"><div class="sm-dl__p">' + thumb(p.main_image, p.title) + '<div><div class="sx-row__t">' + esc(p.title) + '</div><div class="sx-row__s">' + esc(U.label(p.status)) + '</div></div></div><label class="sx-field sm-dl__loc">Pickup location<input class="sx-input" data-dl-loc="' + esc(p.id) + '" value="' + esc(p.location || "") + '" maxlength="120" placeholder="' + esc(def || "Where the courier collects") + '"></label></div>').join("") +
+            "</div></div></details>"
           : empty("No listings yet", "Add a product and delivery will be included automatically.", '<p><a class="sx-btn sx-btn--primary" href="#/add">Add a product</a></p>'));
       hydrate(el);
     };
@@ -176,14 +175,22 @@
     };
     el.onchange = async ev => {
       const t = ev.target;
+      if (t.id === "dlDef") { def = t.value.trim(); return; }
       if (!t.hasAttribute("data-dl-loc")) return;
+      try { await save(t.getAttribute("data-dl-loc"), { location: t.value.trim() || null }); toast("Pickup location saved", "good"); paint(true); }
+      catch (err) { toast(errMsg(err), "bad"); paint(true); }
+    };
+    el.onclick = async ev => {
+      if (ev.target.closest("#dlStore")) { def = home; paint(); return; }
+      if (!ev.target.closest("#dlApply")) return;
+      def = ($("#dlDef").value || "").trim();
+      if (!def) return void toast("Type the pickup location first.", "bad");
+      const btn = $("#dlApply"); btn.disabled = true; btn.textContent = "Saving…";
       try {
-        await save(t.getAttribute("data-dl-loc"), { location: t.value.trim() || null });
-        toast("Courier pickup location saved", "good");
-      } catch (err) {
-        toast(errMsg(err), "bad");
-        paint();
-      }
+        const { error } = await client().from("products").update({ location: def }).eq("seller_id", uid()).neq("status", "archived");
+        if (error) throw error;
+        products.forEach(p => { p.location = def; }); D.invalidate(); toast("Pickup location set for all " + products.length + " listings", "good"); paint();
+      } catch (err) { toast(errMsg(err), "bad"); paint(); }
     };
   });
 
@@ -194,18 +201,24 @@
   const NOTIFS = [["newOrder", "New customer orders"], ["buyerMessage", "Buyer messages"], ["lowStock", "Low stock (5 or fewer left)"], ["productApproved", "Listing approved"], ["productRejected", "Listing rejected"], ["payoutUpdate", "Payout updates"]];
   const readPrefs = () => { try { return JSON.parse(localStorage.getItem(PREF_KEY)) || {}; } catch (e) { return {}; } };
 
+  const NOTIF_HELP = { newOrder: "Get alerted the moment a customer orders.", buyerMessage: "When a buyer or JulaDirect writes to you.", lowStock: "When a product is almost sold out.", productApproved: "When a listing goes live.", productRejected: "When a listing needs changes.", payoutUpdate: "When a withdrawal moves or is paid." };
   SX.register("settings", "Settings", async function (el) {
     const prefs = readPrefs(), n = prefs.notifications || {}, user = D.user();
     const dark = document.documentElement.classList.contains("dark");
-    el.innerHTML = '<div class="sm-stack">' +
-      '<section class="sx-card"><div class="sx-card__head"><h2>Notifications</h2></div><div class="sx-card__body"><div class="sm-checks">' + NOTIFS.map(x => '<label class="sm-switch"><input type="checkbox" data-pref="' + x[0] + '"' + (n[x[0]] === false ? "" : " checked") + "><span>" + esc(x[1]) + "</span></label>").join("") + '</div><p class="sx-hint">These preferences are saved on this device.</p></div></section>' +
-      '<section class="sx-card"><div class="sx-card__head"><h2>Appearance</h2></div><div class="sx-card__body"><label class="sm-switch"><input type="checkbox" id="stDark"' + (dark ? " checked" : "") + "><span>Dark mode</span></label></div></section>" +
-      '<section class="sx-card"><div class="sx-card__head"><h2>Account</h2></div><div class="sx-card__body"><dl class="sx-kv" style="grid-template-columns:auto 1fr"><dt>Signed in as</dt><dd>' + esc(user.email || "—") + '</dd></dl><div class="sm-actions"><a class="sx-btn" href="#/help">Seller guide</a><button class="sx-btn sx-btn--danger" id="stOut" type="button">Sign out</button></div></div></section></div>';
+    const st = U.state.store || {};
+    const row = (t, d, inner) => '<div class="sxs-row"><div><b>' + t + '</b><small>' + d + '</small></div>' + inner + '</div>';
+    const sw = (attr, on) => '<label class="jd-switch sxs-sw"><input type="checkbox" ' + attr + (on ? " checked" : "") + '><span class="jd-switch__track" aria-hidden="true"></span></label>';
+    el.innerHTML = '<div class="sxs">' +
+      '<section class="sx-card"><div class="sx-card__body"><div class="sxs-me"><span class="sxs-av">' + esc((st.name || user.email || "S").trim().charAt(0).toUpperCase()) + '</span><div><b>' + esc(st.name || "Your store") + '</b><small>' + esc(user.email || "") + '</small></div><a class="sx-btn sx-btn--sm" href="#/store">Edit store</a></div></div></section>' +
+      '<section class="sx-card"><div class="sx-card__head"><h2>Notifications</h2><span class="sx-hint" style="margin:0">Saved on this device</span></div><div class="sx-card__body sxs-list">' + NOTIFS.map(x => row(esc(x[1]), esc(NOTIF_HELP[x[0]] || ""), sw('data-pref="' + x[0] + '"', n[x[0]] !== false))).join("") + '</div></section>' +
+      '<section class="sx-card"><div class="sx-card__head"><h2>Appearance</h2></div><div class="sx-card__body sxs-list">' + row("Dark mode", "Easier on the eyes at night. Light is the default.", sw('data-jd-theme-switch id="stDark"', dark)) + '</div></section>' +
+      '<section class="sx-card"><div class="sx-card__head"><h2>Help</h2></div><div class="sx-card__body sxs-links"><a href="../messages.html?support=sellers" class="sxs-link"><b>Message Seller Support</b><small>Talk to the JulaDirect team</small></a><a href="#/help" class="sxs-link"><b>Seller guide</b><small>Answers to common questions</small></a><button type="button" class="sxs-link" data-sxp-replay><b>Replay the how-to tour</b><small>See the animated walkthrough again</small></button></div></section>' +
+      '<section class="sx-card"><div class="sx-card__body"><button class="sx-btn sx-btn--danger" id="stOut" type="button">Sign out</button></div></section></div>';
     el.onchange = ev => {
       const t = ev.target;
       if (t.hasAttribute("data-pref")) { const p = readPrefs(); p.notifications = Object.assign({}, p.notifications, { [t.getAttribute("data-pref")]: t.checked }); try { localStorage.setItem(PREF_KEY, JSON.stringify(p)); toast("Saved", "good"); } catch (e) { toast("Couldn't save on this device", "bad"); } }
-      else if (t.id === "stDark") { const b = $("#sxTheme"); if (b && document.documentElement.classList.contains("dark") !== t.checked) b.click(); }
     };
+    const rp = el.querySelector("[data-sxp-replay]"); if (rp) rp.onclick = () => { try { Object.keys(localStorage).filter(k => k.indexOf("jd-sx-tour-v1:") === 0).forEach(k => localStorage.removeItem(k)); } catch (e) { /* ignore */ } if (SX.tour) SX.tour("welcome", true); };
     $("#stOut").onclick = async () => { try { await auth().signOut(); } catch (e) { /* redirect anyway */ } location.href = "../login.html"; };
   });
 
@@ -218,13 +231,15 @@
   const FEE = 5;
 
   SX.register("add", "Add product", async function (el) {
-    const id = new URLSearchParams(location.hash.split("?")[1] || "").get("id");
+    const qs0 = new URLSearchParams(location.hash.split("?")[1] || ""), copyId = qs0.get("copy"), id = qs0.get("id") || copyId;
     let p = null;
     if (id) { const { data, error } = await client().from("products").select("*").eq("id", id).eq("seller_id", uid()).maybeSingle(); if (error) throw error; p = data; if (!p) return void (el.innerHTML = empty("Product not found", "It may have been removed.", '<p><a class="sx-btn" href="#/products">Back to products</a></p>')); }
     p = p || {};
+    const srcId = p.id;   /* when duplicating, photos come from the original but the new product has no id yet */
+    if (copyId && p.id) { p = Object.assign({}, p, { id: undefined, title: String(p.title || "") + " (copy)", status: undefined, created_at: undefined }); setTimeout(() => toast("Copied. Check the details, then submit it as a new listing.", "good"), 400); }
     let photos = [];   /* {url, file?} ; first is the main photo */
-    if (p.id) {
-      const { data: extra } = await client().from("product_images").select("image_url,sort_order").eq("product_id", p.id).order("sort_order");
+    if (srcId) {
+      const { data: extra } = await client().from("product_images").select("image_url,sort_order").eq("product_id", srcId).order("sort_order");
       photos = [p.main_image, ...(extra || []).map(x => x.image_url)].filter(Boolean).filter((u, i, a) => a.indexOf(u) === i).map(url => ({ url }));
     }
     const attrBox = document.createElement("div");
@@ -317,7 +332,7 @@
      ===================================================== */
   document.addEventListener("click", ev => { if (window.__poOpen) window.__poOpen(ev); });
   const NETS = { wave: "Wave", afrimoney: "Afrimoney" };
-  SX.register("payouts", "Payouts", async function (el) {
+  SX.register("payouts", "Money & payouts", async function (el) {
     el.innerHTML = skel(3);
     const c = client();
     const [w, m, r, pf] = await Promise.all([c.rpc("seller_get_wallet_summary"), c.from("seller_payout_methods").select("id,network,account_number,beneficiary_name,verification_status,is_primary,created_at").order("created_at", { ascending: false }), c.from("seller_payout_requests").select("id,amount,status,requested_at").order("requested_at", { ascending: false }).limit(20), c.from("seller_wallet_preferences").select("auto_payout_enabled,auto_payout_threshold,payout_method_id").maybeSingle()]);
@@ -327,9 +342,35 @@
     const mask = n => "••••" + String(n).slice(-3);
     const tone = { active: "good", pending_verification: "warn", rejected: "bad", disabled: "bad" };
     const canPay = active.length > 0;
-    el.innerHTML = '<div class="sx-toolbar"><div><b style="font-size:15px">Your wallet</b></div><span class="sx-toolbar__space"></span><button class="sx-btn" type="button" data-po="method">Payout methods</button><button class="sx-btn" type="button" data-po="auto">Automatic payouts</button><button class="sx-btn sx-btn--primary" type="button" data-po="withdraw">Withdraw</button></div>' +
-      '<div class="sx-grid sx-grid--kpi">' + [["Available", sum.available_balance, "Ready to withdraw"], ["Pending", sum.pending_balance, "Released after delivery"], ["In transit", sum.payout_in_transit, "Being paid out"], ["Withdrawn", sum.withdrawn_total, "All time"]].map(k => '<div class="sx-kpi"><div class="sx-kpi__label">' + k[0] + '</div><div class="sx-kpi__value">' + U.money(k[1]) + '</div><div class="sx-kpi__meta">' + k[2] + "</div></div>").join("") + "</div>" +
-      '<section class="sx-card" style="margin-top:16px"><div class="sx-card__head"><h2>Recent payouts</h2></div><div class="sx-card__body">' + (reqs.length ? '<div class="sx-rows">' + reqs.map(x => '<div class="sx-row" style="grid-template-columns:1fr auto"><div><div class="sx-row__t">' + U.money(x.amount) + '</div><div class="sx-row__s">' + esc(U.dayTime(x.requested_at)) + '</div></div><span class="sx-pill sx-pill--' + ({ paid: "good", completed: "good", failed: "bad", rejected: "bad" }[x.status] || "info") + '">' + esc(U.label(x.status)) + "</span></div>").join("") + "</div>" : empty("No payouts yet", "Tap Withdraw to move your available balance to Wave or Afrimoney.")) + "</div></section>";
+    const REQ_TONE = { paid: "good", completed: "good", succeeded: "good", failed: "bad", rejected: "bad", cancelled: "", reversed: "bad", processing: "info", requested: "warn", pending: "warn" };
+    const act = active.find(x => x.is_primary) || active[0];
+    const mState = act ? { t: (NETS[act.network] || act.network) + " " + mask(act.account_number), d: act.beneficiary_name, tone: "good", pill: "Approved" }
+      : methods.length ? { t: "Waiting for approval", d: "A JulaDirect admin is checking your number. Usually under a day.", tone: "warn", pill: "In review" }
+      : { t: "No payout method yet", d: "Add the Wave or Afrimoney number you want to be paid on.", tone: "bad", pill: "Needed" };
+    const flow = [["Customer pays", "The order is confirmed."], ["Held safely", "Shown as Pending until delivery."], ["Available", "Moves here after delivery."], ["You withdraw", "To Wave or Afrimoney."]];
+    el.innerHTML =
+      '<section class="sxm-hero"><div class="sxm-hero__main"><span class="sxm-hero__k">Available to withdraw</span><div class="sxm-hero__v">' + U.money(sum.available_balance) + '</div>' +
+        '<div class="sxm-hero__act"><button class="sx-btn sxm-btn-w" type="button" data-po="withdraw">' + (canPay ? "Withdraw money" : methods.length ? "Waiting for approval" : "Add payout method") + '</button><button class="sx-btn sxm-btn-g" type="button" data-po="auto">' + (pref.auto_payout_enabled ? "Auto payout: On" : "Auto payout: Off") + '</button></div></div>' +
+        '<div class="sxm-hero__chips"><div><span>Pending</span><b>' + U.money(sum.pending_balance) + '</b><small>Released after delivery</small></div><div><span>In transit</span><b>' + U.money(sum.payout_in_transit) + '</b><small>Being paid out</small></div><div><span>Withdrawn</span><b>' + U.money(sum.withdrawn_total) + '</b><small>All time</small></div></div></section>' +
+      '<section class="sx-card sxm-method"><div class="sx-card__body"><div class="sxm-method__row"><i class="sxm-method__i sxm-method__i--' + mState.tone + '"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></i><div><b>' + esc(mState.t) + '</b><small>' + esc(mState.d) + '</small></div><span class="sx-pill sx-pill--' + mState.tone + '">' + mState.pill + '</span><button class="sx-btn sx-btn--sm" type="button" data-po="method">' + (methods.length ? "Manage" : "Add") + '</button></div></div></section>' +
+      '<ol class="sxm-flow">' + flow.map((f, i) => '<li><span>' + (i + 1) + '</span><div><b>' + f[0] + '</b><small>' + f[1] + '</small></div></li>').join("") + '</ol>' +
+      '<div class="sx-grid sx-grid--split sxm-cols"><section class="sx-card"><div class="sx-card__head"><h2>Money in</h2><div class="sx-chips" id="moDays">' + [7, 30, 90].map(d => '<button class="sx-chip" type="button" data-mod="' + d + '" aria-pressed="' + (d === 30) + '">' + d + 'd</button>').join("") + '</div></div><div class="sx-card__body" id="moPeriod"><div class="sx-skel" style="height:190px"></div></div></section>' +
+      '<section class="sx-card"><div class="sx-card__head"><h2>Payouts</h2><button class="sx-btn sx-btn--sm" type="button" id="moExport">Export CSV</button></div><div class="sx-card__body">' + (reqs.length ? '<ol class="sxm-tl">' + reqs.map(x => '<li><i class="sxm-tl__d sxm-tl__d--' + (REQ_TONE[x.status] || "") + '"></i><div><b>' + U.money(x.amount) + '</b><small>' + esc(U.dayTime(x.requested_at)) + '</small></div><span class="sx-pill sx-pill--' + (REQ_TONE[x.status] || "info") + '">' + esc(U.label(x.status)) + '</span></li>').join("") + '</ol>' : empty("No payouts yet", "When you withdraw, each payout shows here with its status.")) + '</div></section></div>';
+    let moDays = 30;
+    const moPaint = async d => {
+      const box = $("#moPeriod"); if (!box) return; moDays = d;
+      $$("[data-mod]", el).forEach(b => b.setAttribute("aria-pressed", String(+b.getAttribute("data-mod") === d)));
+      box.innerHTML = '<div class="sx-skel" style="height:190px"></div>';
+      try {
+        const [s, ser] = await Promise.all([D.summary(d), D.series(d)]);
+        const rev = U.num(s && s.revenue), fee = U.num(s && s.est_fees), max = Math.max(1, ...ser.map(x => x.revenue));
+        box.innerHTML = '<div class="sxm-bars" role="img" aria-label="Daily sales for the last ' + d + ' days">' + ser.map(x => '<i style="height:' + Math.max(3, Math.round(x.revenue / max * 100)) + '%" title="' + esc(x.day + ": " + U.money(x.revenue)) + '"></i>').join("") + '</div>' +
+          '<dl class="sx-kv sxm-kv" style="grid-template-columns:1fr auto"><dt>Sales</dt><dd class="sx-num">' + U.money(rev) + '</dd><dt>JulaDirect fee (' + esc(U.num(s && s.fee_rate)) + '%)</dt><dd class="sx-num">− ' + U.money(fee) + '</dd><dt><b>You keep (estimate)</b></dt><dd class="sx-num"><b>' + U.money(rev - fee) + '</b></dd></dl><p class="sx-hint" style="margin:8px 0 0">Estimate only. Your wallet above is the source of truth; fees are settled when each order completes.</p>';
+      } catch (e) { box.innerHTML = empty("Sales figures aren't available right now", "Your wallet above is still accurate."); }
+    };
+    $("#moDays").onclick = ev => { const b = ev.target.closest("[data-mod]"); if (b) moPaint(+b.getAttribute("data-mod")); };
+    moPaint(30);
+    $("#moExport").onclick = () => U.csv("juladirect-payouts", [["Requested", "Amount (GMD)", "Status"]].concat(reqs.map(x => [x.requested_at, x.amount, x.status])));
 
     const fail = e => toast(/INSUFFICIENT/.test(e.message || "") ? "That is more than your available balance." : errMsg(e), "bad");
     const refresh = () => (SX.reload ? SX.reload() : location.reload());
@@ -369,12 +410,39 @@
     window.__poOpen = ev => { const b = ev.target.closest("[data-po]"); if (b && b.closest("#sxDrawer")) ({ method: openMethods })[b.getAttribute("data-po")](); };
   });
 
+  /* Earnings now live in Money & payouts (one place for balance, sales and withdrawals). */
+  SX.register("earnings", "Money & payouts", async function () { location.replace("#/payouts"); });
   /* =====================================================
      HELP
      ===================================================== */
-  const GUIDE = [["Get your first order", ["Add a product with clear photos, a fair price and an honest condition.", "Listings are reviewed before buyers see them, usually quickly.", "Keep stock accurate so buyers never order what you don't have."]], ["Handle an order", ["Confirm new orders promptly from Orders.", "Mark them ready for pickup or delivery as they progress.", "Delivery orders are collected by a courier with a code the buyer shows."]], ["Get paid", ["Earnings are held until the order is delivered, then become available.", "Add a Wave or Afrimoney payout method under Payouts and wait for approval.", "Request a payout whenever you like, or turn on automatic payouts."]], ["Win trust", ["Reply to messages quickly: buyers see the product you're discussing.", "Answer reviews politely from the Reviews page.", "Complete seller verification to earn the verified badge."]]];
+  const FAQ = [
+    ["Getting started", [
+      ["How do I start selling?", "Open Add product, add clear photos, set a fair price and honest condition, then press Submit for review. A JulaDirect reviewer checks it, and it goes live once approved. The checklist on Overview shows what is left."],
+      ["Can I describe a product in Wolof, Mandinka or Fula?", "Yes. In Add product, find “Describe it in your own language”. Record your voice (or upload audio, or type), choose the language, and submit. A reviewer writes it down and checks it before buyers see it."],
+      ["Why was my product rejected?", "Open Products and filter by Rejected. The reason is shown under the product. Fix it with Edit and submit again."]]],
+    ["Orders & delivery", [
+      ["What do I do when an order arrives?", "Open it from Orders, check the items and press Confirm when you can fulfil it. Pack it and mark it ready. A JulaDirect courier collects it. You can follow every step in the order timeline."],
+      ["Who delivers my orders?", "JulaDirect couriers deliver every order. Set where they should collect from in Pickup & delivery."],
+      ["A buyer wants to cancel or I'm out of stock. What now?", "Open the order and use Cancel order with a short reason. The buyer is told and your stock is returned. Keep stock accurate in Products so this happens less."]]],
+    ["Money & payouts", [
+      ["When do I get paid?", "Sale money shows as Pending until the order is delivered, then moves to Available. Withdraw it any time from Money & payouts once you have an approved Wave or Afrimoney number."],
+      ["Why can't I withdraw yet?", "You need an approved payout method. Add your number in Money & payouts. A JulaDirect admin approves it once, and the Withdraw button then works."],
+      ["What does JulaDirect charge?", "A fee is taken from each completed sale. Money & payouts shows your fee rate and an estimate of what you keep for any period."]]],
+    ["Your account & trust", [
+      ["How do I look more trustworthy to buyers?", "Complete your store profile with a logo and location, reply to every review and message quickly, and keep your photos honest. Verified sellers get a blue badge."],
+      ["How do I contact JulaDirect?", "Use the Seller Support chat in Messages, or email juladirect@gmail.com."]]]
+  ];
   SX.register("help", "Seller guide", async function (el) {
-    el.innerHTML = '<div class="sm-stack">' + GUIDE.map(g => '<section class="sx-card"><div class="sx-card__head"><h2>' + esc(g[0]) + '</h2></div><div class="sx-card__body"><ul class="sm-list">' + g[1].map(t => "<li>" + esc(t) + "</li>").join("") + "</ul></div></section>").join("") + '<p class="sx-hint">Need a hand? Message JulaDirect support from your account and we will help.</p></div>';
+    el.innerHTML = '<div class="sxh"><section class="sxh-hero"><h2>How can we help?</h2><label class="sxh-search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" id="sxhQ" placeholder="Search: payout, photos, delivery…" autocomplete="off"></label></section>' +
+      '<div id="sxhList">' + FAQ.map(g => '<section class="sxh-grp"><h3>' + esc(g[0]) + '</h3>' + g[1].map(q => '<details class="sxh-q"><summary>' + esc(q[0]) + '</summary><p>' + esc(q[1]) + '</p></details>').join("") + '</section>').join("") + '</div><p class="sxh-none" id="sxhNone" hidden>No answer matches that. Ask Seller Support below.</p>' +
+      '<section class="sx-card sxh-cta"><div class="sx-card__body"><div><b>Still stuck?</b><small>Message the JulaDirect Seller Support team. We reply in Messages.</small></div><a class="sx-btn sx-btn--primary" href="../messages.html?support=sellers">Message Seller Support</a></div></section></div>';
+    const q = $("#sxhQ");
+    q.oninput = () => {
+      const t = q.value.trim().toLowerCase(); let any = false;
+      el.querySelectorAll(".sxh-q").forEach(d => { const hit = !t || d.textContent.toLowerCase().includes(t); d.hidden = !hit; if (hit && t) d.open = true; if (!t) d.open = false; any = any || hit; });
+      el.querySelectorAll(".sxh-grp").forEach(g => { g.hidden = ![...g.querySelectorAll(".sxh-q")].some(d => !d.hidden); });
+      $("#sxhNone").hidden = any;
+    };
   });
 
   /* unread badge on the rail */

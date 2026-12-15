@@ -50,5 +50,10 @@
   window.addEventListener("load", function () { setTimeout(sync, 400); });
 
   window.JDTheme = { get: function () { return root.classList.contains("dark") ? "dark" : "light"; }, set: set, toggle: toggle, isDark: function () { return root.classList.contains("dark"); } };
-  apply(isDark(), false);
+
+  /* Any <input type=checkbox data-jd-theme-switch> is a Dark mode switch; keep them all in sync. */
+  document.addEventListener("change", function (e) { var t = e.target; if (t && t.hasAttribute && t.hasAttribute("data-jd-theme-switch")) set(t.checked ? "dark" : "light"); });
+  function syncSwitches() { var d = root.classList.contains("dark"); var l = document.querySelectorAll("[data-jd-theme-switch]"); for (var k = 0; k < l.length; k++) l[k].checked = d; }
+  window.addEventListener("gambasket:theme:change", syncSwitches);
+  new MutationObserver(function () { syncSwitches(); }).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });  apply(isDark(), false);
 })();

@@ -47,11 +47,10 @@
     ],
     customers: [["people", "Your customers", "People who have bought from you. Tap a customer to message them."]],
     reviews: [["star", "Reviews", "Reply to every review. Fast, polite replies build trust and bring repeat buyers."]],
-    earnings: [["coins", "Earnings", "See sales, JulaDirect fees and what you actually take home. Pending money is released after delivery."]],
     payouts: [
       ["phone", "1. Add your Wave or Afrimoney number", "Open Payout methods and add the number you want to be paid on. Use the name registered on that number."],
       ["shield", "2. We approve it", "A JulaDirect admin checks the number once. After that it stays active."],
-      ["coins", "3. Withdraw", "Press Withdraw, choose an amount up to your available balance and confirm. You can also turn on automatic payouts."]
+      ["coins", "3. Withdraw", "Press Withdraw money, choose an amount up to your available balance and confirm. Below you can see your sales, fees and every payout."]
     ],
     messages: [["chat", "Messages", "Chat with buyers about their orders. Answer quickly. Buyers who get replies within a few hours order more."]],
     store: [["store", "Store profile", "Your name, logo and location appear on every listing. A complete profile earns more trust."]],
@@ -178,7 +177,7 @@
   /* ---------- friendlier More page (phone) ---------- */
   const MORE = [
     ["Sell", [["Add a product", "Photos, price, voice description", "#/add", "tag"], ["Customers", "People who bought from you", "#/customers", "people"], ["Messages", "Chat with buyers and JulaDirect support", "#/messages", "chat"]]],
-    ["Money", [["Earnings", "Sales, fees and what you keep", "#/earnings", "chart"], ["Payouts & withdraw", "Wave / Afrimoney, withdraw money", "#/payouts", "coins"]]],
+    ["Money", [["Money & payouts", "Balance, withdraw, Wave / Afrimoney", "#/payouts", "coins"]]],
     ["My shop", [["Store profile", "Name, logo and location", "#/store", "store"], ["Pickup & delivery", "How buyers get their order", "#/delivery", "truck"], ["Business website", "Your shareable store page", "#/website", "globe"], ["Settings", "Notifications and account", "#/settings", "gear"]]],
     ["Help", [["Seller guide", "Answers to common questions", "#/help", "help"]]]
   ];
@@ -200,15 +199,57 @@
     io = new IntersectionObserver(en => { bar.hidden = en[0].isIntersecting; }, { threshold: .6 }); io.observe(save);
   }
 
+  /* ---------- things a seller expects: export, share, duplicate ---------- */
+  const base = () => location.origin + location.pathname.replace(/\/supplier\/.*$/, "/");
+  async function share(title, url) {
+    const text = title + " on JulaDirect";
+    try { if (navigator.share) { await navigator.share({ title, text, url }); return; } } catch (e) { if (e && e.name === "AbortError") return; }
+    window.open("https://wa.me/?text=" + encodeURIComponent(text + "\n" + url), "_blank", "noopener");
+  }
+  const exportBtn = k => '<button class="sx-btn sx-btn--sm" type="button" data-sxp-export="' + k + '">Export CSV</button>';
+  async function doExport(kind) {
+    try {
+      if (kind === "orders") {
+        const o = await D.orders();
+        U.csv("juladirect-orders", [["Order", "Date", "Customer", "Items", "Total (GMD)", "Payment", "Status"]].concat(o.map(x => [x.order_number, x.created_at, D.buyer(x.buyer_id).name, (x.order_items || []).map(i => i.quantity + " x " + i.title).join("; "), x.total, x.payment_status, x.order_status])));
+      } else if (kind === "products") {
+        const p = await D.products();
+        U.csv("juladirect-products", [["Title", "Category", "Price (GMD)", "Stock", "Status", "Views", "Sold"]].concat(p.map(x => [x.title, x.category_id, x.price, x.stock, x.status, x.views_count || x.views || 0, x.sold_count || x.sold || 0])));
+      } else if (kind === "customers") {
+        const c = await D.customers();
+        U.csv("juladirect-customers", [["Customer", "Orders", "Total spent (GMD)", "First order", "Last order"]].concat(c.map(x => [x.display_name, x.orders, x.spent, x.first_order_at, x.last_order_at])));
+      }
+    } catch (e) { U.toast("Couldn't export right now.", "bad"); }
+  }
+  function decorate(name, host) {
+    if (!host) return;
+    const tb = $(".sx-toolbar", host);
+    if (tb && !$("[data-sxp-export]", host) && { orders: 1, products: 1, customers: 1 }[name]) { const sp = $(".sx-toolbar__space", tb); const w = document.createElement("span"); w.innerHTML = exportBtn(name); if (sp) sp.after(w.firstChild); else tb.appendChild(w.firstChild); }
+    if (name === "products") $$("tr[data-pid]", host).forEach(tr => {
+      if ($(".sxp-rowact", tr)) return; const cell = tr.lastElementChild; if (!cell) return;
+      const id = tr.getAttribute("data-pid"), t = ($("b", tr) || {}).textContent || "Product";
+      const d = document.createElement("div"); d.className = "sxp-rowact";
+      d.innerHTML = '<a class="sx-btn sx-btn--sm" href="#/add?copy=' + encodeURIComponent(id) + '">Duplicate</a><button type="button" class="sx-btn sx-btn--sm" data-sxp-share="' + esc(id) + '" data-t="' + esc(t) + '">Share</button>';
+      cell.appendChild(d);
+    });
+    if (name === "overview" && !$("[data-sxp-store]", host)) { const chips = $(".sx-hero .sx-chips", host); if (chips) { const b = document.createElement("button"); b.type = "button"; b.className = "sx-btn sx-btn--sm"; b.setAttribute("data-sxp-store", "1"); b.textContent = "Share my store"; chips.appendChild(b); } }
+  }
+  let mo = null;
+  function watch(name, host) { if (mo) mo.disconnect(); if (!host || !{ products: 1, orders: 1, customers: 1 }[name]) return; mo = new MutationObserver(() => { mo.disconnect(); decorate(name, host); mo.observe(host, { childList: true, subtree: true }); }); mo.observe(host, { childList: true, subtree: true }); }
+  document.addEventListener("click", e => {
+    const x = e.target.closest("[data-sxp-export]"); if (x) return void doExport(x.getAttribute("data-sxp-export"));
+    const sh = e.target.closest("[data-sxp-share]"); if (sh) { e.preventDefault(); return void share(sh.getAttribute("data-t"), base() + "product.html?id=" + encodeURIComponent(sh.getAttribute("data-sxp-share"))); }
+    if (e.target.closest("[data-sxp-store]")) { const st = U.state.store || {}; share(st.name || "My store", base() + "seller.html?id=" + encodeURIComponent(D.user().id)); }
+  });
+
   /* ---------- wiring ---------- */
   document.addEventListener("sx:view", e => {
     const name = e.detail.name, host = e.detail.host;
+    if (name === "earnings") return;   /* redirects to Money & payouts */
     mountHelp(); mountFab();
     const fab = $("#sxpFab"); if (fab) fab.hidden = !fabRoutes[name];
-    submitBar(name === "add");
+    submitBar(name === "add"); decorate(name, host); watch(name, host);
     if (name === "overview") checklist(host);
-    if (name === "payouts") payoutGuide(host);
-    if (name === "help" && !$(".sxp-replay", host)) { const c = document.createElement("section"); c.className = "sx-card sxp-replay"; c.innerHTML = '<div class="sx-card__body" style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap"><div><b>New here?</b><div class="sx-hint" style="margin:2px 0 0">Watch the quick animated tour of the studio again.</div></div><button class="sx-btn sx-btn--primary" type="button">Replay the tour</button></div>'; c.querySelector("button").onclick = () => { unmarkAll(); tour("welcome", true); }; host.prepend(c); }
     if (e.detail.force) return;
     let key = name;
     if (name === "overview" && !seen("welcome")) key = "welcome";
