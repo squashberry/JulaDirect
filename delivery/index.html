@@ -9,11 +9,19 @@
 <title>Courier Workspace · JulaDirect</title>
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../css/fw.css">
-<link rel="stylesheet" href="../css/fw-courier.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="JulaDirect Courier">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="stylesheet" href="../css/jd-map.css?v=1">
+<link rel="stylesheet" href="../css/fw-tour.css?v=1">
+<link rel="stylesheet" href="../css/fw-courier.css?v=2">
   <script src="../js/jd-jelly.js" defer></script>
 </head>
 <body class="fw" data-surface="courier">
 
+<div class="cw-offline" id="cwOffline" hidden role="status">You're offline. Showing the last data we have.</div>
 <div id="fwGate" class="fw-gate">Loading your workspace…</div>
 <div id="authGate" hidden></div>
 
@@ -40,6 +48,7 @@
       <header class="fw-top">
         <h1 id="fwTitle">Home</h1>
         <div class="fw-top__space"></div>
+        <button class="fw-icon-btn" id="cwHelp" type="button" aria-label="How this app works"><b aria-hidden="true">?</b></button>
         <span class="fw-pill" id="cwTopState"><i class="fw-dot"></i> Offline</span>
         <button class="fw-icon-btn" id="cwTheme" type="button" aria-label="Toggle dark mode"><span data-icon="moon"></span></button>
       </header>
@@ -68,6 +77,8 @@
 <script src="../js/auth-errors.js"></script>
 <script src="../js/auth-guard.js"></script>
 <script src="../js/fw-core.js"></script>
-<script src="../js/fw-courier.js"></script>
+<script src="../js/jd-map.js?v=1"></script>
+<script src="../js/fw-tour.js?v=1"></script>
+<script src="../js/fw-courier.js?v=2"></script>
 </body>
 </html>

@@ -1,0 +1,51 @@
+/* JulaDirect Map (js/jd-map.js). Works inside .fw (courier) and the shop pages. */
+.jdm { --m-sea: #cde5f6; --m-land: #f2f0e8; --m-wet: #cfe3c6; --m-road: #ffffff; --m-road-c: #d5d9e0; --m-lbl: #46556b; --m-halo: #f2f0e8; --m-route: #0b6bff; --m-good: #0e9f6e; --m-bad: #d1383d;
+  position: relative; overflow: hidden; background: var(--m-sea); touch-action: none; user-select: none; -webkit-user-select: none; }
+html.dark .jdm { --m-sea: #0d2236; --m-land: #18222f; --m-wet: #1b3128; --m-road: #2b3849; --m-road-c: #0f1722; --m-lbl: #a9b7cb; --m-halo: #18222f; --m-route: #5b9bff; --m-good: #2fc590; }
+.jdm__svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
+.jdm.is-free .jdm__svg:active { cursor: grabbing; }
+.jdm__sea { fill: var(--m-sea); } .jdm__land { fill: var(--m-land); stroke: color-mix(in srgb, var(--m-lbl) 25%, transparent); stroke-width: 1.2px; vector-effect: non-scaling-stroke; }
+.jdm__wet { stroke: none; opacity: .85; } .jdm__hatch { stroke: color-mix(in srgb, var(--m-good) 38%, transparent); stroke-width: 2; }
+.jdm__creek { fill: none; stroke: var(--m-sea); stroke-width: 7px; stroke-linecap: round; }
+.jdm__road-c { fill: none; stroke: var(--m-road-c); stroke-width: 5px; stroke-linecap: round; stroke-linejoin: round; } .jdm__road-c.is-major { stroke-width: 8px; }
+.jdm__road { fill: none; stroke: var(--m-road); stroke-width: 3px; stroke-linecap: round; stroke-linejoin: round; } .jdm__road.is-major { stroke-width: 5.5px; }
+.jdm__lbl { fill: var(--m-lbl); font-weight: 700; text-anchor: middle; paint-order: stroke; stroke: var(--m-halo); stroke-linejoin: round; pointer-events: none; font-family: inherit; }
+.jdm__lbl--1 { font-weight: 800; letter-spacing: .01em; } .jdm__lbl--3 { font-weight: 600; font-style: italic; }
+.jdm__water { fill: color-mix(in srgb, var(--m-route) 55%, var(--m-lbl)); text-anchor: middle; font-style: italic; letter-spacing: .12em; opacity: .75; pointer-events: none; font-family: inherit; }
+.jdm__zone { fill: color-mix(in srgb, var(--m-route) 14%, transparent); stroke: var(--m-route); stroke-width: 1.6px; stroke-dasharray: 5 5; vector-effect: non-scaling-stroke; }
+.jdm__route-c { fill: none; stroke: #fff; stroke-width: 10px; stroke-linecap: round; stroke-linejoin: round; opacity: .9; }
+html.dark .jdm__route-c { stroke: #0a1220; }
+.jdm__route { fill: none; stroke: var(--m-route); stroke-width: 5.5px; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 11; animation: jdmFlow 1.1s linear infinite; }
+.jdm__leg { fill: none; stroke: var(--m-route); stroke-width: 4px; stroke-linecap: round; stroke-dasharray: 2 9; opacity: .45; }
+@keyframes jdmFlow { to { stroke-dashoffset: -12; } }
+.jdm__tear { fill: var(--m-route); stroke: #fff; stroke-width: 2.4; } .jdm__glyph { fill: #fff; stroke: none; }
+.jdm__pin--store .jdm__tear { fill: var(--m-good); } .jdm__pin--drop .jdm__tear { fill: var(--m-route); }
+.jdm__shadow { fill: rgba(0,0,0,.25); }
+.jdm__pin.is-sel .jdm__tear { stroke: #ffd24a; stroke-width: 3; }
+.jdm__plbl { font-size: 12px; font-weight: 800; fill: var(--m-lbl); text-anchor: middle; paint-order: stroke; stroke: var(--m-halo); stroke-width: 4px; stroke-linejoin: round; pointer-events: none; font-family: inherit; }
+.jdm__bubble { fill: #0f1a2b; stroke: #fff; stroke-width: 2; } .jdm__bubble-tip { fill: #0f1a2b; }
+.jdm__bubble-t { fill: #fff; font-size: 13px; font-weight: 850; text-anchor: middle; font-family: inherit; }
+.jdm__pin--job.is-sel .jdm__bubble, .jdm__pin--job.is-sel .jdm__bubble-tip { fill: var(--m-good); }
+.jdm__pin--job:hover .jdm__bubble { fill: var(--m-good); }
+.jdm__me-d { fill: var(--m-route); stroke: #fff; stroke-width: 3; } .jdm__me-a { fill: #fff; transform-box: fill-box; transform-origin: center; }
+.jdm__pulse { fill: var(--m-route); opacity: .25; transform-box: fill-box; transform-origin: center; animation: jdmPulse 2s ease-out infinite; }
+@keyframes jdmPulse { from { transform: scale(.55); opacity: .4; } to { transform: scale(1.7); opacity: 0; } }
+.jdm__ctl { position: absolute; right: 10px; bottom: calc(10px + var(--jdm-ins-b, 0px)); display: grid; gap: 6px; z-index: 3; }
+.jdm__ctl button { width: 40px; height: 40px; border-radius: 12px; border: 1px solid rgba(0,0,0,.08); background: #fff; color: #0f1a2b; font-size: 22px; font-weight: 700; line-height: 1; display: grid; place-items: center; cursor: pointer; box-shadow: 0 2px 8px rgba(15,26,43,.18); padding: 0; }
+html.dark .jdm__ctl button { background: #1b2740; color: #eef2f8; border-color: #31405a; }
+.jdm__ctl svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.jdm.is-free .jdm__fit { background: var(--m-route); color: #fff; }
+.jdm__note { position: absolute; left: 8px; bottom: 6px; font-size: 10.5px; color: var(--m-lbl); opacity: .65; pointer-events: none; z-index: 2; }
+@media (prefers-reduced-motion: reduce) { .jdm__route, .jdm__pulse { animation: none; } }
+
+/* ---- navigation extras: heading cone, accuracy ring, off-screen arrows, compass, scale bar ---- */
+.jdm__cone { fill: url(#jdmCone); pointer-events: none; }
+.jdm__acc { fill: color-mix(in srgb, var(--m-route) 14%, transparent); stroke: color-mix(in srgb, var(--m-route) 45%, transparent); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.jdm__edge-c { fill: #0f1a2b; stroke: #fff; stroke-width: 2.5; } .jdm__edge-a { fill: #fff; }
+.jdm__edge-t { fill: var(--m-lbl); font-size: 12px; font-weight: 800; text-anchor: middle; paint-order: stroke; stroke: var(--m-halo); stroke-width: 4px; stroke-linejoin: round; font-family: inherit; }
+.jdm__cmp .jdm__needle { transform-origin: 12px 12px; transition: transform .12s linear; }
+.jdm__cmp .n { fill: #d1383d; } .jdm__cmp .s { fill: #8a97ab; }
+.jdm__cmp.is-on { background: var(--m-route); } .jdm__cmp.is-on .s { fill: rgba(255,255,255,.75); } .jdm__cmp.is-on .n { fill: #fff; }
+.jdm__scale { position: absolute; left: 10px; bottom: calc(24px + var(--jdm-ins-b, 0px)); z-index: 2; display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 800; color: var(--m-lbl); pointer-events: none; }
+.jdm__scale i { display: block; height: 6px; border: 2px solid var(--m-lbl); border-top: 0; opacity: .8; }
+@media (pointer: coarse) { .jdm__ctl [data-z="in"], .jdm__ctl [data-z="out"] { display: none; } }   /* phones zoom by pinching */

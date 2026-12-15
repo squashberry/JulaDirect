@@ -1,0 +1,26 @@
+.fwt { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 16px; background: rgba(8,14,24,.62); backdrop-filter: blur(3px); animation: fwtIn .2s ease; }
+@keyframes fwtIn { from { opacity: 0; } }
+.fwt__card { position: relative; width: min(420px, 100%); background: var(--fw-surface); color: var(--fw-ink); border-radius: 24px; padding: 18px 20px 20px; box-shadow: 0 24px 60px rgba(0,0,0,.35); animation: fwtUp .28s cubic-bezier(.2,.8,.3,1); }
+@keyframes fwtUp { from { transform: translateY(18px) scale(.98); opacity: 0; } }
+.fwt__x { position: absolute; top: 10px; right: 10px; z-index: 5; width: 36px; height: 36px; border-radius: 12px; border: 0; background: var(--fw-surface-2); color: var(--fw-ink); font-size: 22px; line-height: 1; cursor: pointer; }
+.fwt__scene { height: 150px; border-radius: 18px; background: linear-gradient(160deg, var(--fw-accent-soft), var(--fw-surface-2)); display: grid; place-items: center; margin-bottom: 12px; overflow: hidden; }
+.fwt__svg { width: 100%; height: 100%; max-width: 260px; }
+.fwt__dots { display: flex; gap: 6px; justify-content: center; margin-bottom: 10px; }
+.fwt__dots i { width: 7px; height: 7px; border-radius: 99px; background: var(--fw-line-2); transition: all .2s; } .fwt__dots i.is-on { width: 22px; background: var(--fw-accent); }
+.fwt__card h2 { font-size: 21px; letter-spacing: -.01em; text-align: center; margin-bottom: 6px; } .fwt__card p { color: var(--fw-ink-2); text-align: center; font-size: 15px; line-height: 1.5; }
+.fwt__foot { display: flex; gap: 10px; margin-top: 18px; } .fwt__foot > * { flex: 1; min-height: 48px; }
+.fwt .s-trk { fill: var(--fw-line-2); } .fwt .s-knob { fill: var(--fw-accent); stroke: #fff; stroke-width: 3; }
+.fwt .s-knob--slide { animation: fwtSlide 2.4s ease-in-out infinite; } @keyframes fwtSlide { 0%, 25% { transform: translateX(0); } 55%, 100% { transform: translateX(38px); } }
+.fwt .s-knob--long { animation: fwtLong 2.8s ease-in-out infinite; } @keyframes fwtLong { 0%, 20% { transform: translateX(0); } 65%, 100% { transform: translateX(122px); } }
+.fwt .s-dot { fill: var(--fw-good); } .fwt .s-ring { fill: none; stroke: var(--fw-good); stroke-width: 2; transform-origin: 150px 38px; animation: fwtRing 1.6s ease-out infinite; } @keyframes fwtRing { from { transform: scale(1); opacity: .9; } to { transform: scale(3.2); opacity: 0; } }
+.fwt .s-t { fill: var(--fw-ink); font-weight: 800; font-size: 13px; } .fwt .s-t--sm { font-size: 11px; } .fwt .s-fade { fill: var(--fw-ink); animation: fwtFade 2.8s infinite; } @keyframes fwtFade { 0%, 40% { opacity: 1; } 70%, 100% { opacity: 0; } }
+.fwt .s-map { fill: #dfeaf2; } :root.dark .fwt .s-map { fill: #1b2c3e; } .fwt .s-road { fill: none; stroke: #fff; stroke-width: 6; stroke-linecap: round; } :root.dark .fwt .s-road { stroke: #2d3c52; }
+.fwt .s-b rect { fill: #0f1a2b; } .fwt .s-b text { fill: #fff; font-weight: 800; font-size: 11px; } .fwt .s-b { transform-box: fill-box; transform-origin: center bottom; animation: fwtPop 3s ease-in-out infinite; }
+.fwt .s-b2 { animation-delay: .5s; } .fwt .s-b3 { animation-delay: 1s; } .fwt .s-b2 rect { fill: var(--fw-accent); } @keyframes fwtPop { 0%, 100% { transform: scale(1); } 20% { transform: scale(1.14); } 40% { transform: scale(1); } }
+.fwt .s-route { fill: none; stroke: var(--fw-accent); stroke-width: 4; stroke-linecap: round; stroke-dasharray: 1 9; animation: fwtDash 1s linear infinite; } @keyframes fwtDash { to { stroke-dashoffset: -10; } }
+.fwt .s-me { fill: #0b6bff; stroke: #fff; stroke-width: 3; } .fwt .s-pin { fill: var(--fw-accent); stroke: #fff; stroke-width: 2; }
+.fwt .s-check { fill: none; stroke: var(--fw-good); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 40; stroke-dashoffset: 40; animation: fwtCheck 2.8s infinite; } @keyframes fwtCheck { 0%, 62% { stroke-dashoffset: 40; } 80%, 100% { stroke-dashoffset: 0; } }
+.fwt .s-bar { fill: var(--fw-accent); transform-box: fill-box; transform-origin: bottom; animation: fwtBar 2.6s ease-out infinite; } .fwt .s-bar2 { animation-delay: .2s; } .fwt .s-bar3 { animation-delay: .4s; } @keyframes fwtBar { 0% { transform: scaleY(.1); } 40%, 100% { transform: scaleY(1); } }
+.fwt .s-coin { fill: #ffc531; stroke: #e19d00; stroke-width: 2; animation: fwtCoin 2.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; } .fwt .s-coin-t { fill: #7a5200; font-weight: 900; font-size: 18px; }
+@keyframes fwtCoin { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+@media (prefers-reduced-motion: reduce) { .fwt * { animation: none !important; } }

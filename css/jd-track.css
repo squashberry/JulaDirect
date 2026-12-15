@@ -1,0 +1,18 @@
+.jdt { border: 0; padding: 0; width: min(560px, 100%); max-width: 100%; height: min(760px, 100dvh); max-height: 100dvh; border-radius: 24px; overflow: hidden; background: var(--jd-surface, #fff); color: var(--jd-ink, #0f1a2b); }
+.jdt[open] { display: flex; flex-direction: column; }
+.jdt::backdrop { background: rgba(8,14,24,.6); }
+@media (max-width: 600px) { .jdt { width: 100%; height: 100dvh; border-radius: 0; margin: 0; } }
+.jdt__bar { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid var(--jd-line, #e5e9f0); } .jdt__bar small { color: var(--jd-muted, #5b6b82); font-weight: 700; } .jdt__bar h2 { font-size: 1.15rem; }
+.jdt__x { width: 40px; height: 40px; border: 0; border-radius: 12px; background: var(--jd-soft, #eef2f8); color: inherit; font-size: 24px; cursor: pointer; }
+.jdt__map { position: relative; flex: 1 1 300px; min-height: 260px; }
+.jdt__card { padding: 14px 16px calc(16px + env(safe-area-inset-bottom)); display: grid; gap: 12px; overflow: auto; max-height: 52%; border-top: 1px solid var(--jd-line, #e5e9f0); }
+.jdt__top { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .jdt__top h3 { font-size: 1.2rem; } .jdt__top p { color: var(--jd-muted, #5b6b82); font-size: .9rem; margin-top: 2px; }
+.jdt__eta { font-weight: 850; font-size: 1.1rem; color: #0e9f6e; white-space: nowrap; }
+.jdt__top.is-near h3 { color: #0e9f6e; }
+.jdt__steps { list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 0; margin: 0; font-size: 11.5px; color: var(--jd-muted, #5b6b82); }
+.jdt__steps li { display: grid; gap: 6px; } .jdt__steps i { height: 5px; border-radius: 9px; background: var(--jd-line, #e5e9f0); } .jdt__steps li.is-done i { background: #0e9f6e; } .jdt__steps li.is-now { color: #0e9f6e; font-weight: 800; }
+.jdt__who { display: flex; align-items: center; gap: 12px; } .jdt__who > div { flex: 1; } .jdt__who small { display: block; color: var(--jd-muted, #5b6b82); }
+.jdt__av { width: 40px; height: 40px; border-radius: 50%; background: #0e9f6e; color: #fff; display: grid; place-items: center; font-weight: 800; }
+.jdt__skel { height: 90px; border-radius: 14px; background: linear-gradient(90deg, #eef2f8, #f7f9fc, #eef2f8); background-size: 200% 100%; animation: jdtSk 1.2s linear infinite; } @keyframes jdtSk { to { background-position: -200% 0; } }
+.jdt__err { color: #b3261e; }
+html.dark .jdt { --jd-surface: #121c2c; --jd-ink: #eef2f8; --jd-line: #2a3850; --jd-soft: #1b2740; --jd-muted: #9fb0c7; }
