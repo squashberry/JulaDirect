@@ -5,14 +5,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
-<title>Operations Center · JulaDirect</title>
+<meta name="theme-color" content="#0f1a2b">
+<title>Operations · JulaDirect</title>
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="JulaDirect Ops">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="stylesheet" href="../css/fw.css">
 <link rel="stylesheet" href="../css/fw-ops.css">
-  <script src="../js/jd-jelly.js" defer></script>
+<link rel="stylesheet" href="../css/ops-workbench.css">
+<link rel="stylesheet" href="../css/jd-map.css">
+<link rel="stylesheet" href="../css/fw-tour.css">
+<script src="../js/jd-jelly.js" defer></script>
 </head>
 <body class="fw" data-surface="ops">
-<div id="fwGate" class="fw-gate">Opening Operations Center…</div>
+<div class="ops-offline" id="opsOffline" hidden role="status">You're offline. Showing the last data we have. Decisions need a connection.</div>
+<div id="fwGate" class="fw-gate">Opening Operations…</div>
 <div id="authGate" hidden></div>
 
 <div id="protectedContent" hidden>
@@ -21,11 +31,14 @@
       <a class="fw-brand" href="../index.html"><i>J</i>Operations</a>
       <div class="fw-who"><span class="fw-avatar" id="opsAvatar">O</span><div><b id="opsName">You</b><small>Operations worker</small></div></div>
       <nav class="fw-nav" id="opsNav">
-        <a href="#/overview" data-route="overview"><span data-icon="pulse"></span>Overview</a>
+        <a href="#/overview" data-route="overview"><span data-icon="home"></span>Home</a>
         <a href="#/inbox" data-route="inbox"><span data-icon="inbox"></span>Inbox<span class="fw-badge" id="opsBadge" hidden>0</span></a>
+        <a href="#/orders" data-route="orders"><span data-icon="receipt"></span>Orders</a>
         <a href="#/dispatch" data-route="dispatch"><span data-icon="truck"></span>Dispatch</a>
+        <a href="#/support" data-route="support"><span data-icon="chat"></span>Support</a>
         <a href="#/earnings" data-route="earnings"><span data-icon="wallet"></span>Earnings</a>
         <a href="#/activity" data-route="activity"><span data-icon="clock"></span>Activity</a>
+        <a href="#/me" data-route="me"><span data-icon="user"></span>Settings</a>
       </nav>
       <div class="fw-rail__foot">
         <button type="button" id="opsHelp"><span class="fw-kbd">?</span> Shortcuts</button>
@@ -35,25 +48,29 @@
     </aside>
     <div class="fw-main">
       <header class="fw-top">
-        <h1 id="fwTitle">Overview</h1>
+        <h1 id="fwTitle">Home</h1>
         <div class="fw-top__space"></div>
+        <button class="fw-icon-btn" id="opsTourBtn" type="button" aria-label="How this app works"><b aria-hidden="true">?</b></button>
         <button class="fw-icon-btn" id="opsThemeTop" type="button" aria-label="Toggle dark mode"><span data-icon="moon"></span></button>
       </header>
       <main class="fw-content">
         <section class="fw-view" id="v-overview" hidden></section>
         <section class="fw-view" id="v-inbox" hidden></section>
+        <section class="fw-view" id="v-orders" hidden></section>
         <section class="fw-view" id="v-dispatch" hidden></section>
+        <section class="fw-view" id="v-support" hidden></section>
         <section class="fw-view" id="v-earnings" hidden></section>
         <section class="fw-view" id="v-activity" hidden></section>
+        <section class="fw-view" id="v-me" hidden></section>
       </main>
     </div>
   </div>
   <nav class="fw-tabbar" aria-label="Operations navigation">
-    <a href="#/overview" data-route="overview"><span data-icon="pulse"></span>Overview</a>
+    <a href="#/overview" data-route="overview"><span data-icon="home"></span>Home</a>
     <a href="#/inbox" data-route="inbox"><span data-icon="inbox"></span>Inbox<span class="fw-badge" id="opsTabBadge" hidden>0</span></a>
+    <a href="#/orders" data-route="orders"><span data-icon="receipt"></span>Orders</a>
     <a href="#/dispatch" data-route="dispatch"><span data-icon="truck"></span>Dispatch</a>
-    <a href="#/earnings" data-route="earnings"><span data-icon="wallet"></span>Earnings</a>
-    <a href="#/activity" data-route="activity"><span data-icon="clock"></span>Activity</a>
+    <a href="#/me" data-route="me"><span data-icon="more"></span>More</a>
   </nav>
 </div>
 
@@ -62,6 +79,11 @@
 <script src="../js/auth-errors.js"></script>
 <script src="../js/auth-guard.js"></script>
 <script src="../js/fw-core.js"></script>
-<script src="../js/fw-ops.js"></script>
+<script src="../js/jd-map.js"></script>
+<script src="../js/fw-tour.js"></script>
+<script src="../js/ops-ai.js?v=1"></script>
+<script src="../js/ops-workbench.js?v=1"></script>
+<script src="../js/fw-ops.js?v=2"></script>
+<script src="../js/fw-ops-extra.js?v=1"></script>
 </body>
 </html>

@@ -1,5 +1,6 @@
 /* =========================================================
-   Operations Center. Hash routes: #/overview, #/inbox, #/dispatch, #/earnings, #/activity.
+   Operations app. Hash routes: #/overview, #/inbox, #/orders, #/dispatch, #/support, #/earnings, #/activity, #/me.
+   Extra screens live in js/fw-ops-extra.js and register through window.OPS.
    Backed by ops_* RPCs from 20261119100000_field_workforce_v2.sql plus the existing
    moderate_product_listing and resolve_marketplace_report RPCs.
    ========================================================= */
@@ -8,19 +9,24 @@
   const FW = window.FW, $ = FW.$, $$ = FW.$$, esc = FW.esc, num = FW.num;
 
   const S = { dash: null, queue: [], filter: "all", q: "", sel: null, detail: null, templates: [], router: null, mobile: false, busy: false };
-  const KINDS = { product: ["Listing", "bag"], application: ["Application", "user"], report: ["Report", "flag"], issue: ["Delivery issue", "truck"] };
-  const FILTERS = [["all", "All"], ["product", "Listings"], ["application", "Applications"], ["report", "Reports"], ["issue", "Delivery"]];
+  const KINDS = { product: ["Listing", "bag"], application: ["Application", "user"], report: ["Report", "flag"], issue: ["Delivery issue", "truck"], voice: ["Voice note", "mic"] };
+  const FILTERS = [["all", "All"], ["product", "Listings"], ["application", "Applications"], ["report", "Reports"], ["issue", "Delivery"], ["voice", "Voice"]];
   const PRIORITY = { high: ["bad", "Urgent"], medium: ["warn", "Soon"], standard: ["", ""] };
-  const ACTIVITY = { product_approved: "Approved a listing", product_rejected: "Rejected a listing", worker_application_approved: "Approved an application", worker_application_rejected: "Rejected an application", worker_application_needs_info: "Asked an applicant for more", report_investigating: "Started investigating a report", report_resolved: "Resolved a report", report_dismissed: "Dismissed a report", delivery_issue_resolved: "Resolved a delivery issue", payout_requested: "Requested a payout" };
+  const ACTIVITY = { product_approved: "Approved a listing", product_rejected: "Rejected a listing", worker_application_approved: "Approved an application", worker_application_rejected: "Rejected an application", worker_application_needs_info: "Asked an applicant for more", report_investigating: "Started investigating a report", report_resolved: "Resolved a report", report_dismissed: "Dismissed a report", delivery_issue_resolved: "Resolved a delivery issue", listing_edited: "Edited a listing", voice_note_reviewed: "Reviewed a voice description", payout_requested: "Requested a payout" };
   const isAdmin = () => FW.state.roles.includes("admin");
   const checkOk = d => { if (d && (d.success === false || d.error)) throw new Error(d.error || "That didn't work. Please try again."); return d; };
   const skel = n => '<div class="fw-stack">' + Array.from({ length: n }, () => '<div class="fw-skel" style="height:90px"></div>').join("") + "</div>";
   const kpi = (l, v, m, cls) => '<section class="fw-card fw-kpi"><div class="fw-kpi__l">' + l + '</div><div class="fw-kpi__v fw-num ' + (cls || "") + '">' + esc(v) + '</div><div class="fw-kpi__m">' + m + "</div></section>";
   const ageText = h => h < 1 ? Math.max(1, Math.round(h * 60)) + " min" : h < 48 ? Math.round(h) + " h" : Math.round(h / 24) + " d";
-  const totalOpen = () => S.dash ? Object.values(S.dash.queues).reduce((a, b) => a + num(b), 0) : 0;
+  const totalOpen = () => (S.dash ? Object.values(S.dash.queues).reduce((a, b) => a + num(b), 0) : 0) + (S.voice ? S.voice.length : 0);
 
   async function loadDash() { S.dash = await FW.rpc("ops_dashboard"); const n = totalOpen(); ["opsBadge", "opsTabBadge"].forEach(id => { const b = $("#" + id); b.hidden = !n; b.textContent = n > 99 ? "99+" : n; }); return S.dash; }
-  async function loadQueue() { S.queue = await FW.rpc("ops_queue"); return S.queue; }
+  async function loadQueue() {
+    const [q, v] = await Promise.all([FW.rpc("ops_queue"), FW.rpc("voice_notes_queue", { p_status: "open" }).catch(() => [])]);
+    S.voice = Array.isArray(v) ? v : [];
+    const vi = S.voice.map(n => ({ kind: "voice", id: n.id, title: n.product_title || "Product", subtitle: "Voice description · " + FW.label(n.language) + " · " + (n.seller_name || "Seller"), age_hours: Math.max(0, (Date.now() - new Date(n.created_at)) / 36e5), priority: "standard", meta: {}, claimed_by: null, claimed_by_me: false }));
+    S.queue = (q || []).concat(vi); return S.queue;
+  }
   async function loadTemplates() {
     if (S.templates.length) return;
     const { data } = await FW.client().from("ops_decision_templates").select("kind,label,body").eq("is_active", true).order("sort");
@@ -29,8 +35,10 @@
   const tpl = kind => S.templates.filter(t => t.kind === kind);
   const chipsFor = kinds => '<div class="fw-chips" data-tpl-chips>' + kinds.flatMap(tpl).map(t => '<button class="fw-chip" type="button" data-act="tpl" data-body="' + esc(t.body) + '">' + esc(t.label) + "</button>").join("") + "</div>";
 
+
   /* =========================== OVERVIEW =========================== */
   async function viewOverview(el) {
+    if (window.OPS.views.overview) return window.OPS.views.overview(el);
     el.innerHTML = skel(3);
     const d = await loadDash(), q = d.queues, o = d.overdue;
     const rows = [["products", "Listings to review", "product"], ["applications", "Applications", "application"], ["reports", "Reports", "report"], ["issues", "Delivery issues", "issue"]];
@@ -59,7 +67,8 @@
     el.innerHTML = '<div class="ops-inbox"><section class="fw-card ops-list"><div class="ops-list__head"><div class="fw-chips">' + FILTERS.map(f => '<button class="fw-chip" type="button" data-act="filter" data-filter="' + f[0] + '" aria-pressed="' + (S.filter === f[0]) + '">' + f[1] + " <b>0</b></button>").join("") + '</div><input class="fw-input" id="opsSearch" type="search" placeholder="Search the queue" aria-label="Search the queue" value="' + esc(S.q) + '"></div><div class="ops-list__scroll" id="opsListBody"></div></section>' +
       '<section class="fw-card ops-detail-wrap ops-detail" id="opsDetail"><div class="fw-empty"><h3>Select an item</h3><p>Pick something from the queue. Shortcuts: <span class="fw-kbd">J</span> <span class="fw-kbd">K</span> to move, <span class="fw-kbd">?</span> for help.</p></div></section></div>';
     paintList();
-    if (S.pendingStart) { S.pendingStart = false; const first = S.queue.find(i => !i.claimed_by || i.claimed_by_me); if (first) openItem(first.kind, first.id); }
+    if (S.pendingOpen) { const po = S.pendingOpen; S.pendingOpen = null; if (S.queue.some(i => i.id === po.id)) openItem(po.kind, po.id); }
+    else if (S.pendingStart) { S.pendingStart = false; const first = S.queue.find(i => !i.claimed_by || i.claimed_by_me); if (first) openItem(first.kind, first.id); }
     else if (S.sel && S.queue.some(i => i.id === S.sel.id) && !S.mobile) openItem(S.sel.kind, S.sel.id, true);
   }
 
@@ -70,12 +79,15 @@
     S.sel = { kind, id, mine: false, heldBy: null }; paintList();
     if (S.mobile) FW.sheet.open({ title: KINDS[kind][0], body: skel(2), onClose: () => { releaseSel(); S.sel = null; paintList(); } }); else $("#opsDetail").innerHTML = '<div class="ops-detail__body">' + skel(2) + "</div>";
     try {
+      if (kind === "voice") { const n = (S.voice || []).find(x => x.id === id); if (!n) throw new Error("This voice note was already handled."); S.sel.mine = true; S.detail = { kind: "voice", item: n, notes: [] }; return renderDetail(); }
       const [claim, d] = await Promise.all([FW.rpc("ops_claim_item", { p_kind: kind, p_id: id }), FW.rpc("ops_get_item", { p_kind: kind, p_id: id })]);
       if (!S.sel || S.sel.id !== id) return;
-      S.sel.mine = !!claim.success; S.sel.heldBy = claim.success ? null : claim.held_by; S.detail = d; renderDetail();
+      S.sel.mine = !!claim.success; S.sel.heldBy = claim.success ? null : claim.held_by; S.detail = d;
+      if (kind === "product") { await window.OpsWB.prepare(d); window.OpsWB.lock(!S.sel.mine); if (!S.sel || S.sel.id !== id) return; }
+      renderDetail();
     } catch (e) { detailHost().innerHTML = '<div class="fw-empty"><h3>Couldn\'t open this item</h3><p>' + esc(FW.errText(e)) + "</p></div>"; }
   }
-  function releaseSel() { if (S.sel && S.sel.mine) FW.rpc("ops_release_item", { p_kind: S.sel.kind, p_id: S.sel.id }).catch(() => {}); }
+  function releaseSel() { if (S.sel && S.sel.mine && S.sel.kind !== "voice") FW.rpc("ops_release_item", { p_kind: S.sel.kind, p_id: S.sel.id }).catch(() => {}); }
 
   const kv = rows => '<dl class="fw-kv">' + rows.filter(r => r[1] != null && r[1] !== "").map(r => "<dt>" + esc(r[0]) + "</dt><dd>" + r[1] + "</dd>").join("") + "</dl>";
   const sec = (title, html) => '<div class="ops-sec"><h3>' + esc(title) + "</h3>" + html + "</div>";
@@ -83,7 +95,8 @@
   function bodyProduct(d) {
     const it = d.item, s = d.seller || {}, imgs = [it.main_image].concat(d.images || []).filter((x, i, a) => FW.safeUrl(x) && a.indexOf(x) === i);
     return sec("Photos", imgs.length ? '<div class="ops-gallery"><div class="ops-gallery__main" id="opsMainImg" style="background-image:url(\'' + esc(FW.safeUrl(imgs[0])) + '\')"></div><div class="ops-gallery__thumbs">' + imgs.map((u, i) => '<button type="button" data-act="img" data-url="' + esc(FW.safeUrl(u)) + '" aria-pressed="' + (i === 0) + '" style="background-image:url(\'' + esc(FW.safeUrl(u)) + '\')" aria-label="Photo ' + (i + 1) + '"></button>').join("") + "</div></div>" : '<div class="fw-note fw-note--warn">This listing has no usable photos.</div>') +
-      sec("Listing", "<h2>" + esc(it.title) + "</h2>" + kv([["Price", esc(FW.money(it.price))], ["Condition", esc(it.condition)], ["Category", esc(it.category)], ["Stock", esc(it.stock)], ["Location", esc(it.location)], ["Submitted", esc(FW.dayTime(it.created_at))]]) + '<p style="white-space:pre-wrap">' + esc(it.description) + "</p>" + (it.rejection_reason ? '<div class="fw-note fw-note--bad">Previously rejected: ' + esc(it.rejection_reason) + "</div>" : "")) +
+      sec("Facts from the seller", kv([["Price", esc(FW.money(it.price))], ["Stock", esc(it.stock)], ["Location", esc(it.location)], ["Submitted", esc(FW.dayTime(it.created_at))]]) + (it.rejection_reason ? '<div class="fw-note fw-note--bad">Previously rejected: ' + esc(it.rejection_reason) + "</div>" : "") + '<p class="fw-sub">Price, stock and photos are the seller\'s to change. If one is wrong, reject and say what to fix.</p>') +
+      window.OpsWB.html() +
       sec("Seller", kv([["Name", esc(s.name || "Unknown")], ["Joined", s.joined ? esc(FW.day(s.joined)) : ""], ["Store", s.store_verified ? '<span class="fw-pill fw-pill--good">Verified</span>' : "Not verified"], ["Track record", esc(num(s.approved)) + " approved · " + esc(num(s.rejected)) + " rejected"], ["Open reports", num(s.open_reports) ? '<span class="ops-flag">' + num(s.open_reports) + " open</span>" : "None"]]));
   }
   const DOCS = ["identity_document_path", "selfie_path"];
@@ -123,7 +136,7 @@
     const k = d.kind, locked = !S.sel.mine, it = d.item;
     if (locked) return '<div class="fw-note fw-note--warn"><b>' + esc(S.sel.heldBy || "A teammate") + " is reviewing this.</b> You can read it, but decisions are locked until they finish or the hold expires.</div>";
     const area = (ph, id) => '<textarea class="fw-textarea" id="' + (id || "opsReason") + '" maxlength="1000" placeholder="' + esc(ph) + '"></textarea>';
-    if (k === "product") return '<div class="ops-decide"><label class="fw-field">Reason (required to reject)' + area("What does the seller need to fix?") + "</label>" + chipsFor(["product_reject"]) + '<div class="fw-err" id="opsErr" role="alert"></div><div class="ops-decide__row"><button class="fw-btn fw-btn--primary" type="button" data-act="approve-product">Approve <span class="fw-kbd">A</span></button><button class="fw-btn fw-btn--danger" type="button" data-act="reject-product">Reject <span class="fw-kbd">R</span></button><button class="fw-btn" type="button" data-act="skip">Skip <span class="fw-kbd">S</span></button></div></div>';
+    if (k === "product") return '<div class="ops-decide"><label class="fw-field">Reason (required to reject)' + area("What does the seller need to fix?") + "</label>" + chipsFor(["product_reject"]) + '<div class="fw-err" id="opsErr" role="alert"></div><div class="ops-decide__row"><button class="fw-btn fw-btn--primary" type="button" id="opsApprove" data-act="approve-product">Approve <span class="fw-kbd">A</span></button><button class="fw-btn" type="button" id="opsSave" data-act="save-edits" hidden>Save edits</button><button class="fw-btn fw-btn--danger" type="button" data-act="reject-product">Reject <span class="fw-kbd">R</span></button><button class="fw-btn" type="button" data-act="skip">Skip <span class="fw-kbd">S</span></button></div></div>';
     if (k === "application") {
       if (it.status !== "pending") return '<div class="fw-note">This application is <b>' + esc(FW.label(it.status)) + "</b>" + (it.status === "needs_info" ? ". Waiting on the applicant." : ".") + "</div>";
       const blocked = it.worker_type === "marketplace_worker" && !isAdmin();
@@ -137,11 +150,21 @@
     return sec("Internal notes (never shown to the person)", (d.notes.length ? d.notes.map(n => '<div class="ops-note"><small>' + esc(n.author) + " · " + esc(FW.ago(n.created_at)) + "</small>" + esc(n.note) + "</div>").join("") : '<p class="fw-muted">No notes yet.</p>') + '<div class="fw-row" style="align-items:flex-start"><textarea class="fw-textarea" id="opsNote" style="min-height:64px" maxlength="2000" placeholder="Add context for the next reviewer"></textarea><button class="fw-btn" type="button" data-act="note">Add</button></div>');
   }
   function renderDetail() {
-    const d = S.detail, it = d.item, host = detailHost(), title = d.kind === "product" ? it.title : d.kind === "application" ? it.full_name : d.kind === "report" ? it.reason : FW.label(it.kind);
-    const body = d.kind === "product" ? bodyProduct(d) : d.kind === "application" ? bodyApplication(d) : d.kind === "report" ? bodyReport(d) : bodyIssue(d);
-    host.innerHTML = (S.mobile ? "" : '<div class="ops-detail__bar"><span class="fw-pill fw-pill--accent">' + KINDS[d.kind][0] + '</span><b style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(title) + "</b>" + (S.sel.mine ? '<span class="fw-pill fw-pill--good">You hold this</span>' : "") + "</div>") + '<div class="ops-detail__body">' + body + decisionPanel(d) + notesBlock(d) + "</div>";
+    const d = S.detail, it = d.item, host = detailHost(), title = d.kind === "voice" ? it.product_title : d.kind === "product" ? it.title : d.kind === "application" ? it.full_name : d.kind === "report" ? it.reason : FW.label(it.kind);
+    const body = d.kind === "voice" ? window.OPS.voice.html(d.item) : d.kind === "product" ? bodyProduct(d) : d.kind === "application" ? bodyApplication(d) : d.kind === "report" ? bodyReport(d) : bodyIssue(d);
+    host.innerHTML = (S.mobile ? "" : '<div class="ops-detail__bar"><span class="fw-pill fw-pill--accent">' + KINDS[d.kind][0] + '</span><b style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(title) + "</b>" + (S.sel.mine ? '<span class="fw-pill fw-pill--good">You hold this</span>' : "") + "</div>") + '<div class="ops-detail__body">' + body + (d.kind === "voice" ? "" : decisionPanel(d) + notesBlock(d)) + "</div>";
     if (d.kind === "application") loadDocs(d);
+    if (d.kind === "voice") window.OPS.voice.load(d.item);
+    if (d.kind === "product") syncDecision();
   }
+  function syncDecision() {
+    const WB = window.OpsWB, ap = $("#opsApprove"), sv = $("#opsSave"); if (!WB || !ap || !(S.detail && S.detail.kind === "product")) return;
+    const r = WB.check(), dirty = WB.dirty();
+    ap.disabled = r.insufficient; ap.title = r.insufficient ? "Not enough information. Reject and ask the seller." : "";
+    ap.innerHTML = (r.insufficient ? "Can't approve yet" : dirty ? "Save &amp; approve" : r.excellent ? "Approve as submitted" : "Approve") + ' <span class="fw-kbd">A</span>';
+    if (sv) sv.hidden = !dirty;
+  }
+  if (window.OpsWB) window.OpsWB.onChange = syncDecision;
 
   async function afterDecision(msg) {
     FW.toast(msg, "good"); const prev = S.sel; S.sel = null;
@@ -164,6 +187,7 @@
 
   /* =========================== DISPATCH =========================== */
   async function viewDispatch(el) {
+    if (window.OPS.views.dispatch) return window.OPS.views.dispatch(el);
     if (!el.innerHTML.trim()) el.innerHTML = skel(3);
     const b = await FW.rpc("ops_dispatch_board");
     const stuck = b.active.filter(a => a.stuck).length;
@@ -195,9 +219,15 @@
     if (act === "tpl") { const ta = $("#opsReason"); if (ta) { ta.value = t.getAttribute("data-body"); ta.focus(); } return; }
     if (act === "skip") { releaseSel(); S.sel = null; if (S.mobile) FW.sheet.close(); else $("#opsDetail").innerHTML = '<div class="fw-empty"><h3>Skipped</h3><p>Pick another item.</p></div>'; await loadQueue(); return paintList(); }
     if (act === "note") { const v = ($("#opsNote").value || "").trim(); if (!v) return; t.disabled = true; try { await FW.rpc("ops_add_note", { p_kind: S.sel.kind, p_id: S.sel.id, p_note: v }); S.detail = await FW.rpc("ops_get_item", { p_kind: S.sel.kind, p_id: S.sel.id }); renderDetail(); } catch (er) { FW.toast(FW.errText(er), "bad"); t.disabled = false; } return; }
+    if (act && act.indexOf("vn-") === 0) return window.OPS.voice.act(act, t);
     if (!S.sel || !S.sel.mine) return;
     const id = S.sel.id;
-    if (act === "approve-product") return decide(async () => checkOk(await FW.rpc("moderate_product_listing", { p_product_id: id, p_status: "approved", p_reason: null })), "Listing approved");
+    if (act === "save-edits") { t.disabled = true; try { await window.OpsWB.save(); FW.toast("Edits saved", "good"); S.detail = await FW.rpc("ops_get_item", { p_kind: "product", p_id: id }); } catch (er) { FW.toast(FW.errText(er), "bad"); } t.disabled = false; return syncDecision(); }
+    if (act === "approve-product") {
+      const wb = window.OpsWB, r = wb.check(); if (r.insufficient) return FW.toast("This listing is missing key information. Reject it and ask the seller.", "bad");
+      if (r.flags.length && !(await FW.ask({ title: "Approve despite the policy check?", body: r.flags.join(" "), confirm: "Approve anyway", cancel: "Go back" }))) return;
+      return decide(async () => { await wb.save(); return checkOk(await FW.rpc("moderate_product_listing", { p_product_id: id, p_status: "approved", p_reason: null })); }, "Listing approved");
+    }
     if (act === "reject-product") return decide(async () => checkOk(await FW.rpc("moderate_product_listing", { p_product_id: id, p_status: "rejected", p_reason: need(reasonVal(), "Explain what the seller must fix.") })), "Listing rejected");
     if (act === "app") { const dcn = t.getAttribute("data-d"); return decide(async () => checkOk(await FW.rpc("ops_review_application", { p_application_id: id, p_decision: dcn, p_notes: dcn === "approved" ? (reasonVal() || null) : need(reasonVal(), "Write a message for the applicant.") })), dcn === "approved" ? "Application approved" : dcn === "rejected" ? "Application rejected" : "Info requested"); }
     if (act === "rep") { const st = t.getAttribute("data-d"); return decide(async () => checkOk(await FW.rpc("resolve_marketplace_report", { p_report_id: id, p_status: st, p_resolution: st === "investigating" ? (reasonVal() || null) : need(reasonVal(), "Record what you found or did.") })), st === "investigating" ? "Marked as investigating" : "Report " + st); }
@@ -220,16 +250,23 @@
     const r = S.router && S.router.current();
     if (r === "dispatch") return viewDispatch($("#v-dispatch"));
     await loadDash();
+    if (window.OPS.onPoll) await window.OPS.onPoll(r);
     if (r === "inbox" && !S.busy && !S.mobile) { await loadQueue(); paintList(); }
   }, 30000);
+
+  window.OPS = { S, FW, skel, kpi, kv, sec, ageText, loadDash, loadQueue, totalOpen, isAdmin, views: {}, openItem: (k, i) => openItem(k, i), afterDecision: m => afterDecision(m), paintList: () => paintList() };
 
   /* ---------- boot ---------- */
   (async function () {
     if (!(await FW.boot("marketplace_worker"))) return;
+    if (document.readyState === "loading") await new Promise(r => document.addEventListener("DOMContentLoaded", r, { once: true }));
     $("#fwGate").remove(); $("#protectedContent").hidden = false; FW.hydrateIcons(document);
     $("#opsName").textContent = FW.displayName(); $("#opsAvatar").textContent = FW.initials(FW.displayName());
-    S.router = FW.router({ overview: viewOverview, inbox: viewInbox, dispatch: viewDispatch, earnings: viewEarnings, activity: viewActivity },
-      { fallback: "overview", brand: "Operations", titles: { overview: "Overview", inbox: "Inbox", dispatch: "Dispatch", earnings: "Earnings", activity: "Activity" } });
+    const X = window.OPS.views, TITLES = { overview: "Home", inbox: "Inbox", orders: "Orders", dispatch: "Dispatch", support: "Support", earnings: "Earnings", activity: "Activity", me: "More" };
+    const MORE = ["support", "earnings", "activity", "me"];
+    S.router = FW.router({ overview: viewOverview, inbox: viewInbox, orders: el => (X.orders || viewOverview)(el), dispatch: viewDispatch, support: el => (X.support || viewOverview)(el), earnings: viewEarnings, activity: viewActivity, me: el => (X.me || viewOverview)(el) },
+      { fallback: "overview", brand: "Operations", titles: TITLES, after: n => { if (n !== "inbox" && FW.sheet.isOpen && FW.sheet.isOpen()) FW.sheet.close(); const m = $('.fw-tabbar [data-route="me"]'); if (m) m.setAttribute("aria-current", MORE.indexOf(n) >= 0 ? "page" : "false"); if (window.OPS.onRoute) window.OPS.onRoute(n); } });
+    if (window.OPS.boot) window.OPS.boot(); else setTimeout(() => window.OPS.boot && window.OPS.boot(), 0);
     S.router.go(false); poll.start();
   })();
 })();

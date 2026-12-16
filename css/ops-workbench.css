@@ -1,0 +1,41 @@
+/* Listing workbench (js/ops-workbench.js). Uses the fw.css tokens so dark mode just works. */
+.wb { gap: 14px; }
+.wb-score { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; align-items: center; padding: 14px; border-radius: 14px; border: 1px solid var(--fw-line); background: var(--fw-surface-2); }
+.wb-ring { width: 72px; height: 72px; grid-row: span 2; }
+.wb-ring__bg { fill: none; stroke: var(--fw-line); stroke-width: 7; }
+.wb-ring__fg { fill: none; stroke-width: 7; stroke-linecap: round; transition: stroke-dasharray .4s ease; }
+.wb-ring--good .wb-ring__fg { stroke: var(--fw-good); } .wb-ring--warn .wb-ring__fg { stroke: var(--fw-warn); } .wb-ring--bad .wb-ring__fg { stroke: var(--fw-bad); }
+.wb-ring text { font: 800 20px/1 inherit; fill: var(--fw-ink); }
+.wb-score__txt b { display: block; font-size: 16px; } .wb-score__txt small { color: var(--fw-ink-3); }
+.wb-checks { grid-column: 1 / -1; list-style: none; margin: 4px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 6px 14px; font-size: 13.5px; }
+.wb-checks li { display: flex; gap: 8px; align-items: center; color: var(--fw-ink-2); }
+.wb-checks i { flex: none; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 12px; font-weight: 800; background: var(--fw-line); }
+.wb-checks .is-ok i { background: var(--fw-good-soft); color: var(--fw-good); } .wb-checks .is-bad i { background: var(--fw-bad-soft, #fde8e8); color: var(--fw-bad); } .wb-checks .is-warn i { background: var(--fw-warn-soft, #fff3d6); color: var(--fw-warn); }
+.wb-checks .is-bad { color: var(--fw-ink); font-weight: 600; }
+.wb-banner { margin-top: 10px; } .wb-banner__act { margin-top: 10px; } .wb-flags { margin: 6px 0 6px 18px; padding: 0; }
+.wb-tools { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 14px; border-radius: 14px; background: linear-gradient(135deg, color-mix(in srgb, var(--fw-accent) 12%, var(--fw-surface)), var(--fw-surface)); border: 1px solid color-mix(in srgb, var(--fw-accent) 28%, var(--fw-line)); margin-top: 10px; }
+.wb-tools__l { flex: 1 1 220px; } .wb-tools__l b { display: block; } .wb-tools__l small { color: var(--fw-ink-3); }
+.wb-tone { display: grid; gap: 2px; font-size: 12px; color: var(--fw-ink-3); } .wb-tone select { min-height: 38px; }
+.wb-skip { margin: 4px 2px 0; }
+.wb-fields { display: grid; gap: 12px; margin-top: 4px; }
+.wb-field { display: grid; gap: 8px; padding: 14px; border-radius: 14px; border: 1px solid var(--fw-line); background: var(--fw-surface); }
+.wb-field.is-changed { border-color: color-mix(in srgb, var(--fw-accent) 45%, var(--fw-line)); }
+.wb-field__h { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; } .wb-field__h label { font-weight: 700; flex: 1; }
+.wb-field__a { display: flex; gap: 6px; }
+.wb-desc { min-height: 150px; line-height: 1.5; } .wb-count { text-align: right; color: var(--fw-ink-3); font-size: 12px; }
+.wb-attrs { display: grid; gap: 8px; } .wb-attr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) auto; gap: 8px; }
+.wb-msg { margin: 0; font-size: 13px; color: var(--fw-warn); }
+.wb-orig { font-size: 13px; color: var(--fw-ink-3); } .wb-orig summary { cursor: pointer; } .wb-orig div { margin-top: 6px; padding: 8px 10px; border-radius: 10px; background: var(--fw-surface-2); white-space: pre-wrap; color: var(--fw-ink-2); }
+.wb-sugg { border-radius: 12px; border: 1px solid color-mix(in srgb, var(--fw-accent) 40%, var(--fw-line)); background: color-mix(in srgb, var(--fw-accent) 7%, var(--fw-surface)); padding: 12px; display: grid; gap: 10px; animation: wbIn .25s ease; }
+@keyframes wbIn { from { opacity: 0; transform: translateY(6px); } }
+.wb-sugg__h { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; } .wb-sugg__h small { color: var(--fw-ink-3); }
+.wb-sugg__d { white-space: pre-wrap; line-height: 1.55; font-size: 14.5px; }
+.wb-sugg__d ins { background: color-mix(in srgb, var(--fw-good) 22%, transparent); text-decoration: none; border-radius: 4px; padding: 0 2px; }
+.wb-sugg__d del { background: color-mix(in srgb, var(--fw-bad) 18%, transparent); color: var(--fw-ink-3); border-radius: 4px; padding: 0 2px; }
+.wb-sugg__n { margin: 0 0 0 18px; padding: 0; font-size: 13px; color: var(--fw-ink-2); }
+.wb-sugg__b { display: flex; gap: 8px; }
+.wb-spin { width: 14px; height: 14px; border-radius: 50%; border: 2px solid currentColor; border-top-color: transparent; display: inline-block; animation: wbSpin .7s linear infinite; vertical-align: -2px; }
+@keyframes wbSpin { to { transform: rotate(360deg); } }
+.wb-hist summary { cursor: pointer; font-weight: 600; color: var(--fw-ink-2); }
+.wb-ai[disabled] { opacity: .45; }
+@media (max-width: 640px) { .wb-attr { grid-template-columns: 1fr 1fr auto; } .wb-sugg__b > * { flex: 1; } .wb-field__h { align-items: flex-start; } }
