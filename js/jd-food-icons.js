@@ -37,7 +37,14 @@
     bell: '<path d="M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 2h-15L6 16.500ZM10 20.500a2.200 2.200 0 0 0 4 0"/>',
     wallet: '<path d="M4 7.500A2.500 2.500 0 0 1 6.500 5H18v3M4 7.500V17a2 2 0 0 0 2 2h12.500a1.500 1.500 0 0 0 1.500-1.500v-8A1.500 1.500 0 0 0 18.500 8H6.500A2.500 2.500 0 0 1 4 7.500ZM16 13.500h.01"/>',
     store: '<path d="M4 9.500 5.500 4h13L20 9.500M4 9.500v1a2.500 2.500 0 0 0 5 0 2.500 2.500 0 0 0 6 0 2.500 2.500 0 0 0 5 0v-1M5.500 12.800V20h13v-7.200M10 20v-4.500h4V20"/>',
-    chef: '<path d="M7 14V19h10v-5M7.500 14A4 4 0 1 1 9 6.200a3.500 3.500 0 0 1 6 0A4 4 0 1 1 16.500 14"/>'
+    chef: '<path d="M7 14V19h10v-5M7.500 14A4 4 0 1 1 9 6.200a3.500 3.500 0 0 1 6 0A4 4 0 1 1 16.500 14"/>',
+    chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+    more: '<circle cx="5.500" cy="12" r="1.500"/><circle cx="12" cy="12" r="1.500"/><circle cx="18.500" cy="12" r="1.500"/>',
+    chat: '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.500h8M8 12.500h5"/>',
+    print: '<path d="M7 9V4h10v5M7 17H5a1 1 0 0 1-1-1v-5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v5a1 1 0 0 1-1 1h-2"/><path d="M7 14h10v6H7z"/>',
+    copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
+    expand: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+    moon: '<path d="M20 14.500A8 8 0 0 1 9.500 4a8 8 0 1 0 10.500 10.500Z"/>'
   };
   /* An illustrated plate used wherever a meal has no photo yet. */
   const PLATE = '<circle cx="60" cy="60" r="54" fill="#fff" opacity=".92"/><circle cx="60" cy="60" r="54" fill="none" stroke="#fff" stroke-width="3"/><circle cx="60" cy="60" r="38" fill="none" stroke="#ffd3b0" stroke-width="2.500"/><circle cx="60" cy="60" r="32" fill="#ffb066"/><circle cx="52" cy="54" r="10" fill="#f26a00"/><circle cx="68" cy="58" r="8" fill="#7cc576"/><circle cx="58" cy="70" r="9" fill="#ffd56b"/><circle cx="72" cy="70" r="5" fill="#e0452f"/>';

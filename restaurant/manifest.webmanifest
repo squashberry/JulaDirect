@@ -1,0 +1,17 @@
+{
+  "id": "/restaurant/",
+  "name": "JulaDirect Restaurant Studio",
+  "short_name": "Restaurant",
+  "description": "Take orders, run your kitchen, manage your menu and see your sales on JulaDirect.",
+  "start_url": "/restaurant/",
+  "scope": "/restaurant/",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#f26a00",
+  "background_color": "#f7f2ed",
+  "icons": [
+    { "src": "/android-chrome-192x192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/android-chrome-512x512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/android-chrome-512x512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

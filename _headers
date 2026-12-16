@@ -17,6 +17,9 @@
 /worker/manifest.webmanifest
   Content-Type: application/manifest+json
 
+/restaurant/manifest.webmanifest
+  Content-Type: application/manifest+json
+
 /sw.js
   Cache-Control: no-cache
 
