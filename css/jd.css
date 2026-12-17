@@ -1223,3 +1223,11 @@ html.jd-lock{overflow:hidden}
 .jd-sellopt__go{flex:none;width:34px;height:34px;border-radius:11px;background:#e8f0ff;color:#1451e6;display:grid;place-items:center;transition:transform .3s}.jd-sellopt:hover .jd-sellopt__go{transform:translateX(3px)}
 .jd-sellpop__sk{height:84px;border-radius:20px;background:linear-gradient(100deg,#eef1f8 30%,#f8faff 50%,#eef1f8 70%);background-size:200% 100%;animation:jdSk 1.2s linear infinite}@keyframes jdSk{to{background-position:-200% 0}}
 @media(max-width:560px){.jd-sellpop{place-items:end center;padding:0}.jd-sellpop__card{width:100%;border-radius:28px 28px 0 0;padding-bottom:max(22px,env(safe-area-inset-bottom));transform:translateY(100%)}}
+
+/* Bigger tap targets on phones (footer/quick links, "See all" links, banner dots) */
+@media (max-width: 820px) {
+  .jd-footer a, .jd-link, .jh-text-link { display: inline-block; padding-block: 9px; min-height: 36px; box-sizing: border-box; }
+  .jh-text-link { display: block; }
+  button[aria-label^="Banner "] { position: relative; }
+  button[aria-label^="Banner "]::after { content: ""; position: absolute; inset: -14px -7px; }
+}
