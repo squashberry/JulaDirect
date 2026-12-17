@@ -212,6 +212,7 @@
       '<section class="sx-card"><div class="sx-card__body"><div class="sxs-me"><span class="sxs-av">' + esc((st.name || user.email || "S").trim().charAt(0).toUpperCase()) + '</span><div><b>' + esc(st.name || "Your store") + '</b><small>' + esc(user.email || "") + '</small></div><a class="sx-btn sx-btn--sm" href="#/store">Edit store</a></div></div></section>' +
       '<section class="sx-card"><div class="sx-card__head"><h2>Notifications</h2><span class="sx-hint" style="margin:0">Saved on this device</span></div><div class="sx-card__body sxs-list">' + NOTIFS.map(x => row(esc(x[1]), esc(NOTIF_HELP[x[0]] || ""), sw('data-pref="' + x[0] + '"', n[x[0]] !== false))).join("") + '</div></section>' +
       '<section class="sx-card"><div class="sx-card__head"><h2>Appearance</h2></div><div class="sx-card__body sxs-list">' + row("Dark mode", "Easier on the eyes at night. Light is the default.", sw('data-jd-theme-switch id="stDark"', dark)) + '</div></section>' +
+      (SX.settingsExtra ? SX.settingsExtra() : "") +
       '<section class="sx-card"><div class="sx-card__head"><h2>Help</h2></div><div class="sx-card__body sxs-links"><a href="../messages.html?support=sellers" class="sxs-link"><b>Message Seller Support</b><small>Talk to the JulaDirect team</small></a><a href="#/help" class="sxs-link"><b>Seller guide</b><small>Answers to common questions</small></a><button type="button" class="sxs-link" data-sxp-replay><b>Replay the how-to tour</b><small>See the animated walkthrough again</small></button></div></section>' +
       '<section class="sx-card"><div class="sx-card__body"><button class="sx-btn sx-btn--danger" id="stOut" type="button">Sign out</button></div></section></div>';
     el.onchange = ev => {
@@ -219,7 +220,8 @@
       if (t.hasAttribute("data-pref")) { const p = readPrefs(); p.notifications = Object.assign({}, p.notifications, { [t.getAttribute("data-pref")]: t.checked }); try { localStorage.setItem(PREF_KEY, JSON.stringify(p)); toast("Saved", "good"); } catch (e) { toast("Couldn't save on this device", "bad"); } }
     };
     const rp = el.querySelector("[data-sxp-replay]"); if (rp) rp.onclick = () => { try { Object.keys(localStorage).filter(k => k.indexOf("jd-sx-tour-v1:") === 0).forEach(k => localStorage.removeItem(k)); } catch (e) { /* ignore */ } if (SX.tour) SX.tour("welcome", true); };
-    $("#stOut").onclick = async () => { try { await auth().signOut(); } catch (e) { /* redirect anyway */ } location.href = "../login.html"; };
+    if (SX.settingsBind) SX.settingsBind(el);
+    $("#stOut").onclick = async () => { try { await auth().signOut(); } catch (e) { /* redirect anyway */ } if (window.JDApp && window.JDApp.isApp()) location.reload(); else location.href = "../login.html"; };
   });
 
   /* =====================================================

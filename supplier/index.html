@@ -6,10 +6,18 @@
 <meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>Seller Studio — JulaDirect</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1f6bff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Seller Space">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../css/sx.css">
 <link rel="stylesheet" href="../css/sx-pro.css?v=6">
 <link rel="stylesheet" href="../css/sx-redesign.css?v=5">
+<link rel="stylesheet" href="../css/sx-reports.css?v=1">
 <script>
 (function () {
   try {
@@ -22,6 +30,7 @@
 <body class="sx">
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V4M4 20h16M8 16v-4M12 16V8M16 16v-7"/></symbol>
   <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/></symbol>
   <symbol id="i-orders" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></symbol>
   <symbol id="i-box" viewBox="0 0 24 24"><path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5z"/><path d="M4.4 7.7 12 12l7.6-4.3M12 12v9"/></symbol>
@@ -58,6 +67,7 @@
       <a href="#/messages" data-route="messages"><svg><use href="#i-chat"/></svg>Messages</a>
       <div class="sx-nav__label">Money</div>
       <a href="#/payouts" data-route="payouts"><svg><use href="#i-wallet"/></svg>Money &amp; payouts</a>
+      <a href="#/reports" data-route="reports"><svg><use href="#i-chart"/></svg>Reports</a>
       <div class="sx-nav__label">My shop</div>
       <a href="#/store" data-route="store"><svg><use href="#i-bag"/></svg>Store profile</a>
       <a href="#/delivery" data-route="delivery"><svg><use href="#i-truck"/></svg>Pickup &amp; delivery</a>
@@ -98,6 +108,7 @@
       <section class="sx-view" id="v-settings" hidden></section>
       <section class="sx-view" id="v-add" hidden></section>
       <section class="sx-view" id="v-payouts" hidden></section>
+      <section class="sx-view" id="v-reports" hidden></section>
       <section class="sx-view" id="v-help" hidden></section>
     </main>
   </div>
@@ -122,7 +133,7 @@
 <script src="../js/config.js"></script>
 <script src="../js/supabase.js"></script>
 <script src="../js/auth-errors.js"></script>
-<script src="../js/auth-guard.js"></script>
+<script src="../js/auth-guard.js"></script><script src="../js/jd-appshell.js?v=1" data-app="seller" data-name="Seller Space" data-scope="/supplier/" data-accent="#1f6bff" data-tag="Run your store. Get paid." data-features="Orders, products and payouts in one place|Your JulaDirect account, same login|Sales reports and receipts built in"></script>
 <script src="../js/sx-data.js"></script>
 <script src="../js/jd-jelly.js"></script>
 <script src="../js/product-attributes.js"></script>
@@ -130,5 +141,6 @@
 <script src="../js/sx-manage.js?v=6"></script>
 <script src="../js/sx-voice.js?v=2"></script>
 <script src="../js/sx-pro.js?v=4"></script>
+<script src="../js/sx-reports.js?v=1"></script>
 </body>
 </html>

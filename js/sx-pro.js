@@ -177,7 +177,7 @@
   /* ---------- friendlier More page (phone) ---------- */
   const MORE = [
     ["Sell", [["Add a product", "Photos, price, voice description", "#/add", "tag"], ["Customers", "People who bought from you", "#/customers", "people"], ["Messages", "Chat with buyers and JulaDirect support", "#/messages", "chat"]]],
-    ["Money", [["Money & payouts", "Balance, withdraw, Wave / Afrimoney", "#/payouts", "coins"]]],
+    ["Money", [["Money & payouts", "Balance, withdraw, Wave / Afrimoney", "#/payouts", "coins"], ["Reports", "Sales, top products, receipts", "#/reports", "chart"]]],
     ["My shop", [["Store profile", "Name, logo and location", "#/store", "store"], ["Pickup & delivery", "How buyers get their order", "#/delivery", "truck"], ["Business website", "Your shareable store page", "#/website", "globe"], ["Settings", "Notifications and account", "#/settings", "gear"]]],
     ["Help", [["Seller guide", "Answers to common questions", "#/help", "help"]]]
   ];

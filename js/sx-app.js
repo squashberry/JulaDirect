@@ -257,8 +257,9 @@
       '<div class="sx-sec"><h3>Timeline</h3><ol class="sx-tl"><li><b>Order placed</b><small>' + esc(dayTime(o.created_at)) + "</small></li>" + extra.history.map(h => "<li><b>" + esc(label(h.to_status)) + "</b>" + (h.notes ? " — " + esc(h.notes) : "") + "<small>" + esc(dayTime(h.created_at)) + "</small></li>").join("") + "</ol>" + (o.cancellation_reason ? '<p class="sx-note" style="margin-top:12px">Reason: ' + esc(o.cancellation_reason) + "</p>" : "") + "</div>" +
       '<div class="sx-sec"><h3>Private note (only you can see this)</h3><textarea class="sx-textarea" id="sxNote" maxlength="1000" placeholder="e.g. Customer asked for a call before delivery">' + esc(extra.note) + '</textarea><div style="margin-top:8px"><button class="sx-btn sx-btn--sm" id="sxSaveNote" type="button">Save note</button></div></div>' +
       (acts.length === 0 && !["delivered", "completed", "cancelled"].includes(o.order_status) ? '<p class="sx-note sx-note--info">A courier is handling this order. Its status updates automatically as the delivery progresses.</p>' : "");
-    const foot = acts.map(a => '<button class="sx-btn ' + (a.primary ? "sx-btn--primary" : a.danger ? "sx-btn--danger" : "") + '" data-to="' + a.to + '" type="button">' + esc(a.text) + "</button>").join("") + '<button class="sx-btn" type="button" id="sxPrint">Print packing slip</button><a class="sx-btn" href="#/messages">Message customer</a>';
+    const foot = acts.map(a => '<button class="sx-btn ' + (a.primary ? "sx-btn--primary" : a.danger ? "sx-btn--danger" : "") + '" data-to="' + a.to + '" type="button">' + esc(a.text) + "</button>").join("") + '<button class="sx-btn" type="button" id="sxPrint">Print packing slip</button><button class="sx-btn" type="button" id="sxReceipt">Print receipt</button><a class="sx-btn" href="#/messages">Message customer</a>';
     openDrawer("Order #" + o.order_number, body, foot);
+    $("#sxReceipt").addEventListener("click", () => { if (window.SX.receipt) window.SX.receipt.print(o, items, buyer, state.store); else toast("Receipts are still loading. Try again.", "bad"); });
     $("#sxPrint").addEventListener("click", () => {
       const w = window.open("", "_blank"); if (!w) return void toast("Allow pop-ups to print the slip.", "bad");
       const rows = items.map(i => "<tr><td>" + esc(i.title) + "</td><td style='text-align:center'>" + num(i.quantity) + "</td><td style='text-align:right'>" + esc(money(i.subtotal)) + "</td></tr>").join("");
@@ -294,8 +295,8 @@
   function paintProducts(el, products) {
     const counts = {}; Object.keys(PGROUP).forEach(k => { counts[k] = products.filter(PGROUP[k]).length; });
     const q = state.prodQ.trim().toLowerCase();
-    const rows = products.filter(PGROUP[state.prodFilter]).filter(p => !q || String(p.title).toLowerCase().includes(q));
-    el.innerHTML = '<div class="sx-toolbar"><div class="sx-chips">' + Object.keys(PGROUP).map(k => '<button class="sx-chip" type="button" data-pfilter="' + k + '" aria-pressed="' + (state.prodFilter === k) + '">' + PLABEL[k] + " <b>" + counts[k] + "</b></button>").join("") + '</div><div class="sx-toolbar__space"></div><input class="sx-input" id="sxProdQ" type="search" placeholder="Search products" value="' + esc(state.prodQ) + '" aria-label="Search products"></div>' +
+    const rows = products.filter(PGROUP[state.prodFilter]).filter(p => !q || [p.title, p.sku, p.barcode, p.category_id].some(v => String(v == null ? "" : v).toLowerCase().includes(q)));
+    el.innerHTML = '<div class="sx-toolbar"><div class="sx-chips">' + Object.keys(PGROUP).map(k => '<button class="sx-chip" type="button" data-pfilter="' + k + '" aria-pressed="' + (state.prodFilter === k) + '">' + PLABEL[k] + " <b>" + counts[k] + "</b></button>").join("") + '</div><div class="sx-toolbar__space"></div><input class="sx-input" id="sxProdQ" type="search" placeholder="Search name, SKU, barcode or category" value="' + esc(state.prodQ) + '" aria-label="Search products"></div>' +
       '<div class="sx-toolbar" id="sxBulk" style="display:none"><span style="font-weight:700" id="sxBulkCount"></span><button class="sx-btn sx-btn--sm" data-bulk="stock" type="button">Set stock…</button><button class="sx-btn sx-btn--sm" data-bulk="addstock" type="button">Add stock…</button><button class="sx-btn sx-btn--sm" data-bulk="price" type="button">Change price %…</button></div>' +
       '<section class="sx-card"><div class="sx-table-wrap">' + (rows.length ? '<table class="sx-table" data-kind="products"><thead><tr><th style="width:36px"><input type="checkbox" id="sxSelAll" aria-label="Select all"></th><th>Product</th><th>Status</th><th class="r">Price (D)</th><th>Stock</th><th class="r">Sold</th><th class="r">Views</th><th></th></tr></thead><tbody>' +
         rows.map(p => { const e = state.edits.get(p.id) || {}, st = PSTAT[p.status] || ["", label(p.status)]; return '<tr data-pid="' + esc(p.id) + '"><td><input type="checkbox" data-sel="' + esc(p.id) + '" ' + (state.selected.has(p.id) ? "checked" : "") + ' aria-label="Select ' + esc(p.title) + '"></td><td><div class="sx-cell">' + thumb(p.main_image, p.title) + "<div><b>" + esc(p.title) + "</b><small>" + esc(p.category_id || "") + "</small></div></div>" +
@@ -419,7 +420,7 @@
     document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
     toast("Downloaded " + a.download, "good");
   }
-  SX.ui = { csv, openDrawer, closeDrawer, state, D, esc, num, money, ago, dayTime, label, safeUrl, thumb, hydrate, skel, empty, ask, toast, errMsg, $, $$ };
+  SX.ui = { pill, csv, openDrawer, closeDrawer, state, D, esc, num, money, ago, dayTime, label, safeUrl, thumb, hydrate, skel, empty, ask, toast, errMsg, $, $$ };
   const MORE_ROUTES = ["messages", "store", "website", "delivery", "settings", "add", "payouts", "help"];
   /* Jelly direction follows the rail order; anything that is not a rail tab arrives from the right. */
   const TAB_ORDER = ["overview", "orders", "products", "customers", "reviews", "earnings", "messages", "store", "website", "payouts", "delivery", "settings"];

@@ -417,7 +417,7 @@
     else if (act === "report") reportSheet();
     else if (act === "panel") { const p = $("#cwPanel"); if (p) p.classList.toggle("is-min"); if (S.map) setTimeout(() => S.map.recenter(), 280); }
     else if (act === "install" && S.install) { S.install.prompt(); S.install.userChoice.finally(() => { S.install = null; S.router.reload(); }); }
-    else if (act === "signout") { Promise.resolve(window.GamBasketAuth && window.GamBasketAuth.signOut ? window.GamBasketAuth.signOut() : null).finally(() => { location.href = "../login.html"; }); }
+    else if (act === "signout") { Promise.resolve(window.GamBasketAuth && window.GamBasketAuth.signOut ? window.GamBasketAuth.signOut() : null).finally(() => { if (window.JDApp && window.JDApp.isApp()) location.reload(); else location.href = "../login.html"; }); }
     else if (act === "more-history") { t.disabled = true; moreHistory($("#v-history")).catch(er => FW.toast(FW.errText(er), "bad")); }
   });
   document.addEventListener("keydown", e => { if (e.key === "Enter") { const c = e.target.closest && e.target.closest(".cw-job[data-act=pick]"); if (c && e.target === c) c.click(); } });
