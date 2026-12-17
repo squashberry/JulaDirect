@@ -135,7 +135,7 @@ BEGIN
   IF char_length(v_q) < 3 THEN RETURN '[]'::jsonb; END IF;
   RETURN COALESCE((SELECT jsonb_agg(r ORDER BY (r->>'created_at') DESC) FROM (
     SELECT jsonb_build_object('id',o.id,'order_number',o.order_number,'order_status',o.order_status,'payment_status',o.payment_status,'payment_method',o.payment_method,
-      'total',o.total_amount,'created_at',o.created_at,'customer',NULLIF(trim(pr.first_name||' '||pr.last_name),''),'customer_phone',o.delivery_phone,
+      'total',o.total,'created_at',o.created_at,'customer',NULLIF(trim(pr.first_name||' '||pr.last_name),''),'customer_phone',o.delivery_phone,
       'delivery_status',dr.status,'delivery_area',dr.delivery_area,'pickup',dr.pickup_location,'destination',dr.delivery_destination,
       'courier',NULLIF(trim(cp.first_name||' '||cp.last_name),''),'courier_phone',dp.phone,'minutes_in_status',
         CASE WHEN dr.id IS NULL THEN NULL ELSE round(extract(epoch FROM now()-COALESCE(dr.out_for_delivery_at,dr.picked_up_at,dr.assigned_at,dr.created_at))/60.0) END) AS r

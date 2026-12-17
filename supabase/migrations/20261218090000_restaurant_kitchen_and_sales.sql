@@ -8,7 +8,7 @@ ALTER TABLE public.food_orders
 
 -- Same guard as before, plus: only the restaurant owner (or an admin) may set the new fields,
 -- and the status timestamps are stamped here so the client cannot fake them.
-CREATE OR REPLACE FUNCTION public.food_orders_guard() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+CREATE OR REPLACE FUNCTION public.food_orders_guard() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' AS $$
 DECLARE is_owner boolean;
 BEGIN
   new.updated_at := now();
@@ -32,7 +32,7 @@ END $$;
 
 -- Owner sales report: daily totals, top meals, busiest hours. Cancelled orders are not counted as sales.
 CREATE OR REPLACE FUNCTION public.restaurant_sales_report(p_restaurant uuid, p_days int DEFAULT 30)
-RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $$
+RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path TO '' AS $$
 DECLARE d int := LEAST(GREATEST(COALESCE(p_days,30),1),365); since timestamptz; res jsonb;
 BEGIN
   IF NOT (COALESCE(public.is_gambasket_admin(), false) OR EXISTS (SELECT 1 FROM public.restaurants r WHERE r.id = p_restaurant AND r.owner_id = auth.uid())) THEN

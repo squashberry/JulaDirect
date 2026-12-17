@@ -10,6 +10,9 @@ const names = [
   "20261114094000_persist_order_discounts.sql"
 ];
 const migrations = names.map(name => readFileSync(`${migrationsDir}/${name}`, "utf8"));
+const opsWorkbench = readFileSync("supabase/migrations/20261217090000_ops_listing_workbench.sql", "utf8");
+const restaurantApp = readFileSync("supabase/migrations/20261218090000_restaurant_kitchen_and_sales.sql", "utf8");
+const adminFinance = readFileSync("supabase/migrations/20261219090000_admin_finance_and_catalogue.sql", "utf8");
 const [ledger, payouts, refunds] = migrations;
 const allSql = readdirSync(migrationsDir)
   .filter(name => name.endsWith(".sql"))
@@ -44,7 +47,7 @@ assert.match(refunds, /REVOKE ALL ON TABLE public\.order_refund_cases, public\.o
 assert.match(refunds, /No client policy exists for delivery_otp_confirmations/);
 
 const onlineOnly = readFileSync(
-  "supabase/migrations/20261123001500_online_payment_only_checkout.sql",
+  "supabase/migrations/20261123020824_online_payment_only_checkout_20261123001500.sql",
   "utf8"
 );
 assert.match(onlineOnly, /v_method NOT IN \('wave','qmoney','afrimoney'\)/);
@@ -72,6 +75,11 @@ for (const area of ["Banjul", "Serrekunda", "Bakau", "Kololi", "Fajara", "Brikam
   assert.match(allSql, new RegExp(area, "i"));
 }
 assert.match(checkoutHtml, /24-hour refund eligibility/i);
+assert.match(opsWorkbench, /'total',\\s*o\\.total\\b/);
+assert.doesNotMatch(opsWorkbench, /o\\.total_amount/);
+assert.equal((restaurantApp.match(/SET search_path TO ''/g) || []).length, 2);
+assert.match(adminFinance, /public\\.seller_payout_requests/);
+assert.match(adminFinance, /status IN \\('requested','processing'\\)/);
 assert.match(checkoutHtml, /id="pickup" value="pickup_station"/i);
 assert.match(checkoutHtml, /id="pickupStationArea"/i);
 assert.match(checkoutHtml, /id="pickupStationSelect"/i);

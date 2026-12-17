@@ -8,14 +8,14 @@ const pages = [
   ["marketplace exploration", "explore.html", /id=["']productGrid["']/i],
   ["product detail", "product.html", /<title[^>]*>[^<]*(product|juladirect)/i],
   ["product comparison", "compare.html", /<title[^>]*>[^<]*(compare|juladirect)/i],
-  ["saved searches and alerts", "saved-searches.html", /id=["']savedSearchList["']/i],
-  ["cart", "cart.html", /class=["']cart-shell["']/i],
+  ["saved searches and alerts", "saved-searches.html", /id=["']ss-list["']/i],
+  ["cart", "cart.html", /id=["']jd-cart["']/i],
   ["checkout", "checkout.html", /id=["']checkoutForm["']/i],
   ["login", "login.html", /<title[^>]*>[^<]*(login|log in|juladirect)/i],
   ["About JulaDirect", "about.html", /The Unified Digital Marketplace of The Gambia/i],
-  ["Help Center payment guidance", "help.html", /Cash on Delivery is available now/i],
-  ["How It Works payment guidance", "how-it-works.html", /Cash on Delivery is available now/i],
-  ["Customer care payment guidance", "customer-care.html", /Cash on Delivery is available now/i],
+  ["Help Center payment guidance", "help.html", /Cash on Delivery is not currently accepted by the checkout backend/i],
+  ["How It Works payment guidance", "how-it-works.html", /Cash on Delivery is not accepted/i],
+  ["Customer care payment guidance", "customer-care.html", /online payment method that is actively enabled at checkout through ModemPay/i],
   ["seller quick sell", "quick-sell.html", /<html[^>]*lang=["']en/i],
   ["seller product form", "supplier/add-product.html", /<html[^>]*lang=["']en/i]
 ];
@@ -63,13 +63,15 @@ try {
   const radioTag = id => body.match(new RegExp("<input\\b(?=[^>]*\\bid=\"" + id + "\"(?:\\s|>))[^>]*>", "i"))?.[0] || "";
   const labelFor = id => body.match(new RegExp("<label\\b[^>]*\\bfor=\"" + id + "\"[^>]*>[\\s\\S]*?</label>", "i"))?.[0] || "";
   const codTag = radioTag("cod");
-  const onlyCodAvailable = /\bchecked\b/i.test(codTag) && !/\bdisabled\b/i.test(codTag) &&
+  const onlineOnlyFailClosed = !codTag &&
     ["wave", "qmoney", "afrimoney"].every(id =>
-      /\bdisabled\b/i.test(radioTag(id)) && /Coming soon/i.test(labelFor(id))
-    ) && /id="paymentAvailabilityNote"/i.test(body);
-  report(response.status === 200 && onlyCodAvailable,
+      /\\bdisabled\\b/i.test(radioTag(id)) && /Coming soon/i.test(labelFor(id))
+    ) &&
+    /id="paymentAvailabilityNote"/i.test(body) && /ModemPay/i.test(body) &&
+    /id="refundWindowNote"/i.test(body) && /24 hours/i.test(body);
+  report(response.status === 200 && onlineOnlyFailClosed,
     "checkout payment availability",
-    "HTTP " + response.status + "; COD enabled and future methods clearly disabled");
+    "HTTP " + response.status + "; COD absent and online methods fail closed until ModemPay enables them");
 } catch (error) {
   report(false, "checkout payment availability", error?.message || "request failed");
 }

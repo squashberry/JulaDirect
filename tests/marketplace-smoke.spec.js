@@ -398,7 +398,7 @@ test("Product overlays and scroll locks are cleared when leaving the product pan
   await page.goto("/product.html?id=" + IPHONE_ID);
   await expect(page.locator("#jd-pdp")).toContainText("iPhone 13 128GB");
 
-  await page.locator(".pd-fab--zoom").click();
+  await page.locator("#pd-track img[data-zoom='0']").click();
   await expect(page.locator(".pd-lb")).toBeVisible();
   expect(await page.locator("html").evaluate(el => el.classList.contains("qv-lock"))).toBe(true);
 
@@ -459,6 +459,7 @@ test("Brand/model filtering uses actual category attributes", async ({ page }) =
   await mockBackend(page, { products: [iphone, samsung] });
   await page.goto("/explore.html");
   await expect(page.locator("#productGrid .jd-pcard")).toHaveCount(2);
+  await page.locator('details.ex-fg:has(#ex-brand) > summary').click();
   await page.locator("#ex-brand").fill("Apple");
   await expect(page.locator("#productGrid .jd-pcard")).toHaveCount(1);
   await expect(page.locator("#productGrid .jd-pcard__title")).toHaveText("iPhone 13 128GB");
@@ -504,7 +505,7 @@ test("Comparison page compares approved listings and supports removing one", asy
   await expect(page.locator("#jd-cmp .jd-cmp")).toBeVisible();
   await expect(page.locator("#jd-cmp")).toContainText("iPhone 13 128GB");
   await expect(page.locator("#jd-cmp")).toContainText("Samsung Galaxy S24");
-  await expect(page.locator("#jd-cmp")).toContainText("Battery Health");
+  await expect(page.locator("#jd-cmp")).toContainText("Battery health");
   await page.locator("#jd-cmp [data-drop]").first().click();
   await expect(page.locator("#jd-cmp .jd-cmp")).toBeVisible();
   await expect(page.locator("#jd-sub")).toContainText("Add one more to compare");
@@ -523,6 +524,7 @@ test("Authenticated saved-search form writes only the filter criteria contract",
   const writes = [];
   await mockBackend(page, { products: [iphone, samsung], authenticated: true, writes });
   await page.goto("/explore.html?category=Phones&location=Serrekunda&min=10000");
+  await page.locator('details.ex-fg:has(#ex-brand) > summary').click();
   await page.locator("#ex-brand").fill("Apple");
   await expect(page).toHaveURL(/brandModel=Apple/);
   await page.locator("#jd-save-search").click();
@@ -671,6 +673,7 @@ test("Mobile Explore does not hide the key search/filters controls", async ({ pa
   await expect(page.locator("#ex-filters-open")).toBeVisible();
   await page.locator("#ex-filters-open").click();
   await expect(page.locator("#ex-filters")).toHaveClass(/is-open/);
+  await page.locator('details.ex-fg:has(#ex-brand) > summary').click();
   await expect(page.locator("#ex-brand")).toBeVisible();
 });
 
@@ -690,7 +693,7 @@ test("Checkout offers online payment only and explains the refund request window
   await expect(page.locator("#pickupStationFields")).toContainText("Choose an area");
   await expect(page.locator("#region option")).toHaveCount(3);
   await expect(page.locator("#region")).not.toContainText("North Bank Region");
-  await expect(page.locator("#paymentAvailabilityNote")).toContainText("pay securely online");
+  await expect(page.locator("#paymentAvailabilityNote")).toContainText("ModemPay");
   await expect(page.locator("#refundWindowNote")).toContainText("submitted within 24 hours");
   await expect(page.locator("#refundWindowNote")).toContainText("All requests are reviewed by JulaDirect");
   for (const id of ["wave", "qmoney", "afrimoney"]) {
@@ -713,7 +716,7 @@ test("Guest cart never invents stock or a seller for stale local snapshots", asy
   await mockBackend(page);
   await page.goto("/cart.html");
   await expect(page.locator("#jd-cart .jd-citem")).toContainText("Sign in to verify availability");
-  await expect(page.locator("#jd-cart .jd-citem")).toContainText("Seller confirmed after sign-in");
+  await expect(page.locator("#jd-cart .jd-citem")).not.toContainText("Seller confirmed after sign-in");
   await expect(page.locator("#jd-cart .jd-citem")).not.toContainText("999 available");
   await expect(page.locator("#jd-cart-sub")).toContainText("Sign in to verify current prices and availability");
 });
@@ -793,7 +796,7 @@ test("Supplier dashboard navigation stays in the same document", async ({ page }
 
   await page.locator('.seller-nav a[href="products.html"]').click();
   await expect(page).toHaveURL(/\/supplier\/products\.html$/);
-  await expect(page.locator('.jd-pane[data-route="supplier/products"] .seller-page-title')).toContainText("Products");
+  await expect(page.locator('.jd-pane[data-route="supplier/products"] .seller-page-title')).toContainText("Product Inventory");
   expect(await sameDocument()).toBe(true);
 
   await page.locator('.seller-nav a[href="add-product.html"]').click();

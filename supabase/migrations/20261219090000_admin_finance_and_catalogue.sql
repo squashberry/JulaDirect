@@ -44,10 +44,20 @@ BEGIN
   ) INTO l FROM public.seller_wallet_ledger_entries;
 
   SELECT jsonb_build_object(
-    'completed', COALESCE(sum(amount) FILTER (WHERE status = 'completed' AND updated_at >= v_from),0),
-    'waiting', COALESCE(sum(amount) FILTER (WHERE status IN ('pending','approved','processing')),0),
-    'waiting_count', count(*) FILTER (WHERE status IN ('pending','approved','processing'))
-  ) INTO pay FROM public.payout_requests;
+    'completed',
+      COALESCE((SELECT sum(amount) FROM public.payout_requests WHERE status = 'completed' AND updated_at >= v_from),0)
+      + COALESCE((SELECT sum(amount) FROM public.seller_payout_requests WHERE status = 'succeeded' AND updated_at >= v_from),0),
+    'waiting',
+      COALESCE((SELECT sum(amount) FROM public.payout_requests WHERE status IN ('pending','approved','processing')),0)
+      + COALESCE((SELECT sum(amount) FROM public.seller_payout_requests WHERE status IN ('requested','processing')),0),
+    'waiting_count',
+      COALESCE((SELECT count(*) FROM public.payout_requests WHERE status IN ('pending','approved','processing')),0)
+      + COALESCE((SELECT count(*) FROM public.seller_payout_requests WHERE status IN ('requested','processing')),0),
+    'seller_waiting',
+      COALESCE((SELECT sum(amount) FROM public.seller_payout_requests WHERE status IN ('requested','processing')),0),
+    'worker_waiting',
+      COALESCE((SELECT sum(amount) FROM public.payout_requests WHERE status IN ('pending','approved','processing')),0)
+  ) INTO pay;
 
   SELECT COALESCE(jsonb_agg(jsonb_build_object('d', to_char(g.d,'YYYY-MM-DD'), 'gross', COALESCE(x.gross,0), 'commission', COALESCE(y.comm,0)) ORDER BY g.d), '[]'::jsonb) INTO series
   FROM generate_series(date_trunc('day', v_from), date_trunc('day', now()), interval '1 day') AS g(d)
