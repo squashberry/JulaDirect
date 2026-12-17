@@ -9,7 +9,7 @@ ALTER TABLE public.conversations ADD CONSTRAINT conversations_kind_check CHECK (
 CREATE UNIQUE INDEX IF NOT EXISTS conversations_one_support_per_user ON public.conversations (support_user_id) WHERE kind = 'support';
 
 CREATE OR REPLACE FUNCTION public.is_support_staff()
-RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO ''
 AS $$
   SELECT auth.uid() IS NOT NULL AND EXISTS (
     SELECT 1 FROM public.user_roles ur
@@ -19,7 +19,7 @@ $$;
 
 -- Customer: open (or reopen) my one support conversation.
 CREATE OR REPLACE FUNCTION public.start_support_conversation()
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = public
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path TO ''
 AS $$
 DECLARE v_user uuid := auth.uid(); v_id uuid;
 BEGIN
@@ -37,7 +37,7 @@ $$;
 
 -- Staff: join a customer's support conversation so they can read and reply through the normal chat.
 CREATE OR REPLACE FUNCTION public.support_join(p_conversation_id uuid)
-RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path TO ''
 AS $$
 BEGIN
   IF NOT public.is_support_staff() THEN RAISE EXCEPTION 'FORBIDDEN'; END IF;
@@ -49,7 +49,7 @@ $$;
 -- Staff: inbox of support conversations, newest activity first.
 CREATE OR REPLACE FUNCTION public.support_inbox()
 RETURNS TABLE (conversation_id uuid, customer_id uuid, customer_name text, last_message text, last_message_at timestamptz, unread_from_customer integer, handled boolean)
-LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path TO ''
 AS $$
 BEGIN
   IF NOT public.is_support_staff() THEN RAISE EXCEPTION 'FORBIDDEN'; END IF;

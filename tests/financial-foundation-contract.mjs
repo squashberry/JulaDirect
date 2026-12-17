@@ -80,6 +80,17 @@ assert.doesNotMatch(opsWorkbench, /o\\.total_amount/);
 assert.equal((restaurantApp.match(/SET search_path TO ''/g) || []).length, 2);
 assert.match(adminFinance, /public\\.seller_payout_requests/);
 assert.match(adminFinance, /status IN \\('requested','processing'\\)/);
+const customerCare = readFileSync("supabase/migrations/20261214090000_customer_care_channel.sql", "utf8");
+const supportChannels = readFileSync("supabase/migrations/20261214100000_support_channels.sql", "utf8");
+const voiceNotes = readFileSync("supabase/migrations/20261215090000_product_voice_notes.sql", "utf8");
+for (const [name, sql, expected] of [
+  ["customer care", customerCare, 4],
+  ["support channels", supportChannels, 4],
+  ["voice notes", voiceNotes, 5]
+]) {
+  assert.equal((sql.match(/SECURITY DEFINER SET search_path TO ''/g) || []).length, expected, name + " SECURITY DEFINER search paths must be pinned");
+  assert.doesNotMatch(sql, /SECURITY DEFINER SET search_path = public/i, name + " must not use the mutable public search path");
+}
 assert.match(checkoutHtml, /id="pickup" value="pickup_station"/i);
 assert.match(checkoutHtml, /id="pickupStationArea"/i);
 assert.match(checkoutHtml, /id="pickupStationSelect"/i);

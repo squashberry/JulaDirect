@@ -12,7 +12,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS conversations_one_support_per_user_channel
   ON public.conversations (support_user_id, support_channel) WHERE kind = 'support';
 
 CREATE OR REPLACE FUNCTION public.has_active_role(p_roles text[])
-RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO ''
 AS $$
   SELECT auth.uid() IS NOT NULL AND EXISTS (
     SELECT 1 FROM public.user_roles ur
@@ -21,7 +21,7 @@ $$;
 
 -- Which channels the signed-in user may open, in display order.
 CREATE OR REPLACE FUNCTION public.my_support_channels()
-RETURNS text[] LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public
+RETURNS text[] LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path TO ''
 AS $$
 DECLARE r text[] := ARRAY['care'];
 BEGIN
@@ -35,7 +35,7 @@ $$;
 
 DROP FUNCTION IF EXISTS public.start_support_conversation();
 CREATE OR REPLACE FUNCTION public.start_support_conversation(p_channel text DEFAULT 'care')
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = public
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path TO ''
 AS $$
 DECLARE v_user uuid := auth.uid(); v_id uuid; v_ch text := lower(coalesce(nullif(trim(p_channel), ''), 'care'));
 BEGIN
@@ -55,7 +55,7 @@ $$;
 DROP FUNCTION IF EXISTS public.support_inbox();
 CREATE OR REPLACE FUNCTION public.support_inbox()
 RETURNS TABLE (conversation_id uuid, channel text, customer_id uuid, customer_name text, last_message text, last_message_at timestamptz, unread_from_customer integer, handled boolean)
-LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path TO ''
 AS $$
 BEGIN
   IF NOT public.is_support_staff() THEN RAISE EXCEPTION 'FORBIDDEN'; END IF;

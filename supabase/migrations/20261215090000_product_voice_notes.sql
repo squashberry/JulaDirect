@@ -50,7 +50,7 @@ CREATE POLICY "voice notes delete own" ON storage.objects FOR DELETE TO authenti
 -- Seller: submit (or resubmit) a voice note for one of their products.
 CREATE OR REPLACE FUNCTION public.seller_submit_voice_note(
   p_product_id uuid, p_language text, p_audio_path text, p_seconds integer, p_typed_text text, p_method text DEFAULT 'ai')
-RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path = public
+RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path TO ''
 AS $$
 DECLARE v_id uuid; v_lang text := lower(coalesce(p_language, '')); v_method text := CASE WHEN p_method = 'manual' THEN 'manual' ELSE 'ai' END;
 BEGIN
@@ -73,7 +73,7 @@ END;
 $$;
 
 CREATE OR REPLACE FUNCTION public.seller_delete_voice_note(p_id uuid)
-RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path TO ''
 AS $$
 BEGIN
   DELETE FROM public.product_voice_notes WHERE id = p_id AND seller_id = auth.uid();
@@ -84,7 +84,7 @@ $$;
 CREATE OR REPLACE FUNCTION public.voice_notes_queue(p_status text DEFAULT 'open')
 RETURNS TABLE (id uuid, product_id uuid, product_title text, seller_id uuid, seller_name text, language text, audio_path text, audio_seconds integer,
                typed_text text, method text, status text, ai_draft text, transcript text, english_text text, reviewer_note text, created_at timestamptz, reviewed_at timestamptz)
-LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path TO ''
 AS $$
 BEGIN
   IF NOT public.is_support_staff() THEN RAISE EXCEPTION 'FORBIDDEN'; END IF;
@@ -104,7 +104,7 @@ $$;
 -- Staff: save a transcript / draft / decision.
 CREATE OR REPLACE FUNCTION public.voice_note_review(
   p_id uuid, p_status text, p_transcript text DEFAULT NULL, p_english text DEFAULT NULL, p_ai_draft text DEFAULT NULL, p_note text DEFAULT NULL)
-RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path TO ''
 AS $$
 BEGIN
   IF NOT public.is_support_staff() THEN RAISE EXCEPTION 'FORBIDDEN'; END IF;
@@ -126,7 +126,7 @@ $$;
 -- Public: verified transcripts for an approved product (shown on the product page).
 CREATE OR REPLACE FUNCTION public.public_product_voice_notes(p_product_id uuid)
 RETURNS TABLE (language text, transcript text, english_text text)
-LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO ''
 AS $$
   SELECT v.language, v.transcript, v.english_text
   FROM public.product_voice_notes v JOIN public.products p ON p.id = v.product_id
