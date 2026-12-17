@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en"><head>
+<script src="../js/jd-theme.js"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Finance — JulaDirect Admin</title>
+<link rel="stylesheet" href="../css/admin-pro.css?v=2"></head><body>
+<div class="ap-top"><a class="ap-back" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>Control center</a><span class="sp"></span><b>Finance</b></div>
+<main class="ap-wrap">
+<div class="ap-bar"><div><h1>Finance</h1><div class="mute">What JulaDirect earns, and what it owes. Read from the ledger.</div></div>
+<div class="ap-bar" style="gap:8px"><div class="ap-seg" id="per" role="group" aria-label="Period"></div><button class="ap-btn" id="csv" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m-4-4 4 4 4-4M5 20h14"/></svg>Export</button><button class="ap-btn" id="prt" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z"/></svg>Print</button></div></div>
+<div id="st" class="ap-note" role="status">Checking access…</div>
+<div id="app" hidden></div>
+</main>
+<script src="../js/config.js"></script><script src="../js/supabase.js"></script><script src="../js/auth-errors.js"></script><script src="../js/auth-guard.js"></script>
+<script>
+(async function(){"use strict";
+const $=s=>document.querySelector(s),esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const D=n=>"D "+Math.round(Number(n)||0).toLocaleString("en-US"),N=n=>Number(n)||0,st=$("#st"),app=$("#app");
+await GamBasketAuth.ready();const ses=await GamBasketAuth.getSession();if(!ses?.user){st.textContent="Please sign in with an admin account.";return}
+const c=GamBasketAuth.getClient();let days=30,R=null;
+const PER=[[7,"7 days"],[30,"30 days"],[90,"90 days"],[365,"1 year"]];
+const per=()=>{$("#per").innerHTML=PER.map(p=>`<button type="button" data-d="${p[0]}" aria-pressed="${p[0]===days}">${p[1]}</button>`).join("")};
+$("#per").onclick=e=>{const b=e.target.closest("[data-d]");if(!b)return;days=+b.dataset.d;per();load()};
+const pct=(a,b)=>b?Math.round((a-b)/b*100):null;
+const chg=(a,b,label)=>{const p=pct(a,b);return p===null?`<em>No earlier period to compare</em>`:`<em class="${p>0?"up":p<0?"down":""}">${p>0?"Up":p<0?"Down":"Same"} ${Math.abs(p)}% ${label||"vs previous period"}</em>`};
+function chart(s){if(!s.length)return"";const W=720,H=240,P={l:52,r:12,t:12,b:28},mg=Math.max(1,...s.map(x=>N(x.gross))),mc=Math.max(1,...s.map(x=>N(x.commission))),bw=Math.max(2,(W-P.l-P.r)/s.length*.62),x=i=>P.l+(i+.5)*(W-P.l-P.r)/s.length,yg=v=>P.t+(H-P.t-P.b)*(1-v/mg),yc=v=>P.t+(H-P.t-P.b)*(1-v/mc);
+ const grid=[0,.5,1].map(f=>`<line x1="${P.l}" x2="${W-P.r}" y1="${yg(mg*f)}" y2="${yg(mg*f)}" class="ap-grid"/><text x="${P.l-6}" y="${yg(mg*f)+4}" text-anchor="end" class="ap-ax">${mg*f>=1000?Math.round(mg*f/100)/10+"k":Math.round(mg*f)}</text>`).join("");
+ const bars=s.map((d,i)=>`<rect x="${(x(i)-bw/2).toFixed(1)}" y="${yg(N(d.gross)).toFixed(1)}" width="${bw.toFixed(1)}" height="${(H-P.b-yg(N(d.gross))).toFixed(1)}" rx="2" class="ap-bar-r"><title>${esc(d.d)}: ${D(d.gross)}</title></rect>`).join("");
+ const line=s.map((d,i)=>(i?"L":"M")+x(i).toFixed(1)+" "+yc(N(d.commission)).toFixed(1)).join(" "),step=Math.ceil(s.length/7);
+ const xl=s.map((d,i)=>i%step===0?`<text x="${x(i)}" y="${H-8}" text-anchor="middle" class="ap-ax">${esc(d.d.slice(5))}</text>`:"").join("");
+ return `<svg viewBox="0 0 ${W} ${H}" class="ap-svg" role="img" aria-label="Gross sales and commission per day">${grid}${bars}<path d="${line}" class="ap-line"/>${xl}</svg><div class="ap-leg"><span><i style="background:#bcd2ff"></i>Gross sales (left scale)</span><span><i style="background:#12894a"></i>Commission (own scale)</span></div>`}
+function paint(){const o=R.orders,k=R.commission,l=R.liabilities,p=R.payouts;
+ const net=N(k.earned)-N(k.reversed),dm=N(o.delivery_fees)-N(k.delivery_cost),income=net+dm,avg=o.paid_orders?N(o.gross)/o.paid_orders:0,owed=N(l.seller_pending)+N(l.seller_available)+N(l.seller_in_transit)+N(l.seller_reserve);
+ app.innerHTML=`<div style="display:grid;gap:18px">
+ <section class="ap-hero"><small>JulaDirect income, last ${R.days} day${R.days>1?"s":""} (estimate)</small><b>${D(income)}</b><span>Commission ${D(net)} + delivery margin ${D(dm)}. ${chg(net,N(k.prev_net),"commission vs previous period").replace(/<\/?em[^>]*>/g,"")}</span></section>
+ <div class="ap-kpis">
+  <div class="ap-kpi"><small>Gross sales</small><b>${D(o.gross)}</b>${chg(N(o.gross),N(o.prev_gross))}</div>
+  <div class="ap-kpi"><small>Paid orders</small><b>${N(o.paid_orders).toLocaleString()}</b>${chg(N(o.paid_orders),N(o.prev_orders))}</div>
+  <div class="ap-kpi"><small>Average order</small><b>${D(avg)}</b><em>Including delivery</em></div>
+  <div class="ap-kpi"><small>Commission earned</small><b>${D(k.earned)}</b><em>Rate ${N(R.commission_rate)}%${N(k.reversed)?` · ${D(k.reversed)} given back`:""}</em></div>
+  <div class="ap-kpi"><small>Delivery fees collected</small><b>${D(o.delivery_fees)}</b><em>${D(k.delivery_cost)} owed to couriers</em></div>
+  <div class="ap-kpi"><small>Refunded</small><b>${D(o.refunded)}</b><em>${N(o.refunded_orders)} order${N(o.refunded_orders)===1?"":"s"}</em></div></div>
+ <div class="ap-two"><section class="ap-card"><header><h2>Sales and commission by day</h2></header>${o.paid_orders||R.series.some(x=>N(x.gross))?chart(R.series):'<div class="ap-empty">No paid orders in this period yet.</div>'}</section>
+ <section class="ap-card"><header><h2>Money held for others</h2></header><div class="ap-list">
+  <div class="ap-li"><span>Owed to sellers<small>Pending ${D(l.seller_pending)} · Available ${D(l.seller_available)} · On its way ${D(l.seller_in_transit)}${N(l.seller_reserve)?` · Reserve ${D(l.seller_reserve)}`:""}</small></span><b>${D(owed)}</b></div>
+  <div class="ap-li"><span>Owed to couriers<small>Delivery pay not yet paid out</small></span><b>${D(l.delivery_payable)}</b></div>
+  <div class="ap-li"><span>Payouts waiting<small>${N(p.waiting_count)} request${N(p.waiting_count)===1?"":"s"} to approve</small></span><b>${D(p.waiting)}</b></div>
+  <div class="ap-li"><span>Paid out this period<small>Completed payouts</small></span><b>${D(p.completed)}</b></div>
+  <div class="ap-li"><span>Cash on delivery expected<small>Unpaid COD orders still open</small></span><b>${D(o.cod_expected)}</b></div>
+  <div class="ap-li"><span>Payment provider clearing<small>Received from buyers, not yet settled</small></span><b>${D(l.gateway_clearing)}</b></div></div></section></div>
+ <section class="ap-card"><header><h2>Top sellers by sales</h2></header>${R.top_sellers.length?`<table class="ap-t"><thead><tr><th>#</th><th>Seller</th><th class="r">Sales after commission</th></tr></thead><tbody>${R.top_sellers.map((s,i)=>`<tr><td>${i+1}</td><td>${esc(s.name)}</td><td class="r"><b>${D(s.sales)}</b></td></tr>`).join("")}</tbody></table>`:'<div class="ap-empty">No seller sales recorded in this period.</div>'}</section>
+ <div class="ap-note"><b>How to read this.</b> Gross sales counts orders marked paid. Commission and courier pay come from the locked financial ledger, so they match what sellers and couriers see. Income is an estimate: commission plus delivery fees minus courier pay. It does not include payment-provider fees or your own running costs.</div></div>`;
+ app.hidden=false;st.hidden=true}
+async function load(){st.hidden=false;st.textContent="Loading…";app.hidden=true;const {data,error}=await c.rpc("admin_finance_report",{p_days:days});
+ if(error){st.textContent=/Admin access/i.test(error.message)?"Admin access is required to see finance.":/does not exist|function/i.test(error.message)?"Finance isn't set up yet. Apply the admin_finance_and_catalogue migration.":error.message;return}
+ R=data;paint()}
+$("#csv").onclick=()=>{if(!R)return;const o=R.orders,k=R.commission,rows=[["JulaDirect finance report","Last "+R.days+" days"],[],["Metric","Amount (GMD)"],["Gross sales",o.gross],["Paid orders",o.paid_orders],["Commission earned",k.earned],["Commission given back",k.reversed],["Delivery fees collected",o.delivery_fees],["Courier pay",k.delivery_cost],["Refunded",o.refunded],["Owed to sellers",N(R.liabilities.seller_pending)+N(R.liabilities.seller_available)+N(R.liabilities.seller_in_transit)+N(R.liabilities.seller_reserve)],["Owed to couriers",R.liabilities.delivery_payable],[],["Day","Gross sales","Commission"]].concat(R.series.map(s=>[s.d,s.gross,s.commission]));
+ const t=rows.map(r=>r.map(v=>{v=String(v==null?"":v);return/[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(",")).join("\n"),a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+t],{type:"text/csv"}));a.download="juladirect-finance-"+R.days+"d.csv";a.click()};
+$("#prt").onclick=()=>window.print();
+per();load();
+})();
+</script></body></html>

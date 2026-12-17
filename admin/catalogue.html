@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en"><head>
+<script src="../js/jd-theme.js"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Catalogue — JulaDirect Admin</title>
+<link rel="stylesheet" href="../css/admin-pro.css?v=2"></head><body>
+<div class="ap-top"><a class="ap-back" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>Control center</a><span class="sp"></span><b>Catalogue</b></div>
+<main class="ap-wrap">
+<div><h1>Catalogue</h1><div class="mute">Every product on JulaDirect. Search, edit, hide or feature them, one at a time or in bulk.</div></div>
+<div class="ap-card" style="display:grid;gap:12px">
+ <div class="ap-bar"><input class="ap-in" id="q" type="text" inputmode="search" placeholder="Search by product, seller name, seller email or product ID" aria-label="Search the catalogue" style="flex:1;min-width:240px"><select class="ap-sel" id="cat" aria-label="Category" style="width:auto;min-width:160px"><option value="">All categories</option></select><select class="ap-sel" id="srt" aria-label="Sort" style="width:auto"><option value="newest">Newest first</option><option value="sales">Best selling</option><option value="price_high">Price: high to low</option><option value="price_low">Price: low to high</option><option value="stock_low">Lowest stock</option></select></div>
+ <div class="ap-chips" id="chips" role="group" aria-label="Status"></div></div>
+<div id="st" class="ap-note" role="status">Checking access…</div>
+<section class="ap-card" id="box" hidden><div id="tbl"></div><div class="ap-bar" style="margin-top:12px"><span class="mute" id="pg"></span><span style="display:flex;gap:8px"><button class="ap-btn" id="prev" type="button">Previous</button><button class="ap-btn" id="next" type="button">Next</button><button class="ap-btn" id="csv" type="button">Export this page</button></span></div></section>
+<div class="ap-sel-bar" id="bulk" hidden></div>
+</main>
+<script src="../js/config.js"></script><script src="../js/supabase.js"></script><script src="../js/auth-errors.js"></script><script src="../js/auth-guard.js"></script>
+<script>
+(async function(){"use strict";
+const $=s=>document.querySelector(s),esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const D=n=>"D "+Math.round(Number(n)||0).toLocaleString("en-US"),st=$("#st");
+const toast=m=>{const t=document.createElement("div");t.className="ap-toast";t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),3200)};
+await GamBasketAuth.ready();const ses=await GamBasketAuth.getSession();if(!ses?.user){st.textContent="Please sign in with an admin account.";return}
+const c=GamBasketAuth.getClient();
+const STAT=[["","All"],["approved","Live"],["pending_review","Waiting review"],["suspended","Suspended"],["rejected","Rejected"],["draft","Draft"]];
+const SP={approved:["Live","g"],pending_review:["Waiting review","a"],suspended:["Suspended","r"],rejected:["Rejected","r"],draft:["Draft",""]};
+const S={q:"",status:"",cat:"",sort:"newest",off:0,lim:40},sel=new Set();let rows=[],total=0,counts={},cats=[],timer;
+const star=on=>`<svg viewBox="0 0 24 24" width="16" height="16" fill="${on?"#f5a524":"none"}" stroke="${on?"#f5a524":"currentColor"}" stroke-width="1.8" stroke-linejoin="round" aria-label="${on?"Featured":"Not featured"}"><path d="m12 3.500 2.600 5.400 5.900.8-4.300 4.100 1 5.800L12 16.800 6.800 19.600l1-5.800L3.500 9.700l5.900-.8z"/></svg>`;
+function chips(){const all=Object.values(counts).reduce((a,b)=>a+b,0);$("#chips").innerHTML=STAT.map(s=>`<button type="button" class="ap-chip" data-s="${s[0]}" aria-pressed="${S.status===s[0]}">${s[1]}<small>${s[0]?(counts[s[0]]||0):all}</small></button>`).join("")}
+function paint(){chips();$("#box").hidden=false;st.hidden=!!rows.length&&true;
+ if(!rows.length){st.hidden=false;st.textContent="No products match.";$("#tbl").innerHTML="";}else st.hidden=true;
+ $("#tbl").innerHTML=rows.length?`<table class="ap-t cat"><thead><tr><th><input type="checkbox" id="all" aria-label="Select all on this page"></th><th>Product</th><th class="hide-m">Seller</th><th class="hide-m">Category</th><th class="r">Price</th><th class="r hide-m">Stock</th><th>Status</th></tr></thead><tbody>${rows.map(r=>`<tr data-id="${r.id}" style="cursor:pointer"><td><input type="checkbox" data-pick="${r.id}" ${sel.has(r.id)?"checked":""} aria-label="Select ${esc(r.title)}"></td><td><div style="display:flex;gap:10px;align-items:center;min-width:0"><img class="ap-thumb" src="${esc(r.main_image||"")}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><div style="min-width:0"><b style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:320px">${esc(r.title)}</b><small class="mute">${r.is_featured?star(true)+" ":""}${r.sales||0} sold · ${r.views||0} views</small></div></div></td><td class="hide-m">${esc(r.seller_name)}</td><td class="hide-m">${esc(r.category_id||"—")}</td><td class="r"><b>${D(r.price)}</b></td><td class="r hide-m" style="${r.stock===0?"color:var(--red);font-weight:700":""}">${r.stock}</td><td><span class="ap-pill ${(SP[r.status]||["",""])[1]}">${(SP[r.status]||[r.status])[0]}</span></td></tr>`).join("")}</tbody></table>`:"";
+ const a=S.off+1,b=Math.min(S.off+S.lim,total);$("#pg").textContent=total?`${a}–${b} of ${total}`:"";$("#prev").disabled=S.off<=0;$("#next").disabled=S.off+S.lim>=total;bulk()}
+function bulk(){const n=sel.size,el=$("#bulk");el.hidden=!n;if(!n)return;el.innerHTML=`<b>${n} selected</b><button class="ap-btn" data-b="approve" type="button">Approve</button><button class="ap-btn" data-b="suspend" type="button">Suspend</button><button class="ap-btn" data-b="reject" type="button">Reject</button><button class="ap-btn" data-b="feature" type="button">Feature</button><button class="ap-btn" data-b="unfeature" type="button">Unfeature</button><button class="ap-btn" data-b="clear" type="button">Clear</button>`}
+async function load(){st.hidden=false;st.textContent="Loading…";const {data,error}=await c.rpc("admin_catalog_list",{p_q:S.q||null,p_status:S.status||null,p_category:S.cat||null,p_sort:S.sort,p_limit:S.lim,p_offset:S.off});
+ if(error){$("#box").hidden=true;st.hidden=false;st.textContent=/Admin access/i.test(error.message)?"Admin access is required for the catalogue.":/does not exist|function/i.test(error.message)?"The catalogue editor isn't set up yet. Apply the admin_finance_and_catalogue migration.":error.message;return}
+ rows=data.rows||[];total=data.total||0;counts=data.counts||{};paint()}
+$("#q").addEventListener("input",e=>{clearTimeout(timer);timer=setTimeout(()=>{S.q=e.target.value.trim();S.off=0;load()},300)});
+$("#cat").onchange=e=>{S.cat=e.target.value;S.off=0;load()};$("#srt").onchange=e=>{S.sort=e.target.value;S.off=0;load()};
+$("#chips").onclick=e=>{const b=e.target.closest("[data-s]");if(!b)return;S.status=b.dataset.s;S.off=0;load()};
+$("#prev").onclick=()=>{S.off=Math.max(0,S.off-S.lim);load()};$("#next").onclick=()=>{S.off+=S.lim;load()};
+$("#tbl").addEventListener("click",e=>{const p=e.target.closest("[data-pick]");if(e.target.id==="all"){rows.forEach(r=>e.target.checked?sel.add(r.id):sel.delete(r.id));paint();return}if(p){p.checked?sel.add(p.dataset.pick):sel.delete(p.dataset.pick);bulk();return}const tr=e.target.closest("tr[data-id]");if(tr)edit(tr.dataset.id)});
+$("#bulk").onclick=async e=>{const b=e.target.closest("[data-b]");if(!b)return;const a=b.dataset.b;if(a==="clear"){sel.clear();paint();return}let reason=null;if(a==="reject"){reason=prompt("Reason shown to the seller (required):");if(!reason||!reason.trim())return}
+ if(!confirm(`${a[0].toUpperCase()+a.slice(1)} ${sel.size} product${sel.size>1?"s":""}?`))return;b.disabled=true;const {data,error}=await c.rpc("admin_catalog_bulk",{p_ids:[...sel],p_action:a,p_reason:reason});b.disabled=false;
+ if(error){toast(error.message);return}toast(`${data.changed} product${data.changed===1?"":"s"} updated`);sel.clear();load()};
+$("#csv").onclick=()=>{const t=[["Title","Seller","Category","Price","Stock","Status","Featured","Sold","Views","ID"]].concat(rows.map(r=>[r.title,r.seller_name,r.category_id,r.price,r.stock,r.status,r.is_featured?"yes":"no",r.sales,r.views,r.id])).map(r=>r.map(v=>{v=String(v==null?"":v);return/[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(",")).join("\n"),a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+t],{type:"text/csv"}));a.download="catalogue.csv";a.click()};
+async function edit(id){const r=rows.find(x=>x.id===id);if(!r)return;let full={};try{const {data}=await c.from("products").select("description,rejection_reason").eq("id",id).maybeSingle();full=data||{}}catch(e){}
+ const sc=document.createElement("div");sc.className="ap-scrim";sc.innerHTML=`<aside class="ap-drawer" role="dialog" aria-modal="true" aria-label="Edit product"><div class="ap-bar"><h2>Edit product</h2><button class="ap-btn" id="x" type="button" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+ <div style="display:flex;gap:12px;align-items:center"><img class="ap-thumb" style="width:64px;height:64px" src="${esc(r.main_image||"")}" alt="" onerror="this.style.visibility='hidden'"><div><div class="mute">${esc(r.seller_name)}</div><a href="../product.html?id=${esc(r.id)}" target="_blank" rel="noopener" style="color:var(--blue);font-weight:700">View on the site</a></div></div>
+ <label class="ap-lbl">Title<input class="ap-in" id="f_title" maxlength="120" value="${esc(r.title)}"></label>
+ <label class="ap-lbl">Description<textarea class="ap-ta" id="f_desc" maxlength="4000">${esc(full.description||"")}</textarea></label>
+ <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><label class="ap-lbl">Price (D)<input class="ap-in" id="f_price" type="number" min="0" step="0.01" inputmode="decimal" value="${r.price}"></label><label class="ap-lbl">Stock<input class="ap-in" id="f_stock" type="number" min="0" step="1" inputmode="numeric" value="${r.stock}"></label></div>
+ <label class="ap-lbl">Category<select class="ap-sel" id="f_cat"><option value="">None</option>${cats.map(x=>`<option value="${esc(x.id)}" ${x.id===r.category_id?"selected":""}>${esc(x.name||x.id)}</option>`).join("")}</select></label>
+ <label class="ap-lbl">Status<select class="ap-sel" id="f_status">${Object.keys(SP).map(k=>`<option value="${k}" ${k===r.status?"selected":""}>${SP[k][0]}</option>`).join("")}</select></label>
+ <label class="ap-lbl" id="rsn" ${r.status==="rejected"?"":"hidden"}>Reason shown to the seller<textarea class="ap-ta" id="f_reason" style="min-height:70px">${esc(full.rejection_reason||"")}</textarea></label>
+ <label class="ap-lbl" style="grid-template-columns:auto 1fr;align-items:center;gap:10px"><input type="checkbox" id="f_feat" ${r.is_featured?"checked":""}>Feature this product on the site</label>
+ <div id="msg" class="mute" role="status"></div><div style="display:flex;gap:8px"><button class="ap-btn ap-btn--p" id="save" type="button">Save changes</button><button class="ap-btn" id="cancel" type="button">Cancel</button></div><div class="ap-note">Every change is saved in the product's edit history with your name.</div></aside>`;
+ document.body.appendChild(sc);const q=s=>sc.querySelector(s),close=()=>sc.remove();q("#x").onclick=close;q("#cancel").onclick=close;sc.addEventListener("click",e=>{if(e.target===sc)close()});
+ q("#f_status").onchange=e=>{q("#rsn").hidden=e.target.value!=="rejected"};
+ q("#save").onclick=async()=>{const ch={title:q("#f_title").value,description:q("#f_desc").value,price:Number(q("#f_price").value),stock:Math.floor(Number(q("#f_stock").value)),category_id:q("#f_cat").value||null,status:q("#f_status").value,is_featured:q("#f_feat").checked};if(ch.status==="rejected")ch.rejection_reason=q("#f_reason").value;
+  if(!isFinite(ch.price)||!isFinite(ch.stock)){q("#msg").textContent="Enter a valid price and stock.";return}if(ch.status==="rejected"&&!(ch.rejection_reason||"").trim()){q("#msg").textContent="Write the reason for the seller.";return}
+  q("#save").disabled=true;q("#msg").textContent="Saving…";const {data,error}=await c.rpc("admin_catalog_update",{p_product_id:id,p_changes:ch,p_note:null});
+  if(error){q("#msg").textContent=error.message;q("#save").disabled=false;return}toast(data.changed?"Saved":"Nothing changed");close();load()}}
+try{const {data}=await c.from("categories").select("id,name").order("name");cats=data||[];$("#cat").innerHTML='<option value="">All categories</option>'+cats.map(x=>`<option value="${esc(x.id)}">${esc(x.name||x.id)}</option>`).join("")}catch(e){}
+load();
+})();
+</script></body></html>
