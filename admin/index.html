@@ -3,6 +3,12 @@
 <head>
 <script src="../js/jd-theme.js"></script>
     <meta charset="UTF-8">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f1a2b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="stylesheet" href="../css/admin-center.css?v=1">
 
     <meta
         name="viewport"
@@ -949,29 +955,53 @@
                 </button>
 
             
-                <a href="refunds.html" class="admin-nav-item" style="text-decoration:none;">
+                <div class="admin-nav-label">REVIEW &amp; FINANCE</div>
+
+                <a href="refunds.html" class="admin-nav-item" data-adc-link="refunds.html" style="text-decoration:none;">
                     <span class="admin-nav-icon">↩</span>
                     <span>Refunds</span>
                 </a>
 
-                <a href="restaurants.html" class="admin-nav-item" style="text-decoration:none;">
-                    <span class="admin-nav-icon">🍽</span>
-                    <span>Restaurants</span>
+                <a href="cod-reserves.html" class="admin-nav-item" data-adc-link="cod-reserves.html" style="text-decoration:none;">
+                    <span class="admin-nav-icon">🏦</span>
+                    <span>COD reserves</span>
                 </a>
 
-                <a href="voice-notes.html" class="admin-nav-item" style="text-decoration:none;">
+                <a href="voice-notes.html" class="admin-nav-item" data-adc-link="voice-notes.html" style="text-decoration:none;">
                     <span class="admin-nav-icon">🎙</span>
                     <span>Voice descriptions</span>
                 </a>
 
-                <a href="home-sections.html" class="admin-nav-item" style="text-decoration:none;">
+                <a href="restaurants.html" class="admin-nav-item" data-adc-link="restaurants.html" style="text-decoration:none;">
+                    <span class="admin-nav-icon">🍽</span>
+                    <span>Restaurants</span>
+                </a>
+
+                <a href="giftcards.html" class="admin-nav-item" data-adc-link="giftcards.html" style="text-decoration:none;">
+                    <span class="admin-nav-icon">🎁</span>
+                    <span>Gift cards</span>
+                </a>
+
+                <div class="admin-nav-label">STOREFRONT</div>
+
+                <a href="home-sections.html" class="admin-nav-item" data-adc-link="home-sections.html" style="text-decoration:none;">
                     <span class="admin-nav-icon">🏠</span>
                     <span>Homepage sections</span>
                 </a>
 
-                <a href="giftcards.html" class="admin-nav-item" style="text-decoration:none;">
-                    <span class="admin-nav-icon">🎁</span>
-                    <span>Gift cards</span>
+                <a href="banners.html" class="admin-nav-item" data-adc-link="banners.html" style="text-decoration:none;">
+                    <span class="admin-nav-icon">🖼</span>
+                    <span>Banners</span>
+                </a>
+
+                <a href="popups.html" class="admin-nav-item" data-adc-link="popups.html" style="text-decoration:none;">
+                    <span class="admin-nav-icon">💬</span>
+                    <span>Popups</span>
+                </a>
+
+                <a href="announcement.html" class="admin-nav-item" data-adc-link="announcement.html" style="text-decoration:none;">
+                    <span class="admin-nav-icon">📣</span>
+                    <span>Announcement</span>
                 </a>
 
 </nav>
@@ -1183,6 +1213,8 @@
 
                     </div>
 
+
+                    <div id="adcRoot"></div>
 
                     <div class="admin-kpi-grid">
 
@@ -3186,9 +3218,11 @@
     <script src="../js/supabase.js"></script>
     <script src="../js/auth-errors.js"></script>
     <script src="../js/auth-guard.js"></script>
+    <script src="../js/jd-appshell.js?v=1" data-app="admin" data-name="Admin Space" data-scope="/admin/" data-accent="#0f1a2b" data-tag="Run JulaDirect." data-features="Review queue in one place|Search any order, user or product|Same JulaDirect admin login"></script>
     <script src="../js/admin.js"></script>
     <script src="../js/admin-affiliate.js"></script>
     <script src="../js/admin-business-trust-growth.js"></script>
+    <script src="../js/admin-center.js?v=1"></script>
 
 </body>
 </html>

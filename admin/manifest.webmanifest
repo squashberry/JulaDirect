@@ -1,0 +1,16 @@
+{
+  "id": "/admin/",
+  "name": "JulaDirect Admin Space",
+  "short_name": "Admin Space",
+  "description": "Review queue, orders, users and payouts for the JulaDirect team.",
+  "start_url": "/admin/index.html",
+  "scope": "/admin/",
+  "display": "standalone",
+  "theme_color": "#0f1a2b",
+  "background_color": "#f4f7fb",
+  "icons": [
+    { "src": "/android-chrome-192x192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/android-chrome-512x512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/android-chrome-512x512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
