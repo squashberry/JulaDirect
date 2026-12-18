@@ -104,3 +104,4 @@
   .recovery-main { min-height: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .success-ring, .button-loader { animation: none !important; } }
+img.recovery-brand-bag { background: #fff; padding: 0; object-fit: contain; display: block; }

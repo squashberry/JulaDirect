@@ -2190,3 +2190,5 @@ html { background: #eef1f8; }
 .admin-user-drawer { transition:transform .3s ease, box-shadow .3s ease, visibility 0s linear .3s; }
 .admin-user-drawer.open { visibility:visible; transition-delay:0s; }
 .admin-top-user { margin-right:4px; }
+.admin-brand-mark { background: #fff !important; overflow: hidden; padding: 2px; }
+.admin-brand-mark img { width: 100%; height: 100%; object-fit: contain; display: block; }

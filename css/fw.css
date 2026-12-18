@@ -200,3 +200,6 @@ body.fw { margin: 0; background: var(--fw-bg); color: var(--fw-ink); font: 15px/
 .fw-bars div { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
 
 .fw-stack > *, .fw-grid > *, .fw-card { min-width: 0; }
+.fw-brand i { background: #fff; overflow: hidden; padding: 2px; }
+.fw-brand i img, .ap-brand i img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.fw-brand i { width: 36px; height: 36px; }

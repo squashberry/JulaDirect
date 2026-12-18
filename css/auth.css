@@ -189,3 +189,5 @@ html { background: #fff; }
 @media (prefers-reduced-motion: reduce) { .auth-art *, .auth-art { animation: none !important; } .aa-item { opacity: 0; } }
 .auth-logo__mark { border-radius: 10px; }
 @media (max-width: 960px) { .auth-art { display: none; } }
+.auth-logo img { order: 1; width: 34px; height: 34px; margin: 0; border-radius: 9px; display: block; }
+.auth-logo img { width: 42px; height: 42px; }

@@ -1858,4 +1858,5 @@
         animation-iteration-count: 1 !important;
         scroll-behavior: auto !important;
     }
-}
+}.affiliate-brand-mark, .affiliate-hero-token span { background: #fff; overflow: hidden; }
+.affiliate-brand-mark img, .affiliate-hero-token span img { width: 100%; height: 100%; object-fit: contain; display: block; padding: 3px; box-sizing: border-box; }

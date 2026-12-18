@@ -36,3 +36,5 @@ html.jda-locked{overflow:hidden}
 #jda-auth .jda-btn,.jda-scrim .jda-btn{box-shadow:none;text-transform:none;letter-spacing:0}
 #jda-auth h1,#jda-auth h2,.jda-sheet h2{font-family:inherit;color:inherit}
 .jda-auth__hero h1{color:#fff!important}
+.jda-auth__brand i img, .jda-auth__logo i img { width: 100%; height: 100%; object-fit: contain; display: block; border-radius: inherit; }
+.jda-auth__brand i, .jda-auth__logo i { padding: 3px; box-sizing: border-box; background: #fff; }
