@@ -191,11 +191,13 @@
    This layer changes presentation only; search, anchors and FAQ behaviour stay intact.
    -------------------------------------------------------------------------- */
 .jh {
-  --jh-blue: #2563eb;
-  --jh-ink: var(--text, #172033);
-  --jh-muted: var(--text-secondary, #667085);
-  --jh-line: var(--border, #e5eaf3);
-  --jh-soft: var(--surface, #ffffff);
+  --jh-blue: var(--jd-blue-600, #2563eb);
+  --jh-ink: var(--jd-ink, #172033);
+  --jh-muted: var(--jd-ink-3, #667085);
+  --jh-line: var(--jd-line, #e5eaf3);
+  --jh-soft: var(--jd-white, #ffffff);
+  width: min(1100px, calc(100% - 32px));
+  margin-inline: auto;
   padding-top: 8px;
   padding-bottom: 72px;
 }
