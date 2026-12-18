@@ -3,9 +3,9 @@
 ============================================================ */
 
 :root {
-    --aff-primary: #2563eb;
-    --aff-primary-dark: #1d4ed8;
-    --aff-purple: #7c3aed;
+    --aff-primary: #ea580c;
+    --aff-primary-dark: #c2410c;
+    --aff-purple: #f59e0b;
     --aff-green: #16a34a;
     --aff-gold: #ca8a04;
     --aff-border: var(--border, #e2e8f0);
@@ -19,12 +19,12 @@
     background:
         radial-gradient(
             circle at 12% -12%,
-            rgba(37,99,235,.10),
+            rgba(249,115,22,.10),
             transparent 28%
         ),
         radial-gradient(
             circle at 95% 18%,
-            rgba(124,58,237,.07),
+            rgba(245,158,11,.07),
             transparent 25%
         ),
         var(--background,#f8fafc);
@@ -48,7 +48,7 @@
     background:
         radial-gradient(
             circle at 50% 35%,
-            rgba(37,99,235,.12),
+            rgba(249,115,22,.12),
             transparent 35%
         ),
         #f8fafc;
@@ -66,7 +66,7 @@
 .affiliate-loader-orbit span {
     position: absolute;
     inset: 0;
-    border: 1px solid rgba(37,99,235,.16);
+    border: 1px solid rgba(249,115,22,.16);
     border-radius: 50%;
     animation: affOrbit 3s linear infinite;
 }
@@ -91,14 +91,14 @@
     background:
         linear-gradient(
             145deg,
-            #2563eb,
-            #1d4ed8
+            #f97316,
+            #ea580c
         );
     color: white;
     font-weight: 900;
     letter-spacing: -.04em;
     box-shadow:
-        0 18px 40px rgba(37,99,235,.28);
+        0 18px 40px rgba(249,115,22,.28);
 }
 
 .affiliate-loader-title {
@@ -124,7 +124,7 @@
     width: 0;
     height: 100%;
     border-radius: inherit;
-    background: linear-gradient(90deg,#2563eb,#7c3aed);
+    background: linear-gradient(90deg,#f97316,#f59e0b);
     transition: width .4s ease;
 }
 
@@ -160,7 +160,7 @@
     display: grid;
     place-items: center;
     border-radius: 13px;
-    background: linear-gradient(145deg,#2563eb,#1d4ed8);
+    background: linear-gradient(145deg,#f97316,#ea580c);
     color: white;
     font-size: 12px;
     font-weight: 900;
@@ -197,7 +197,7 @@
     display: grid;
     place-items: center;
     border-radius: 11px;
-    background: linear-gradient(145deg,#1e3a8a,#2563eb);
+    background: linear-gradient(145deg,#9a3412,#f97316);
     color: white;
     font-size: 12px;
     font-weight: 850;
@@ -264,8 +264,8 @@
 }
 
 .affiliate-nav-item.active {
-    color: #2563eb;
-    background: rgba(37,99,235,.09);
+    color: #f97316;
+    background: rgba(249,115,22,.09);
 }
 
 .affiliate-sidebar-footer {
@@ -443,12 +443,12 @@
         ),
         linear-gradient(
             128deg,
-            #172554,
-            #2563eb 56%,
-            #7c3aed
+            #7c2d12,
+            #f97316 56%,
+            #f59e0b
         );
     box-shadow:
-        0 30px 80px rgba(37,99,235,.18);
+        0 30px 80px rgba(249,115,22,.18);
 }
 
 .affiliate-eyebrow {
@@ -499,7 +499,7 @@
     gap: 5px;
     border: 0;
     background: white;
-    color: #172554;
+    color: #7c2d12;
 }
 
 .affiliate-primary-button svg {
@@ -674,11 +674,11 @@
 }
 
 .affiliate-stat-card.blue {
-    color: #2563eb;
+    color: #f97316;
 }
 
 .affiliate-stat-card.purple {
-    color: #7c3aed;
+    color: #f59e0b;
 }
 
 .affiliate-stat-card.green {
@@ -764,10 +764,10 @@
     border-radius: 14px;
     background: linear-gradient(
         135deg,
-        rgba(37,99,235,.08),
-        rgba(124,58,237,.08)
+        rgba(249,115,22,.08),
+        rgba(245,158,11,.08)
     );
-    border: 1px solid rgba(37,99,235,.13);
+    border: 1px solid rgba(249,115,22,.13);
 }
 
 .affiliate-id-card small {
@@ -920,7 +920,7 @@
     width: 100%;
     aspect-ratio: 1/0.92;
     overflow: hidden;
-    background: #eef2ff;
+    background: #fff7ed;
 }
 
 .affiliate-product-image img {
@@ -1036,7 +1036,7 @@
     height: 48px;
     border-radius: 11px;
     overflow: hidden;
-    background: #eef2ff;
+    background: #fff7ed;
 }
 
 .affiliate-link-thumb img {
@@ -1137,8 +1137,8 @@
 }
 
 .affiliate-table-status.approved {
-    background: rgba(37,99,235,.1);
-    color: #1d4ed8;
+    background: rgba(249,115,22,.1);
+    color: #ea580c;
 }
 
 .affiliate-table-status.paid {
@@ -1173,7 +1173,7 @@
     display: grid;
     place-items: center;
     border-radius: 11px;
-    background: rgba(37,99,235,.08);
+    background: rgba(249,115,22,.08);
     color: var(--aff-primary);
 }
 
@@ -1266,7 +1266,7 @@
     display: grid;
     place-items: center;
     border-radius: 16px;
-    background: linear-gradient(145deg,#2563eb,#1d4ed8);
+    background: linear-gradient(145deg,#f97316,#ea580c);
     color: white;
     font-weight: 900;
 }
@@ -1313,8 +1313,8 @@
 }
 
 .affiliate-settings-form input:focus {
-    border-color: rgba(37,99,235,.4);
-    box-shadow: 0 0 0 3px rgba(37,99,235,.06);
+    border-color: rgba(249,115,22,.4);
+    box-shadow: 0 0 0 3px rgba(249,115,22,.06);
 }
 
 .affiliate-settings-actions {
@@ -1687,7 +1687,7 @@
 
     .affiliate-bottom-nav button.active {
         color: var(--aff-primary);
-        background: rgba(37,99,235,.08);
+        background: rgba(249,115,22,.08);
     }
 
     .affiliate-bottom-nav svg {
@@ -1747,7 +1747,7 @@
     background:
         radial-gradient(
             circle at 12% -12%,
-            rgba(37,99,235,.15),
+            rgba(249,115,22,.15),
             transparent 28%
         ),
         #020617;
