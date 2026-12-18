@@ -205,4 +205,53 @@ $fn$;
 REVOKE ALL ON FUNCTION public.affiliate_my_status(), public.affiliate_apply(text[],text,text,text,text,boolean), public.affiliate_overview(integer), public.admin_list_affiliate_applications(), public.admin_review_affiliate(uuid,text,text), public.admin_approve_eligible_commissions(integer), public.admin_set_affiliate_require_application(boolean) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.affiliate_my_status(), public.affiliate_apply(text[],text,text,text,text,boolean), public.affiliate_overview(integer), public.admin_list_affiliate_applications(), public.admin_review_affiliate(uuid,text,text), public.admin_approve_eligible_commissions(integer), public.admin_set_affiliate_require_application(boolean) TO authenticated;
 
+
+-- Harden helpers that pre-date this migration but are used by the affiliate workflow.
+-- All object references are schema-qualified, so an empty search_path is safe.
+CREATE OR REPLACE FUNCTION public.is_affiliate_admin()
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO ''
+AS $fn$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.user_roles ur
+    WHERE ur.user_id = auth.uid()
+      AND ur.role_id = 'admin'
+      AND COALESCE(ur.is_active, true)
+  );
+$fn$;
+
+CREATE OR REPLACE FUNCTION public.get_or_create_affiliate()
+RETURNS public.affiliate_profiles LANGUAGE plpgsql SECURITY DEFINER SET search_path TO ''
+AS $fn$
+DECLARE
+  current_user_id uuid;
+  result public.affiliate_profiles;
+BEGIN
+  current_user_id := auth.uid();
+  IF current_user_id IS NULL THEN
+    RAISE EXCEPTION 'Authentication required';
+  END IF;
+  SELECT * INTO result
+  FROM public.affiliate_profiles
+  WHERE user_id = current_user_id;
+  IF FOUND THEN
+    RETURN result;
+  END IF;
+  INSERT INTO public.affiliate_profiles (user_id, affiliate_code, display_name)
+  VALUES (current_user_id, public.generate_affiliate_code(), 'GamBasket Affiliate')
+  RETURNING * INTO result;
+  RETURN result;
+END;
+$fn$;
+
+CREATE OR REPLACE FUNCTION public.touch_affiliate_updated_at()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO ''
+AS $fn$
+BEGIN
+  NEW.updated_at := pg_catalog.now();
+  RETURN NEW;
+END;
+$fn$;
+
+
 COMMIT;
