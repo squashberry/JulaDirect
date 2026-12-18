@@ -173,3 +173,19 @@
   font-weight: 750;
   line-height: 1.2;
 }
+
+/* List view: the photo must never decide the card height (it used to stretch to its natural size). */
+.ex-grid.is-list .jd-pcard { align-items: stretch; min-height: 170px; }
+.ex-grid.is-list .jd-pcard__media { position: relative; height: auto; align-self: stretch; min-height: 170px; margin: 0; }
+.ex-grid.is-list .jd-pcard__media img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.ex-grid.is-list .jd-pcard__body { align-content: center; min-width: 0; padding-right: 56px; }
+.ex-grid.is-list .jd-pcard__title { min-height: 0; }
+.ex-grid.is-list .jd-pcard__fav { top: 12px; right: 12px; left: auto; }
+.ex-grid.is-list .jd-pcard__cmp--float { top: 58px; right: 12px; left: auto; bottom: auto; }
+@media (max-width: 640px) {
+  .ex-grid.is-list .jd-pcard { min-height: 132px; }
+  .ex-grid.is-list .jd-pcard__media { min-height: 132px; }
+  .ex-grid.is-list .jd-pcard__body { padding: 12px 48px 12px 14px; }
+  .ex-grid.is-list .jd-pcard__fav { top: 8px; right: 8px; left: auto; width: 32px; height: 32px; }
+  .ex-grid.is-list .jd-pcard__cmp--float { top: 46px; right: 8px; left: auto; }
+}
