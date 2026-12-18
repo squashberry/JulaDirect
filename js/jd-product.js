@@ -376,11 +376,8 @@
     const product = current && current.product;
     const title = product ? product.title : document.title;
     const shareUrl = product ? new URL("/product?id=" + encodeURIComponent(product.id), location.origin).href : location.href;
-    try {
-      if (navigator.share) { await navigator.share({ title: title, url: shareUrl }); return; }
-      await navigator.clipboard.writeText(shareUrl);
-      JD.toast("Link copied", "ok");
-    } catch (e) { /* cancelled or clipboard blocked */ }
+    const price = product && product.price != null ? " for " + JD.money(product.price, product.currency) : "";
+    JD.shareSheet({ title: title, text: "Take a look at " + title + price + " on JulaDirect:", url: shareUrl });
   }
 
   async function requireUser() {

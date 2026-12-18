@@ -101,7 +101,7 @@
     if (buy) { buy.disabled = true; const r = await JD.addToCart(data.product.id, qty); if (r && r.success) { close(true); JD.go(JD.root + "checkout.html"); } else buy.disabled = false; return; }
     if (e.target.closest("[data-qv-share]")) {
       const url = new URL(JD.root + "product.html?id=" + encodeURIComponent(data.product.id), location.href).href;
-      try { if (navigator.share) await navigator.share({ title: data.product.title, url }); else { await navigator.clipboard.writeText(url); JD.toast("Link copied", "ok"); } } catch (err) { /* cancelled */ }
+      JD.shareSheet({ title: data.product.title, text: "Take a look at " + data.product.title + " on JulaDirect:", url });
     }
   }
 

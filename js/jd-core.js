@@ -944,3 +944,22 @@
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go();
   } catch (e) { /* tracking is best effort */ }
 })();
+
+/* JD.shareSheet({ title, text, url }): opens the share popup (copy link, WhatsApp, Facebook, X, Telegram, message, email). */
+(function () {
+  "use strict";
+  var JD = window.JD; if (!JD || JD.shareSheet) return;
+  var cur = document.currentScript, base = (cur && cur.src ? cur.src : "").replace(/jd-core\.js.*$/, "");
+  JD.shareSheet = function (o) {
+    var fallback = function () {
+      var url = (o && o.url) || location.href;
+      if (navigator.share) return navigator.share({ title: (o && o.title) || document.title, url: url }).catch(function () {});
+      return navigator.clipboard ? navigator.clipboard.writeText(url).then(function () { JD.toast("Link copied", "ok"); }, function () {}) : null;
+    };
+    if (window.JDShare) return window.JDShare.open(o);
+    if (!base) return fallback();
+    var s = document.createElement("script"); s.src = base + "jd-share.js?v=1";
+    s.onload = function () { window.JDShare ? window.JDShare.open(o) : fallback(); }; s.onerror = fallback;
+    document.head.appendChild(s);
+  };
+})();
