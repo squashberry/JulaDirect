@@ -612,7 +612,7 @@
     if (roles.includes("seller") || isAdmin) work += link("supplier/index.html", "store", "Seller Centre");
     if (roles.includes("delivery_worker") || isAdmin) work += link("delivery/index.html", "truck", "Courier workspace");
     if (roles.includes("marketplace_worker") || isAdmin) work += link("worker/index.html", "shield", "Operations centre");
-    if (isAdmin) work += link("admin/index.html", "settings", "Administration") + link("admin/announcement.html", "tag", "Announcement strip") + link("admin/banners.html", "tag", "Homepage banners") + link("admin/popups.html", "tag", "Popups & promos");
+    if (isAdmin) work += link("admin/index.html", "settings", "Administration");
     box.innerHTML = '<button class="jd-act" type="button" id="jd-account-btn" aria-haspopup="true" aria-expanded="false" aria-controls="jd-menu"><span class="jd-avatar" aria-hidden="true">' + JD.esc(name.charAt(0).toUpperCase()) + "</span><span>" + JD.esc(name) + "</span></button>" +
       '<div class="jd-menu" id="jd-menu" hidden><div class="jd-menu__label">My JulaDirect</div>' +
       link("me.html", "user", "My account") + link("orders.html", "package", "Orders &amp; tracking") + link("wishlist.html", "heart", "Wishlist") +

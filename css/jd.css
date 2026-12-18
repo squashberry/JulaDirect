@@ -1238,3 +1238,4 @@ html.dark dialog, html.dark .jd-dialog { background: #121c31; color: #e4e9f5; co
 dialog h2, dialog h3 { color: inherit; }
 dialog .jd-muted { color: #5f6e86; }
 html.dark dialog .jd-muted { color: #9aa8c2; }
+.jd-menu { max-height: calc(100vh - 90px); overflow-y: auto; }
