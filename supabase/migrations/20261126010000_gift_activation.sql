@@ -11,20 +11,20 @@ create table if not exists public.gift_activation_secrets (
 alter table public.gift_activation_secrets enable row level security;
 revoke all on public.gift_activation_secrets from anon, authenticated;
 
-create or replace function public.gift_new_scratch_code() returns text language plpgsql volatile security definer set search_path = public, extensions as $$
-declare alpha constant text := 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; b bytea := gen_random_bytes(10); s text := ''; i int;
+create or replace function public.gift_new_scratch_code() returns text language plpgsql volatile security definer set search_path TO '' as $$
+declare alpha constant text := 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; b bytea := extensions.gen_random_bytes(10); s text := ''; i int;
 begin
   for i in 0..9 loop s := s || substr(alpha, (get_byte(b,i) % 32) + 1, 1); end loop;
   return s;
 end $$;
 revoke all on function public.gift_new_scratch_code() from public, anon, authenticated;
 
-create or replace function public.gift_physical_card_created() returns trigger language plpgsql security definer set search_path = public, extensions as $$
+create or replace function public.gift_physical_card_created() returns trigger language plpgsql security definer set search_path TO '' as $$
 declare v text;
 begin
   if new.format = 'physical' and new.status = 'pending_activation' and new.activation_hash is null then
     v := public.gift_new_scratch_code();
-    update public.gift_cards set activation_hash = crypt(v, gen_salt('bf', 8)) where id = new.id;
+    update public.gift_cards set activation_hash = extensions.crypt(v, extensions.gen_salt('bf', 8)) where id = new.id;
     insert into public.gift_activation_secrets(card_id, code) values (new.id, v);
   end if;
   return new;
@@ -33,7 +33,7 @@ drop trigger if exists gift_cards_scratch on public.gift_cards;
 create trigger gift_cards_scratch after insert on public.gift_cards for each row execute function public.gift_physical_card_created();
 
 -- Admin prints the code under the scratch panel. Shown once; afterwards only the hash remains.
-create or replace function public.gift_admin_reveal_scratch_code(p_card uuid) returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+create or replace function public.gift_admin_reveal_scratch_code(p_card uuid) returns jsonb language plpgsql security definer set search_path TO '' as $$
 declare c public.gift_cards%rowtype; v text;
 begin
   perform public.gift_admin_guard();
@@ -50,7 +50,7 @@ revoke all on function public.gift_admin_reveal_scratch_code(uuid) from public, 
 grant execute on function public.gift_admin_reveal_scratch_code(uuid) to authenticated;
 
 -- A misprinted or damaged card: issue a new scratch code (old one stops working).
-create or replace function public.gift_admin_regenerate_scratch_code(p_card uuid, p_reason text) returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+create or replace function public.gift_admin_regenerate_scratch_code(p_card uuid, p_reason text) returns jsonb language plpgsql security definer set search_path TO '' as $$
 declare c public.gift_cards%rowtype; v text;
 begin
   perform public.gift_admin_guard();
@@ -58,7 +58,7 @@ begin
   select * into c from public.gift_cards where id = p_card for update;
   if not found or c.format <> 'physical' or c.status <> 'pending_activation' then return jsonb_build_object('ok',false,'error','NOT_FOUND'); end if;
   v := public.gift_new_scratch_code();
-  update public.gift_cards set activation_hash = crypt(v, gen_salt('bf', 8)), activation_failures = 0, activation_locked_until = null where id = c.id;
+  update public.gift_cards set activation_hash = extensions.crypt(v, extensions.gen_salt('bf', 8)), activation_failures = 0, activation_locked_until = null where id = c.id;
   insert into public.gift_activation_secrets(card_id, code) values (c.id, v) on conflict (card_id) do update set code = excluded.code, created_at = now();
   perform public.gift_audit_log('scratch_code_regenerated','gift_card',c.id::text,jsonb_build_object('reason',p_reason));
   return jsonb_build_object('ok',true);
@@ -99,7 +99,7 @@ end $$;
 revoke all on function public.gift_activation_check(text) from public, anon;
 grant execute on function public.gift_activation_check(text) to authenticated;
 
-create or replace function public.gift_activate_card(p_card uuid, p_scratch text, p_passcode text) returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+create or replace function public.gift_activate_card(p_card uuid, p_scratch text, p_passcode text) returns jsonb language plpgsql security definer set search_path TO '' as $$
 declare c public.gift_cards%rowtype; o public.gift_orders%rowtype; s public.gift_settings%rowtype; v_uid uuid := auth.uid(); v_code text := upper(regexp_replace(coalesce(p_scratch,''),'[^A-Za-z0-9]','','g'));
 begin
   if v_uid is null then return jsonb_build_object('ok',false,'error','AUTH_REQUIRED'); end if;
@@ -113,7 +113,7 @@ begin
   if c.activation_locked_until is not null and c.activation_locked_until > now() then return jsonb_build_object('ok',false,'error','LOCKED','until',c.activation_locked_until); end if;
   select * into o from public.gift_orders where id = c.order_id;
   if o.payment_status <> 'paid' or coalesce(o.fulfilment_status,'') not in ('ready','shipped','delivered') then return jsonb_build_object('ok',false,'error','NOT_READY'); end if;
-  if c.activation_hash is null or length(v_code) <> 10 or crypt(v_code, c.activation_hash) <> c.activation_hash then
+  if c.activation_hash is null or length(v_code) <> 10 or extensions.crypt(v_code, c.activation_hash) <> c.activation_hash then
     update public.gift_cards set
       activation_locked_until = case when activation_failures + 1 >= s.max_pin_failures then now() + make_interval(mins => s.lock_minutes) else activation_locked_until end,
       activation_failures = case when activation_failures + 1 >= s.max_pin_failures then 0 else activation_failures + 1 end where id = c.id;
@@ -122,7 +122,7 @@ begin
     return jsonb_build_object('ok',false,'error','BAD_SCRATCH_CODE');
   end if;
   update public.gift_cards set status = 'active', activated_at = now(), activated_by = v_uid, recipient_user_id = v_uid, activation_hash = null, activation_failures = 0, activation_locked_until = null,
-    pin_hash = crypt(p_passcode, gen_salt('bf', 8)), pin_failures = 0, locked_until = null where id = c.id;
+    pin_hash = extensions.crypt(p_passcode, extensions.gen_salt('bf', 8)), pin_failures = 0, locked_until = null where id = c.id;
   delete from public.gift_activation_secrets where card_id = c.id;
   insert into public.gift_attempts(kind,actor_id,subject,ok) values ('activate',v_uid,null,true);
   perform public.gift_audit_log('card_activated','gift_card',c.id::text,jsonb_build_object('by',v_uid));
@@ -132,7 +132,7 @@ revoke all on function public.gift_activate_card(uuid,text,text) from public, an
 grant execute on function public.gift_activate_card(uuid,text,text) to authenticated;
 
 -- ------------------------------------------------------------------ owner controls (any card the caller owns)
-create or replace function public.gift_set_passcode(p_card uuid, p_passcode text) returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+create or replace function public.gift_set_passcode(p_card uuid, p_passcode text) returns jsonb language plpgsql security definer set search_path TO '' as $$
 declare c public.gift_cards%rowtype; v_uid uuid := auth.uid();
 begin
   if v_uid is null then return jsonb_build_object('ok',false,'error','AUTH_REQUIRED'); end if;
@@ -140,7 +140,7 @@ begin
   select * into c from public.gift_cards where id = p_card for update;
   if not found or not coalesce(c.recipient_user_id = v_uid or (c.recipient_user_id is null and c.purchaser_id = v_uid), false) then return jsonb_build_object('ok',false,'error','NOT_FOUND'); end if;
   if c.status not in ('active','partially_redeemed','suspended') then return jsonb_build_object('ok',false,'error','CARD_CLOSED'); end if;
-  update public.gift_cards set pin_hash = crypt(p_passcode, gen_salt('bf', 8)), pin_failures = 0, locked_until = null where id = c.id;
+  update public.gift_cards set pin_hash = extensions.crypt(p_passcode, extensions.gen_salt('bf', 8)), pin_failures = 0, locked_until = null where id = c.id;
   perform public.gift_audit_log('passcode_changed','gift_card',c.id::text,'{}');
   return jsonb_build_object('ok',true);
 end $$;
