@@ -26,23 +26,36 @@ REVOKE ALL ON public.product_listing_edits FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON public.product_listing_edits TO authenticated;
 
 -- Patch the guard once. The injected clause sits right after the admin bypass.
+-- Preserve the current product-write guard instead of depending on a formatted source line.
+-- The temporary flag is set only by ops_edit_listing(); the JSONB comparison makes
+-- every column immutable except the six fields this workbench is allowed to improve.
 DO $patch$
 DECLARE def text;
 BEGIN
   SELECT pg_get_functiondef('public.guard_product_write()'::regprocedure) INTO def;
   IF def LIKE '%app.ops_listing_edit%' THEN RETURN; END IF;
-  def := replace(def, 'IF v_admin THEN RETURN NEW; END IF;',
-    'IF v_admin THEN RETURN NEW; END IF;' || E'\n  ' ||
-    'IF TG_OP=''UPDATE'' AND v_moderator AND current_setting(''app.ops_listing_edit'',true)=''on'' AND OLD.status=''pending_review'' ' ||
-    'AND NEW.status IS NOT DISTINCT FROM OLD.status AND NEW.rejection_reason IS NOT DISTINCT FROM OLD.rejection_reason ' ||
-    'AND NEW.seller_id IS NOT DISTINCT FROM OLD.seller_id AND NEW.price IS NOT DISTINCT FROM OLD.price AND NEW.currency IS NOT DISTINCT FROM OLD.currency ' ||
-    'AND NEW.stock IS NOT DISTINCT FROM OLD.stock AND NEW.location IS NOT DISTINCT FROM OLD.location AND NEW.main_image IS NOT DISTINCT FROM OLD.main_image ' ||
-    'AND NEW.is_featured IS NOT DISTINCT FROM OLD.is_featured AND NEW.views_count IS NOT DISTINCT FROM OLD.views_count ' ||
-    'AND NEW.sales_count IS NOT DISTINCT FROM OLD.sales_count AND NEW.verification_status IS NOT DISTINCT FROM OLD.verification_status ' ||
-    'AND NEW.supplier_id IS NOT DISTINCT FROM OLD.supplier_id AND NEW.wholesale_price IS NOT DISTINCT FROM OLD.wholesale_price ' ||
-    'AND NEW.listing_type IS NOT DISTINCT FROM OLD.listing_type AND NEW.fulfillment_type IS NOT DISTINCT FROM OLD.fulfillment_type THEN RETURN NEW; END IF;');
+
+  def := regexp_replace(
+    def,
+    '\mBEGIN\M',
+    $inject$BEGIN
+  IF TG_OP = 'UPDATE'
+     AND public.has_role(auth.uid(), 'marketplace_worker'::character varying)
+     AND current_setting('app.ops_listing_edit', true) = 'on'
+     AND OLD.status = 'pending_review'
+     AND NEW.status IS NOT DISTINCT FROM OLD.status
+     AND (to_jsonb(NEW) - ARRAY['title','description','attributes','category_id','subcategory_id','condition','updated_at']::text[])
+         IS NOT DISTINCT FROM
+         (to_jsonb(OLD) - ARRAY['title','description','attributes','category_id','subcategory_id','condition','updated_at']::text[])
+  THEN
+    RETURN NEW;
+  END IF;
+$inject$,
+    'i'
+  );
+
   IF def NOT LIKE '%app.ops_listing_edit%' THEN
-    RAISE EXCEPTION 'guard_product_write has an unexpected shape (no "IF v_admin THEN RETURN NEW; END IF;" line). Add the ops_listing_edit clause by hand.';
+    RAISE EXCEPTION 'Could not safely attach ops listing-edit permission to guard_product_write()';
   END IF;
   EXECUTE def;
 END
