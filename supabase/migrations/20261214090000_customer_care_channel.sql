@@ -68,10 +68,10 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.start_support_conversation() FROM PUBLIC;
-REVOKE ALL ON FUNCTION public.support_join(uuid) FROM PUBLIC;
-REVOKE ALL ON FUNCTION public.support_inbox() FROM PUBLIC;
-REVOKE ALL ON FUNCTION public.is_support_staff() FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.start_support_conversation() FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.support_join(uuid) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.support_inbox() FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.is_support_staff() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.start_support_conversation() TO authenticated;
 GRANT EXECUTE ON FUNCTION public.support_join(uuid) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.support_inbox() TO authenticated;
