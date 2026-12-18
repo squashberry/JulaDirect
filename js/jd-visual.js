@@ -9,11 +9,11 @@
   var JD = window.JD || (window.JD = {});
   var base = (document.currentScript && document.currentScript.src || "").replace(/js\/jd-visual\.js.*$/, "");
   var link = document.createElement("link");
-  link.rel = "stylesheet"; link.href = base + "css/jd-visual.css"; document.head.appendChild(link);
+  link.rel = "stylesheet"; link.href = base + "css/jd-visual.css?v=2"; document.head.appendChild(link);
 
   var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var phone = window.matchMedia("(max-width: 820px)");
-  var MAX_SIDE = 1280, OUT_SIDE = 1024, MAX_BYTES = 20 * 1024 * 1024;
+  var MAX_SIDE = 1024, OUT_SIDE = 800, MAX_BYTES = 20 * 1024 * 1024;
   var S = null; /* open session */
 
   var I = {
@@ -97,6 +97,7 @@
       close(true);
     }
     var root = build(form);
+    try { if ((navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) || (navigator.deviceMemory && navigator.deviceMemory <= 2) || (navigator.connection && navigator.connection.saveData)) root.classList.add("vs-lite"); } catch (e) {}
     document.body.appendChild(root);
     S = { form: form, root: root, state: "pick", stream: null, facing: "environment", canvas: null, crop: null, colors: [], prevFocus: document.activeElement };
     form.classList.add("vs-on");
@@ -230,16 +231,21 @@
     S.canvas = c; S.crop = { x: .08, y: .08, w: .84, h: .84 };
     var img = S.root.querySelector(".vs__stage img");
     img.onload = function () { paintCrop(); computeColors(); };
-    img.src = c.toDataURL("image/jpeg", .9);
+    img.src = c.toDataURL("image/jpeg", .8);
     S.root.querySelector(".vs__note").hidden = true;
     S.root.querySelector(".vs__stage").classList.remove("is-scanning");
     show("crop");
     img.style.maxHeight = "var(--stage-h)";
   }
 
+  var cropRaf = 0;
   function paintCrop() {
-    var b = S.root.querySelector(".vs__crop"), c = S.crop;
-    b.style.left = c.x * 100 + "%"; b.style.top = c.y * 100 + "%"; b.style.width = c.w * 100 + "%"; b.style.height = c.h * 100 + "%";
+    if (cropRaf) return; /* at most once per frame, however fast the finger moves */
+    cropRaf = requestAnimationFrame(function () {
+      cropRaf = 0; if (!S) return;
+      var b = S.root.querySelector(".vs__crop"), c = S.crop; if (!b) return;
+      b.style.left = c.x * 100 + "%"; b.style.top = c.y * 100 + "%"; b.style.width = c.w * 100 + "%"; b.style.height = c.h * 100 + "%";
+    });
   }
 
   function bindCrop() {
@@ -284,7 +290,7 @@
     S.canvas = n;
     var img = S.root.querySelector(".vs__stage img");
     img.onload = function () { paintCrop(); computeColors(); };
-    img.src = n.toDataURL("image/jpeg", .9);
+    img.src = n.toDataURL("image/jpeg", .8);
   }
 
   function cropCanvas() {

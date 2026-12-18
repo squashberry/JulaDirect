@@ -156,7 +156,7 @@
     JD._vsPending = { form: form, file: file || null };
     if (!document.querySelector("script[data-jd-visual]")) {
       const s = document.createElement("script");
-      s.src = SELF_SRC.replace(/jd-search\.js.*$/, "jd-visual.js");
+      s.src = SELF_SRC.replace(/jd-search\.js.*$/, "jd-visual.js?v=2");
       s.async = true;
       s.setAttribute("data-jd-visual", "");
       document.head.appendChild(s);
