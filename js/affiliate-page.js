@@ -99,6 +99,11 @@
 
         if (!session?.user) {
 
+            if (window.JDApp && window.JDApp.isApp()) {
+                window.JDApp.showLogin();
+                return false;
+            }
+
             window.location.href =
                 "../login.html?redirect=affiliate/index.html";
 

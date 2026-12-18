@@ -1,0 +1,17 @@
+{
+  "id": "/affiliate/",
+  "name": "JulaDirect Affiliate Space",
+  "short_name": "Affiliate Space",
+  "description": "Share JulaDirect, track your referrals and get paid commission.",
+  "start_url": "/affiliate/index.html",
+  "scope": "/affiliate/",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#7c3aed",
+  "background_color": "#f4f7fb",
+  "icons": [
+    { "src": "/android-chrome-192x192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/android-chrome-512x512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/android-chrome-512x512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

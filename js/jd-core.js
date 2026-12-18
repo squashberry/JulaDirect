@@ -930,3 +930,17 @@
   s.setAttribute("data-jd-ctx", "1");
   (document.head || document.documentElement).appendChild(s);
 })();
+
+/* Affiliate referrals: any page opened with ?ref=CODE records the click and remembers the referrer,
+   so the sale can be credited at checkout. (Before this, only checkout.html loaded the tracker.) */
+(function () {
+  "use strict";
+  try {
+    if (!/[?&]ref=/.test(location.search) || window.GamBasketAffiliate || document.querySelector("script[data-jd-aff]")) return;
+    var cur = document.currentScript, base = (cur && cur.src ? cur.src : "").replace(/jd-core\.js.*$/, "");
+    if (!base) return;
+    var load = function (file, next) { var s = document.createElement("script"); s.src = base + file; s.setAttribute("data-jd-aff", "1"); s.onload = next || null; (document.head || document.documentElement).appendChild(s); };
+    var go = function () { load("affiliate.js", function () { load("affiliate-tracking.js"); }); };
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go();
+  } catch (e) { /* tracking is best effort */ }
+})();

@@ -121,3 +121,6 @@
 
 /verify-email.html
   X-Robots-Tag: noindex, nofollow
+
+/affiliate/manifest.webmanifest
+  Content-Type: application/manifest+json

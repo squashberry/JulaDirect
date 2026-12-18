@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en"><head>
+<script src="../js/jd-theme.js"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Affiliates — JulaDirect Admin</title>
+<link rel="stylesheet" href="../css/admin-pro.css?v=2">
+<style>.af-row{display:grid;gap:10px;padding:14px 0;border-top:1px solid var(--line)}.af-row:first-child{border-top:0}.af-h{display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap;align-items:flex-start}.af-h b{font-size:15px}.af-m{font-size:13px;color:var(--mute);overflow-wrap:anywhere}.af-acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.af-acts .ap-in{width:130px}.af-form{display:grid;gap:14px;max-width:520px}.af-warn{background:#fff6e0;border:1px solid #f5d98b;color:#7a5200;border-radius:12px;padding:12px 14px;font-size:13.5px}html.dark .af-warn{background:#2a2110;border-color:#5b4412;color:#f0cf85}.af-sw{display:flex;gap:10px;align-items:center;font-weight:600}.af-sw input{width:22px;height:22px}.af-tags span{display:inline-block;margin:0 4px 4px 0}@media(max-width:560px){#kpis{grid-template-columns:repeat(2,1fr)}}</style></head><body>
+<div class="ap-top"><a class="ap-back" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>Control center</a><span class="sp"></span><b>Affiliates</b></div>
+<main class="ap-wrap">
+<div class="ap-bar"><div><h1>Affiliates</h1><div class="mute">Approve people, confirm commission and pay out.</div></div></div>
+<div id="st" class="ap-note" role="status">Checking access…</div>
+<div id="app" hidden>
+<div class="ap-kpis" id="kpis"></div><div id="warn"></div>
+<div class="ap-seg" id="tabs" role="tablist" style="margin:6px 0"></div>
+<section class="ap-card" id="pane"></section>
+</div></main><div id="toast" class="ap-toast" hidden></div>
+<script src="../js/config.js"></script><script src="../js/supabase.js"></script><script src="../js/auth-errors.js"></script><script src="../js/auth-guard.js"></script>
+<script>
+(async function(){"use strict";
+const $=s=>document.querySelector(s),esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const D=n=>"D "+Math.round(Number(n)||0).toLocaleString("en-US"),N=n=>Number(n)||0,st=$("#st"),app=$("#app"),pane=$("#pane");
+await GamBasketAuth.ready();const ses=await GamBasketAuth.getSession();if(!ses?.user){st.textContent="Please sign in with an admin account.";return}
+const c=GamBasketAuth.getClient();
+const toast=m=>{const t=$("#toast");t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,2800)};
+const missing=e=>/does not exist|could not find|PGRST202|schema cache/i.test(e&&e.message||"");
+/* try each argument set in turn: older databases use different parameter names */
+async function call(fn,...sets){let last;for(const a of (sets.length?sets:[{}])){const r=await c.rpc(fn,a);if(!r.error)return r.data;last=r.error;if(!missing(r.error))break}throw last}
+const rows=d=>Array.isArray(d)?d:(d&&Array.isArray(d.rows)?d.rows:[]);
+const PILL={active:"g",approved:"g",paid:"g",pending:"w",requested:"w",rejected:"r",suspended:"r",disabled:"r"};
+const pill=s=>'<span class="ap-pill '+(PILL[s]||"")+'">'+esc(String(s||"").replace(/_/g," "))+"</span>";
+let tab="apps",S=null,F={comm:"pending",pay:"requested",aff:"all",q:""};
+const TABS=[["apps","Applications"],["aff","Affiliates"],["comm","Commissions"],["pay","Payouts"],["set","Settings"]];
+function tabs(){$("#tabs").innerHTML=TABS.map(t=>`<button type="button" data-t="${t[0]}" aria-pressed="${t[0]===tab}">${t[1]}${cnt[t[0]]?` <span class="ap-pill w">${cnt[t[0]]}</span>`:""}</button>`).join("")}
+const cnt={};
+$("#tabs").onclick=e=>{const b=e.target.closest("[data-t]");if(!b)return;tab=b.dataset.t;tabs();show()};
+const ask=(m,need)=>{const v=prompt(m);if(v===null)return null;if(need&&!v.trim()){toast("A reason is needed.");return null}return v.trim()};
+async function act(fn,done){try{await fn();toast(done||"Done");await head();show()}catch(e){toast(e.message||"That did not work.")}}
+async function head(){
+ try{const o=await call("admin_affiliate_overview");$("#kpis").innerHTML=[["Affiliates",N(o.affiliates)],["Clicks",N(o.clicks).toLocaleString()],["Orders",N(o.conversions)],["Referred sales",D(o.sales)],["To confirm",D(o.pending_commission)],["Ready to pay",D(o.approved_commission)]].map(k=>`<div class="ap-kpi"><small>${k[0]}</small><b>${k[1]}</b></div>`).join("")}catch(e){$("#kpis").innerHTML=""}
+ try{S=await call("admin_get_affiliate_settings")}catch(e){S=null}
+ try{const a=rows(await call("admin_list_affiliate_applications"));cnt.apps=a.filter(x=>x.status==="pending").length}catch(e){cnt.apps=0}
+ try{cnt.comm=rows(await call("admin_list_affiliate_conversions",{p_status:"pending"},{p_status:"pending",p_limit:200})).length}catch(e){cnt.comm=0}
+ try{cnt.pay=rows(await call("admin_list_affiliate_payouts",{p_status:"requested"},{p_status:"requested",p_limit:200})).length}catch(e){cnt.pay=0}
+ tabs();warn()}
+async function warn(){let r=null;try{const {data}=await c.from("gambasket_finance_settings").select("commission_rate").maybeSingle();r=data&&N(data.commission_rate)}catch(e){}
+ const d=S&&N(S.default_commission_rate);$("#warn").innerHTML=(r!=null&&d&&d>=r)?`<div class="af-warn"><b>Check your margin.</b> The default affiliate rate (${d}%) is as high as JulaDirect's own commission (${r}%). If affiliate commission is paid on top of an order's price, JulaDirect earns nothing on referred sales. Lower the rate in Settings or make sure it is only counted on JulaDirect's share.</div>`:""}
+function empty(t){return `<div class="ap-empty">${t}</div>`}
+async function show(){pane.innerHTML='<div class="ap-empty">Loading…</div>';try{await ({apps,aff,comm,pay,set})[tab]()}catch(e){pane.innerHTML=empty(missing(e)?"This part is not set up yet. Apply the latest affiliate migration.":esc(e.message||"Could not load."))}}
+async function apps(){const a=rows(await call("admin_list_affiliate_applications"));
+ pane.innerHTML=`<header><h2>Applications</h2><span class="mute">${a.filter(x=>x.status==="pending").length} waiting</span></header>`+(a.length?a.map(x=>`<div class="af-row"><div class="af-h"><div><b>${esc(x.name||x.email)}</b><div class="af-m">${esc(x.email||"")} ${x.phone?"· "+esc(x.phone):""} · code ${esc(x.code)}</div></div>${pill(x.status)}</div>
+ <div class="af-tags">${(x.channels||[]).map(ch=>`<span class="ap-pill">${esc(ch)}</span>`).join("")}</div>${x.audience?`<div class="af-m"><b>Reach:</b> ${esc(x.audience)}</div>`:""}${x.about?`<div class="af-m">${esc(x.about)}</div>`:""}<div class="af-m">Applied ${x.applied_at?new Date(x.applied_at).toLocaleString():""}</div>
+ ${x.status==="pending"?`<div class="af-acts"><button class="ap-btn ap-btn--p" data-do="approve" data-id="${x.id}">Approve</button><button class="ap-btn ap-btn--r" data-do="reject" data-id="${x.id}">Reject</button></div>`:""}</div>`).join(""):empty("No applications yet."));
+ pane.querySelectorAll("[data-do]").forEach(b=>b.onclick=()=>{const d=b.dataset.do;let n=null;if(d==="reject"){n=ask("Why is this application being rejected? The person will see this.",true);if(n===null)return}act(()=>call("admin_review_affiliate",{p_affiliate_id:b.dataset.id,p_decision:d,p_note:n}),d==="approve"?"Approved":"Rejected")})}
+async function aff(){const a=rows(await call("admin_list_affiliates",{p_search:F.q||null,p_status:F.aff==="all"?null:F.aff},{p_search:F.q||null,p_status:F.aff,p_limit:200,p_offset:0}));
+ pane.innerHTML=`<header><h2>Affiliates</h2><div class="af-acts"><input class="ap-in" id="q" placeholder="Search name, email, code" value="${esc(F.q)}" style="width:220px"><select class="ap-sel" id="fs" style="width:140px">${["all","active","pending","suspended","rejected"].map(s=>`<option value="${s}" ${s===F.aff?"selected":""}>${s==="all"?"All statuses":s[0].toUpperCase()+s.slice(1)}</option>`).join("")}</select></div></header>`+(a.length?a.map(x=>`<div class="af-row"><div class="af-h"><div><b>${esc(x.display_name||x.name||x.email)}</b><div class="af-m">${esc(x.email||"")} · code ${esc(x.affiliate_code||x.code)}</div></div>${pill(x.status)}</div>
+ <div class="af-m">${N(x.total_clicks).toLocaleString()} clicks · ${N(x.total_orders)} orders · ${D(x.total_sales)} sales · ${D(x.total_commission)} commission · rate ${N(x.commission_rate)}%</div>
+ <div class="af-acts"><input class="ap-in" type="number" min="0" max="100" step="0.5" value="${N(x.commission_rate)}" aria-label="Commission rate" data-rate="${x.id}"><button class="ap-btn" data-save="${x.id}" data-st="${esc(x.status)}">Save rate</button>${x.status==="active"?`<button class="ap-btn ap-btn--r" data-sus="${x.id}">Suspend</button>`:(x.status==="suspended"?`<button class="ap-btn ap-btn--p" data-re="${x.id}">Reactivate</button>`:"")}</div></div>`).join(""):empty("No affiliates match."));
+ let t;$("#q").oninput=e=>{clearTimeout(t);t=setTimeout(()=>{F.q=e.target.value.trim();aff().catch(()=>{})},350)};$("#fs").onchange=e=>{F.aff=e.target.value;show()};
+ pane.querySelectorAll("[data-save]").forEach(b=>b.onclick=()=>{const v=N(pane.querySelector(`[data-rate="${b.dataset.save}"]`).value);if(v<0||v>100){toast("Rate must be 0 to 100.");return}act(()=>call("admin_update_affiliate",{p_affiliate_id:b.dataset.save,p_status:b.dataset.st,p_commission_rate:v}),"Rate saved")});
+ pane.querySelectorAll("[data-sus]").forEach(b=>b.onclick=()=>{const n=ask("Why is this affiliate being suspended? They will see this.",true);if(n===null)return;act(()=>call("admin_review_affiliate",{p_affiliate_id:b.dataset.sus,p_decision:"suspend",p_note:n}),"Suspended")});
+ pane.querySelectorAll("[data-re]").forEach(b=>b.onclick=()=>act(()=>call("admin_review_affiliate",{p_affiliate_id:b.dataset.re,p_decision:"reactivate",p_note:null}),"Reactivated"))}
+async function comm(){const a=rows(await call("admin_list_affiliate_conversions",{p_status:F.comm==="all"?null:F.comm},{p_status:F.comm,p_limit:200}));
+ pane.innerHTML=`<header><h2>Commissions</h2><div class="af-acts"><select class="ap-sel" id="fs" style="width:150px">${["pending","approved","paid","rejected","all"].map(s=>`<option value="${s}" ${s===F.comm?"selected":""}>${s[0].toUpperCase()+s.slice(1)}</option>`).join("")}</select><button class="ap-btn" id="elig" title="Approves pending commission whose order is paid, delivered and older than 7 days">Approve all eligible</button></div></header>`+(a.length?a.map(x=>`<div class="af-row"><div class="af-h"><div><b>${esc(x.affiliate_name||x.affiliate_code)}</b><div class="af-m">Order ${esc(x.order_number||String(x.order_id||"").slice(0,8))} · ${esc(x.buyer_email||"")} · ${new Date(x.created_at).toLocaleDateString()}</div></div>${pill(x.status)}</div><div class="af-m">Sale ${D(x.sale_amount)} · ${N(x.commission_rate)}% = <b>${D(x.commission_amount)}</b></div>${x.status==="pending"?`<div class="af-acts"><button class="ap-btn ap-btn--p" data-ok="${x.id}">Approve</button><button class="ap-btn ap-btn--r" data-no="${x.id}">Reject</button></div>`:""}</div>`).join(""):empty("Nothing here."));
+ $("#fs").onchange=e=>{F.comm=e.target.value;show()};
+ $("#elig").onclick=()=>{if(confirm("Approve every pending commission whose order is paid, delivered and at least 7 days old?"))act(async()=>{const n=await call("admin_approve_eligible_commissions",{p_min_age_days:7});toast(N(n)+" approved")},"")};
+ pane.querySelectorAll("[data-ok]").forEach(b=>b.onclick=()=>act(()=>call("admin_approve_commission",{p_conversion_id:b.dataset.ok}),"Approved"));
+ pane.querySelectorAll("[data-no]").forEach(b=>b.onclick=()=>{const r=ask("Why is this commission rejected?",true);if(r===null)return;act(()=>call("admin_reject_commission",{p_conversion_id:b.dataset.no,p_reason:r}),"Rejected")})}
+async function pay(){const a=rows(await call("admin_list_affiliate_payouts",{p_status:F.pay==="all"?null:F.pay},{p_status:F.pay,p_limit:200}));
+ pane.innerHTML=`<header><h2>Payouts</h2><select class="ap-sel" id="fs" style="width:160px">${["requested","approved","paid","rejected","all"].map(s=>`<option value="${s}" ${s===F.pay?"selected":""}>${s[0].toUpperCase()+s.slice(1)}</option>`).join("")}</select></header>`+(a.length?a.map(x=>`<div class="af-row"><div class="af-h"><div><b>${esc(x.affiliate_name||x.affiliate_code)}</b><div class="af-m">${D(x.amount)} to ${esc(String(x.payment_method||"").replace(/_/g," "))} <b>${esc(x.payment_account||"")}</b> · ${new Date(x.created_at).toLocaleDateString()}</div></div>${pill(x.status)}</div>${x.admin_notes?`<div class="af-m">${esc(x.admin_notes)}</div>`:""}<div class="af-acts">${x.status==="requested"?`<button class="ap-btn ap-btn--p" data-ap="${x.id}">Approve</button>`:""}${x.status==="approved"?`<button class="ap-btn ap-btn--p" data-pd="${x.id}">Mark as paid</button>`:""}${x.status==="requested"||x.status==="approved"?`<button class="ap-btn ap-btn--r" data-rj="${x.id}">Reject</button>`:""}</div></div>`).join(""):empty("Nothing here."));
+ $("#fs").onchange=e=>{F.pay=e.target.value;show()};
+ pane.querySelectorAll("[data-ap]").forEach(b=>b.onclick=()=>act(()=>call("admin_approve_affiliate_payout",{p_payout_id:b.dataset.ap,p_notes:"Approved by JulaDirect."}),"Approved"));
+ pane.querySelectorAll("[data-pd]").forEach(b=>b.onclick=()=>{if(confirm("Confirm you have really sent this money. This cannot be undone."))act(()=>call("admin_mark_affiliate_payout_paid",{p_payout_id:b.dataset.pd}),"Marked as paid")});
+ pane.querySelectorAll("[data-rj]").forEach(b=>b.onclick=()=>{const r=ask("Why is this payout rejected?",true);if(r===null)return;act(()=>call("admin_reject_affiliate_payout",{p_payout_id:b.dataset.rj,p_reason:r}),"Rejected")})}
+async function set(){const s=await call("admin_get_affiliate_settings");S=s;
+ pane.innerHTML=`<header><h2>Programme settings</h2></header><form class="af-form" id="sf"><label class="af-sw"><input type="checkbox" id="s1" ${s.enabled?"checked":""}> Programme is switched on</label><label class="af-sw"><input type="checkbox" id="s2" ${s.require_application?"checked":""}> New affiliates must be approved first</label>
+ <label class="ap-lbl">Default commission rate (%)<input class="ap-in" id="s3" type="number" min="0" max="100" step="0.5" value="${N(s.default_commission_rate)}"></label><label class="ap-lbl">Smallest payout (D)<input class="ap-in" id="s4" type="number" min="0" step="1" value="${N(s.minimum_payout)}"></label><label class="ap-lbl">Referral is remembered for (days)<input class="ap-in" id="s5" type="number" min="1" max="365" step="1" value="${N(s.attribution_days)}"></label>
+ <div class="af-m">Changes apply to future orders. Existing commission keeps the rate it was earned at.</div><button class="ap-btn ap-btn--p" type="submit">Save settings</button></form>`;
+ $("#sf").onsubmit=e=>{e.preventDefault();const en=$("#s1").checked,r=N($("#s3").value),m=N($("#s4").value),d=Math.round(N($("#s5").value));if(r<0||r>100||m<0||d<1){toast("Check the numbers.");return}
+  act(async()=>{await call("admin_update_affiliate_settings",{p_enabled:en,p_default_commission_rate:r,p_minimum_payout:m,p_attribution_days:d},{p_enabled:en,p_commission_rate:r,p_minimum_payout:m,p_attribution_days:d});try{await call("admin_set_affiliate_require_application",{p_value:$("#s2").checked})}catch(x){if(!missing(x))throw x}},"Saved")}}
+try{await call("admin_affiliate_overview")}catch(e){st.textContent=/admin/i.test(e.message||"")?"Admin access is required.":(missing(e)?"The affiliate system is not set up on this database.":e.message);return}
+st.hidden=true;app.hidden=false;await head();const p=new URLSearchParams(location.search).get("tab");if(p&&TABS.some(t=>t[0]===p))tab=p;else if(!cnt.apps&&cnt.comm)tab="comm";tabs();show()
+})();
+</script></body></html>
