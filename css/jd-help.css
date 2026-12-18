@@ -57,7 +57,6 @@
 .jh-quick__item b,.jh-quick__item small { display:block; }
 .jh-quick__item b { font-size:12px;font-weight:800; }
 .jh-quick__item small { margin-top:4px;color:#78849a;font-size:10px;line-height:1.4; }
-.jh-quick__item > i { margin-left:auto;color:#9aa7bd;font-size:17px;font-style:normal; }
 .jh-section { margin-top:54px; }
 .jh-section__head { display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin-bottom:22px; }
 .jh-section__head h2 { margin:7px 0 0;color:var(--jh-ink);font-size:clamp(24px,3vw,32px);letter-spacing:-.04em;line-height:1.1; }
@@ -84,8 +83,6 @@
 .jh-guide li b { color:#263854;font-size:11px; }
 .jh-guide li span { color:#77839a;font-size:11px;line-height:1.55; }
 .jh-text-link { display:inline-flex;align-items:center;gap:9px;margin-top:auto;color:#1451e6;font-size:12px;font-weight:800; }
-.jh-text-link span { font-size:17px;transition:transform .18s; }
-.jh-text-link:hover span { transform:translateX(3px); }
 .jh-answer-layout { display:grid;grid-template-columns:220px minmax(0,1fr);gap:26px;align-items:start; }
 .jh-side { position:sticky;top:96px;display:grid;gap:4px;padding:18px 12px;border:1px solid var(--jh-line);border-radius:17px;background:#fff; }
 .jh-side > p { margin:0 9px 8px;color:#95a0b2;font-size:9px;font-weight:850;letter-spacing:.14em; }
@@ -150,7 +147,6 @@
   .jh-quick__icon { width:36px;height:36px;border-radius:11px; }
   .jh-quick__item b { font-size:11px; }
   .jh-quick__item small { font-size:9px; }
-  .jh-quick__item > i { display:none; }
   .jh-section { margin-top:42px; }
   .jh-section__head { display:block;margin-bottom:17px; }
   .jh-section__head > p { margin-top:8px; }
@@ -429,3 +425,45 @@
   .jh-quick { grid-template-columns: 1fr; }
   .jh-topic-grid { grid-template-columns: 1fr; }
 }
+
+/* Typography parity with the JulaDirect Privacy page */
+.jh {
+  font-family: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 15px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+.jh button,.jh input,.jh select,.jh textarea { font-family: inherit; }
+.jh-hero__copy > p:not(.jh-search__hint) { font-size: 16px; }
+.jh-quick__item b { font-size: 13px; }
+.jh-quick__item small { font-size: 12px; }
+.jh-section__head > p { font-size: 13px; }
+.jh-topic b { font-size: 14px; }
+.jh-topic small { font-size: 12px; }
+.jh-topic i { font-size: 11px; }
+.jh-guide li b { font-size: 13px; }
+.jh-guide li span { font-size: 12px; }
+.jh-text-link { font-size: 13px; }
+.jh-side > a { font-size: 12px; }
+.jh-side > p { font-size: 10px; }
+.jh-side__note b { font-size: 12px; }
+.jh-side__note span { font-size: 11px; }
+.jh-side__note a { font-size: 11px; }
+.jh-faq-group__head p { font-size: 12px; }
+.jh-faq summary { font-size: 14px; }
+.jh-faq__answer { font-size: 13px; line-height: 1.7; }
+.jh-contact p { font-size: 13px; }
+.jh-bottom-links a { font-size: 12px; }
+@media (max-width: 760px) {
+  .jh-quick__item b { font-size: 12px; }
+  .jh-quick__item small { font-size: 11px; }
+  .jh-topic b { font-size: 12px; }
+  .jh-topic small { font-size: 10px; }
+  .jh-guide li b { font-size: 12px; }
+  .jh-guide li span { font-size: 11px; }
+  .jh-side > a { font-size: 11px; }
+  .jh-faq summary { font-size: 13px; }
+  .jh-faq__answer { font-size: 12px; }
+  .jh-contact p { font-size: 12px; }
+}
+
