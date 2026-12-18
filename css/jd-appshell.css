@@ -38,3 +38,9 @@ html.jda-locked{overflow:hidden}
 .jda-auth__hero h1{color:#fff!important}
 .jda-auth__brand i img, .jda-auth__logo i img { width: 100%; height: 100%; object-fit: contain; display: block; border-radius: inherit; }
 .jda-auth__brand i, .jda-auth__logo i { padding: 3px; box-sizing: border-box; background: #fff; }
+
+
+/* ---- logo sits directly on whatever it is placed on (no tile behind it) ---- */
+.fw-brand i, .ap-brand i, .sx-brand i, .admin-brand-mark, .jda-auth__brand i, .jda-auth__logo i, .afr-brand i,
+.affiliate-brand-mark, .affiliate-hero-token span { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; }
+.auth-logo img, img.recovery-brand-bag { background: transparent !important; border-radius: 0 !important; }

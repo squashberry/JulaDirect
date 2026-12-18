@@ -133,3 +133,9 @@ body[data-surface="apply"]{--fw-accent:#1451e6;--fw-accent-soft:#e8efff;--fw-bg:
 .ap-block h2{margin:4px 0 0;font-size:22px;letter-spacing:-.02em}.ap-block p{margin:0;max-width:44ch}
 .ap-brand i { background: #fff; overflow: hidden; padding: 2px; border: 1px solid var(--fw-line, #e4e9f2); }
 .ap-brand i { width: 38px; height: 38px; border-radius: 11px; }
+
+/* ---- logo sits directly on whatever it is placed on (no tile behind it) ---- */
+.fw-brand i, .ap-brand i, .sx-brand i, .admin-brand-mark, .jda-auth__brand i, .jda-auth__logo i, .afr-brand i,
+.affiliate-brand-mark, .affiliate-hero-token span { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; }
+.auth-logo img, img.recovery-brand-bag { background: transparent !important; border-radius: 0 !important; }
+html.dark .auth-logo img, html.dark img.recovery-brand-bag, html.dark .ap-brand i img { content: url("/assets/logo-mark-light.png"); }

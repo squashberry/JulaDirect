@@ -5,7 +5,7 @@
    - Never touches cross-origin requests (Supabase, payments, image CDNs),
      non-GET requests, or anything under /api. Bump VERSION to invalidate.
    To remove it, deploy a sw.js that calls self.registration.unregister(). */
-const VERSION = "jd-v2-48";
+const VERSION = "jd-v2-49";
 const PAGES = VERSION + "-pages";
 const STATIC = VERSION + "-static";
 const OFFLINE = "/offline.html";
@@ -16,7 +16,7 @@ const EMERGENCY_OFFLINE_HTML = `<!doctype html>
 <title>You're Offline — JulaDirect</title><style>
 *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:#f8fafc;color:#0f172a;font:16px system-ui,-apple-system,Segoe UI,sans-serif}
 main{width:min(520px,100%);padding:34px 26px;text-align:center;background:#fff;border:1px solid #e2e8f0;border-radius:24px;box-shadow:0 18px 50px #0f172a12}
-.mark{width:86px;height:86px;margin:0 auto 22px;border-radius:26px;background:#fff;display:grid;place-items:center;overflow:hidden;box-shadow:0 8px 24px rgba(10,26,63,.18)}.mark img{width:100%;height:100%;object-fit:contain}
+.mark{width:86px;height:86px;margin:0 auto 22px;border-radius:26px;background:transparent;display:grid;place-items:center;overflow:hidden}.mark img{width:100%;height:100%;object-fit:contain}
 .kicker{color:#2563eb;font-size:11px;font-weight:800;letter-spacing:.14em}
 h1{font-size:clamp(30px,7vw,42px);letter-spacing:-.05em;margin:12px 0}
 p{line-height:1.7;color:#64748b}
