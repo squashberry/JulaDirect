@@ -74,10 +74,10 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.has_active_role(text[]) FROM PUBLIC;
-REVOKE ALL ON FUNCTION public.my_support_channels() FROM PUBLIC;
-REVOKE ALL ON FUNCTION public.start_support_conversation(text) FROM PUBLIC;
-REVOKE ALL ON FUNCTION public.support_inbox() FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.has_active_role(text[]) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.my_support_channels() FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.start_support_conversation(text) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.support_inbox() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.has_active_role(text[]) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.my_support_channels() TO authenticated;
 GRANT EXECUTE ON FUNCTION public.start_support_conversation(text) TO authenticated;
