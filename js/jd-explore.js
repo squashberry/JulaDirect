@@ -151,7 +151,7 @@
 
   async function load() {
     const my = ++reqId; heading();
-    $("ex-sort").value = state.sort; $("jd-count").textContent = "Searching\\u2026";
+    $("ex-sort").value = state.sort; $("jd-count").textContent = "Searching…";
     setGrid(JD.skeletonCards(8), true); $("jd-pagination").innerHTML = "";
     const snap = Object.assign({}, state);
     let painted = null;
