@@ -122,23 +122,220 @@
     </header>
 
     <!-- MAIN PRIVACY CONTENT -->
-    <main style="max-width: 800px; margin: 40px auto 80px; padding: 0 24px;">
-        <h1 style="font-size: 28px; font-weight: 800; margin: 0 0 8px; color: var(--text);">Privacy & Data Protection Policy</h1>
-        <span style="font-size: 12px; color: var(--text-secondary); display: block; margin-bottom: 24px;">Last Updated: August 2026 • Registered in The Gambia</span>
+    <main class="jd-privacy" style="max-width:1100px;margin:34px auto 88px;padding:0 22px;color:var(--text);">
+  <style>
+    .jd-privacy{--privacy-blue:#2563eb;--privacy-muted:var(--text-secondary,#667085);line-height:1.72}
+    .jd-privacy *{box-sizing:border-box}
+    .jd-privacy .privacy-hero{padding:clamp(24px,5vw,46px);border:1px solid var(--border);border-radius:26px;background:linear-gradient(135deg,var(--surface),color-mix(in srgb,var(--privacy-blue) 7%,var(--surface)));margin-bottom:22px}
+    .jd-privacy .privacy-kicker{display:inline-flex;align-items:center;gap:8px;color:var(--privacy-blue);font-weight:800;font-size:12px;letter-spacing:.09em;text-transform:uppercase}
+    .jd-privacy h1{font-size:clamp(30px,5vw,46px);line-height:1.12;letter-spacing:-.04em;margin:12px 0}
+    .jd-privacy .privacy-intro{font-size:16px;max-width:780px;color:var(--privacy-muted);margin:0}
+    .jd-privacy .privacy-meta{display:flex;flex-wrap:wrap;gap:10px 18px;margin-top:18px;color:var(--privacy-muted);font-size:13px}
+    .jd-privacy .privacy-layout{display:grid;grid-template-columns:245px minmax(0,1fr);gap:22px;align-items:start}
+    .jd-privacy .privacy-toc,.jd-privacy .privacy-section,.jd-privacy .privacy-callout{border:1px solid var(--border);border-radius:19px;background:var(--surface)}
+    .jd-privacy .privacy-toc{padding:20px;position:sticky;top:18px}
+    .jd-privacy .privacy-toc h2{font-size:14px;margin:0 0 10px}
+    .jd-privacy .privacy-toc a{display:block;color:var(--privacy-muted);font-size:13px;text-decoration:none;padding:5px 0;line-height:1.45}
+    .jd-privacy .privacy-toc a:hover{color:var(--privacy-blue)}
+    .jd-privacy .privacy-content{display:grid;gap:14px;min-width:0}
+    .jd-privacy .privacy-section{padding:clamp(20px,3vw,29px);scroll-margin-top:22px}
+    .jd-privacy .privacy-section h2{font-size:20px;letter-spacing:-.02em;margin:0 0 12px;color:var(--text)}
+    .jd-privacy .privacy-section h3{font-size:15px;margin:18px 0 5px;color:var(--text)}
+    .jd-privacy .privacy-section p{margin:8px 0;color:var(--privacy-muted)}
+    .jd-privacy .privacy-section ul{margin:8px 0 0;padding-left:21px;color:var(--privacy-muted)}
+    .jd-privacy .privacy-section li{padding:3px 0}
+    .jd-privacy .privacy-callout{padding:17px 19px;margin:14px 0;background:color-mix(in srgb,var(--privacy-blue) 5%,var(--surface))}
+    .jd-privacy .privacy-callout strong{color:var(--text)}
+    .jd-privacy .privacy-callout p{margin:4px 0 0}
+    .jd-privacy .privacy-warning{border-color:#eab308;background:color-mix(in srgb,#eab308 8%,var(--surface))}
+    .jd-privacy .privacy-contact{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:15px}
+    .jd-privacy .privacy-contact a{display:inline-flex;padding:10px 15px;border-radius:12px;background:var(--privacy-blue);color:white;text-decoration:none;font-weight:750}
+    .jd-privacy .privacy-small{font-size:13px;color:var(--privacy-muted)}
+    .jd-privacy a{color:var(--privacy-blue)}
+    @media(max-width:800px){.jd-privacy .privacy-layout{grid-template-columns:1fr}.jd-privacy .privacy-toc{position:static}.jd-privacy .privacy-toc nav{columns:2;column-gap:18px}.jd-privacy .privacy-toc a{break-inside:avoid}}
+    @media(max-width:480px){.jd-privacy{padding:0 14px!important}.jd-privacy .privacy-toc nav{columns:1}.jd-privacy .privacy-section{padding:19px}}
+  </style>
 
-        <div style="background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 28px; line-height: 1.7; font-size: 14px; color: var(--text-secondary); display: flex; flex-direction: column; gap: 16px;">
-            <p>JulaDirect is committed to protecting the privacy and personal data of our users, merchants, and couriers in The Gambia.</p>
-            
-            <h3 style="color: var(--text); margin: 8px 0 4px; font-size: 16px;">1. Information We Collect</h3>
-            <p>We collect essential information required to fulfill orders and deliver goods: your name, Gambian mobile phone number (+220), delivery address or town region, and order history.</p>
+  <header class="privacy-hero">
+    <span class="privacy-kicker">JulaDirect · Privacy centre</span>
+    <h1>Privacy &amp; data protection</h1>
+    <p class="privacy-intro">This policy explains what information JulaDirect handles when you browse, shop, sell, order food, use gift cards, contact customer care or make deliveries — why we use it, who may receive it, and the choices and rights available to you.</p>
+    <div class="privacy-meta"><span>Effective / last updated: 18 December 2026</span><span>Applies to JulaDirect websites, accounts and services</span><span>Contact: <a href="mailto:juladirect@gmail.com">juladirect@gmail.com</a></span></div>
+  </header>
 
-            <h3 style="color: var(--text); margin: 8px 0 4px; font-size: 16px;">2. How Your Information Is Used</h3>
-            <p>Your information is solely used to connect you with verified sellers, assign delivery couriers, send order status notifications, and provide customer support.</p>
+  <div class="privacy-layout">
+    <aside class="privacy-toc" aria-label="Policy contents">
+      <h2>On this page</h2>
+      <nav>
+        <a href="#who-we-are">1. Who we are</a>
+        <a href="#information">2. Information we handle</a>
+        <a href="#local-storage">3. Browser storage</a>
+        <a href="#purposes">4. How we use information</a>
+        <a href="#sharing">5. Sharing and recipients</a>
+        <a href="#public-private">6. Public and private information</a>
+        <a href="#payments">7. Payments and gift cards</a>
+        <a href="#location">8. Location and delivery</a>
+        <a href="#media-ai">9. Photos, audio and AI search</a>
+        <a href="#legal-basis">10. Legal grounds</a>
+        <a href="#transfers">11. International processing</a>
+        <a href="#security">12. Security</a>
+        <a href="#retention">13. Retention</a>
+        <a href="#your-rights">14. Your rights and choices</a>
+        <a href="#children">15. Children</a>
+        <a href="#third-party">16. Third-party services</a>
+        <a href="#changes">17. Policy changes</a>
+        <a href="#contact">18. Contact us</a>
+      </nav>
+    </aside>
 
-            <h3 style="color: var(--text); margin: 8px 0 4px; font-size: 16px;">3. Data Security</h3>
-            <p>All authentication sessions, passwords, and order details are secured using industry-standard cryptography and stored in compliance with applicable Gambian data protection laws.</p>
-        </div>
-    </main>
+    <div class="privacy-content">
+      <section class="privacy-section" id="who-we-are">
+        <h2>1. Who we are and when this policy applies</h2>
+        <p>JulaDirect is an online marketplace and service platform that helps people in The Gambia discover products and services, buy from independent sellers and participating restaurants, communicate with sellers and customer care, use gift cards, and arrange delivery or collection. This policy applies when you use our websites, create an account, browse or search listings, contact us, place an order, sell through the platform, or work as a delivery courier.</p>
+        <p>In this policy, “JulaDirect”, “we”, “us” and “our” refer to the operator of the JulaDirect service. Our contact details are set out at the end. Individual sellers, restaurants, payment providers and other service providers may also process information under their own responsibilities and privacy notices.</p>
+      </section>
+
+      <section class="privacy-section" id="information">
+        <h2>2. Information we handle</h2>
+        <p>The information involved depends on the features you choose to use. We do not need every category for every user.</p>
+        <h3>Account and profile information</h3>
+        <ul><li>Name, email address, mobile number, region, area and other profile details you choose to provide.</li><li>Account identifier, sign-in provider, account and verification status, roles (for example buyer, seller or courier), and security/session information handled by our authentication service.</li><li>Business or store name, public profile details, avatar, seller verification status and information you submit to operate a seller account.</li></ul>
+        <h3>Marketplace, restaurant and order information</h3>
+        <ul><li>Products or food items viewed, cart contents, quantities, saved items, search criteria, orders, order history, reviews or other content you submit.</li><li>Order totals, currency, discounts, payment method selected, payment status, transaction or provider references, refunds, fulfilment choice, pickup station and delivery progress.</li><li>Where needed to fulfil an order: recipient name, contact number, delivery address, town/area, pickup details and delivery instructions.</li></ul>
+        <h3>Seller, supplier and business information</h3>
+        <ul><li>Store and listing descriptions, prices, stock, categories, product photos, business contact details and settings.</li><li>Order, sales, product-view and performance information shown in seller or supplier dashboards.</li><li>Payout destination details, payout preferences, payout requests, wallet balances, settlement records and related verification or review status.</li></ul>
+        <h3>Courier and delivery information</h3>
+        <ul><li>Courier profile and contact details, vehicle information, availability, verification status, assigned delivery jobs, pickup/drop-off details, delivery milestones and earnings or payout records.</li><li>Where location features are used, location coordinates and the time they were reported, for routing and delivery tracking as explained in section 8.</li></ul>
+        <h3>Messages, support and user-generated content</h3>
+        <ul><li>Messages, conversation participants, timestamps, read status and information you share with a seller, buyer, restaurant, courier or JulaDirect support channel.</li><li>Photos and voice messages attached to chats, and audio or written product descriptions submitted by sellers.</li><li>For seller product voice descriptions, the selected language, recording duration, typed text, any transcript, review status and reviewer notes.</li></ul>
+        <h3>Gift card information</h3>
+        <ul><li>Gift card programme and format, amount, design, purchaser and recipient details, personal message, scheduled delivery/reveal information and order/payment status.</li><li>For physical cards, the contact name, phone number, collection or delivery address and instructions needed to complete fulfilment.</li><li>Gift card identifiers, activation, balance, redemption, refund or fraud-prevention records.</li></ul>
+        <h3>Device, usage and technical information</h3>
+        <ul><li>Information your browser or device makes available, such as device/browser type, operating system, approximate network information, IP address, timestamps, requested pages and error/security logs maintained by our hosting and infrastructure providers.</li><li>Basic usage events needed to operate the platform, protect accounts, understand catalogue performance and troubleshoot issues. Seller analytics may include product views, sales counts and order totals.</li></ul>
+      </section>
+
+      <section class="privacy-section" id="local-storage">
+        <h2>3. Information kept in your browser or on your device</h2>
+        <p>Some features use browser storage so the site remembers your choices. Depending on the feature and whether you are signed in, this can include your theme preference, guest shopping cart, saved delivery address, interface preferences, notification list, seller preferences, wishlist cache and a temporary gift-card draft. Temporary drafts may be kept in session storage and normally remain only for that browser session.</p>
+        <p>Some settings and notices are stored only on the device that created them; other information, such as a signed-in account's saved searches, wishlist or cart, may also be stored in your JulaDirect account. The exact behaviour depends on the feature and sign-in state.</p>
+        <p>You can clear site data through your browser settings. This may remove locally saved carts, addresses, preferences or drafts, but it does not delete records already stored in your account or transaction history on our servers. Authentication sessions are managed through our authentication provider and browser session storage mechanisms.</p>
+      </section>
+
+      <section class="privacy-section" id="purposes">
+        <h2>4. How we use information</h2>
+        <ul><li><strong>Provide the service:</strong> create and secure accounts, show listings and stores, keep carts and wishlists, process orders, manage gift cards, and provide buyer, seller, restaurant and courier workspaces.</li><li><strong>Complete transactions:</strong> pass the details needed to sellers, restaurants, couriers and payment providers so an order, payment, refund, payout, delivery or collection can be handled.</li><li><strong>Communicate with you:</strong> send essential account, order, payment, safety, support and delivery updates, and let users communicate with each other.</li><li><strong>Protect the platform:</strong> verify accounts or seller/courier status, detect suspicious activity, investigate complaints, prevent fraud and enforce platform rules.</li><li><strong>Improve the service:</strong> understand catalogue performance, troubleshoot errors, improve search and navigation, and develop features such as visual product search.</li><li><strong>Respect your choices:</strong> remember preferences, saved searches and notification settings, and send promotional communications only where permitted by law and your preferences.</li><li><strong>Meet obligations:</strong> keep appropriate financial, tax, accounting, dispute and other records and respond to lawful requests.</li></ul>
+        <p>We use information for the purposes for which it was collected or for a compatible purpose permitted by applicable law. We do not sell personal information as a product or provide personal information to data brokers for their own marketing lists.</p>
+      </section>
+
+      <section class="privacy-section" id="sharing">
+        <h2>5. When information is shared and with whom</h2>
+        <p>We share information only where it is reasonably needed to provide the service, protect users, follow your instructions or meet a legal obligation. The recipient and the details shared depend on the transaction.</p>
+        <h3>Buyers, sellers and restaurants</h3>
+        <p>When you place an order, the relevant seller or restaurant receives information needed to accept and fulfil it, such as the items, quantities, order reference, contact details and the delivery or collection information relevant to that order. Sellers may contact you about that transaction. Public seller and product information is visible to people browsing the marketplace.</p>
+        <h3>Delivery couriers</h3>
+        <p>When delivery is arranged, the assigned courier receives the details needed to collect and deliver the order, which may include your name, phone number, pickup point, delivery address, area and delivery instructions. The courier should use these details for the assigned delivery and related communication.</p>
+        <h3>Payment and payout providers</h3>
+        <p>Online payments are directed through the hosted checkout/payment services used by JulaDirect, including ModemPay and the wallet method you select (such as Wave, QMoney or Afrimoney). We receive information such as the selected method, amount, payment status and transaction/provider references needed to confirm and reconcile the transaction. The payment provider handles the payment approval flow and the sensitive wallet credentials entered on its payment page; JulaDirect does not receive your wallet PIN through that hosted checkout. Sellers' payout destination and payout request details are used to review and process withdrawals.</p>
+        <h3>JulaDirect support and operations</h3>
+        <p>Authorised JulaDirect customer-care, trust-and-safety, finance and operational personnel may access relevant account, order, payment, delivery or conversation information when needed to respond to a request, resolve a dispute, investigate misuse or operate the service. Access should be limited by role and business need.</p>
+        <h3>Technology and infrastructure providers</h3>
+        <p>We use service providers that host or help operate the platform. Depending on the feature, these include Supabase (authentication, database, file storage and backend functions), Cloudflare (website hosting, network/security services, backend functions and AI-powered visual search), Cloudinary (product images where configured), Google (when you choose Google sign-in), and OpenStreetMap map tiles in delivery-map views. These providers process information as needed to provide their services to us and under their applicable terms and safeguards.</p>
+        <h3>Other permitted recipients</h3>
+        <p>We may disclose relevant information to professional advisers, auditors, insurers, regulators, courts, law-enforcement authorities or other parties where required or permitted by law, to protect users or the platform, or in connection with a genuine merger, restructuring or transfer of the service. Where appropriate, we will limit the information disclosed.</p>
+      </section>
+
+      <section class="privacy-section" id="public-private">
+        <h2>6. What is public, shared or restricted</h2>
+        <p>Marketplace listings, product photographs, store pages and selected seller profile details are intended to be public so customers can find and assess sellers and products. Do not put private contact details or sensitive information in a public listing, profile, review or product description.</p>
+        <p>Direct messages are associated with their conversation and are intended for the conversation participants. JulaDirect staff may access a support conversation when authorised to handle it. However, <strong>photo and voice attachments sent through chat are currently stored in a public-read media bucket and are delivered through media URLs.</strong> Anyone who obtains the exact attachment URL may be able to open or play that file, even if they are not a participant in the conversation. The URL is not intended to be discoverable through normal browsing, but it is not an access-control boundary.</p>
+        <div class="privacy-callout privacy-warning"><strong>Important: do not send sensitive files in chat.</strong><p>Until chat attachments are moved to access-controlled, expiring links, treat a photo or voice attachment sent in chat as shareable by anyone who receives its URL. Do not use chat attachments for identity documents, financial credentials, medical records or other confidential material. This warning does not mean that ordinary text messages or private seller voice-note submissions are public.</p></div>
+        <p>Seller product voice-note recordings are stored separately in a private storage area and are available for the product-description review and related listing process. Public product pages may display the approved listing content or media intended for customers.</p>
+      </section>
+
+      <section class="privacy-section" id="payments">
+        <h2>7. Payments, refunds, payouts and gift cards</h2>
+        <p>JulaDirect records the transaction information needed to create an order, verify payment, reconcile the amount, manage a refund or dispute, and account for seller proceeds. This can include the payment method selected, amount and currency, order or gift-order reference, provider transaction identifier and status updates.</p>
+        <p>When you are redirected to a provider-hosted payment page, that provider handles the payment credentials you enter there under its own privacy and security arrangements. Do not send wallet PINs, passwords, one-time codes or full payment credentials to JulaDirect through chat or customer care.</p>
+        <p>Gift-card purchases and use require additional information about the purchaser, recipient, card design, value, delivery or reveal preferences, activation and redemption. A recipient's name or message may be visible to the person who receives the gift. Physical gift cards require contact and delivery or collection information. Keep gift-card codes, PINs and share links private.</p>
+      </section>
+
+      <section class="privacy-section" id="location">
+        <h2>8. Location information and delivery tracking</h2>
+        <p>A buyer's delivery address, selected region/area and pickup or drop-off details are used to determine whether fulfilment is available and to complete the order. A saved address in account settings is currently kept in the browser's local storage on that device unless you enter it again as part of an order or another feature sends it to the service.</p>
+        <p>Courier location is used only in connection with delivery features that need it. A courier may choose to use the browser's location feature to show their position on the delivery map. When a courier's latest location is reported to the service, the buyer can see the assigned courier's recent position for that buyer's own order while the parcel is picked up or out for delivery and the location is recent. The tracking service is designed to stop returning the courier's coordinates when the position is no longer fresh; the courier's phone number is shown to the buyer only while the order is out for delivery.</p>
+        <p>Location permission is controlled by your device and browser. You can refuse or revoke it in your browser or device settings, although some courier or map functions may then be unavailable. Map screens may request map tiles from OpenStreetMap infrastructure, which can receive technical request information such as your IP address.</p>
+      </section>
+
+      <section class="privacy-section" id="media-ai">
+        <h2>9. Photos, audio, microphone access and visual search</h2>
+        <h3>Product images and uploaded media</h3>
+        <p>Sellers may upload product photographs and other listing materials. These files are stored with the image/storage providers used by the relevant feature and may be made publicly accessible when they form part of a public listing. Chat photos and voice attachments are subject to the important URL-access notice in section 6.</p>
+        <h3>Voice descriptions and messages</h3>
+        <p>Recording features request microphone access from your browser when you choose to record. Sellers can submit product descriptions by audio or text, including in supported local languages. The audio, language, duration, typed description and any resulting transcript or reviewer feedback may be processed to review and present the listing. Chat voice notes are treated as chat attachments and are subject to section 6.</p>
+        <h3>Photo / visual product search</h3>
+        <p>If you use visual search, the photo you select and any optional text hint are sent to our Cloudflare-hosted visual-search service. The service uses an AI image-embedding model to compare the photo with catalogue images and return similar products. The submitted search photo is processed for that search; the visual-search application code does not add it as a profile photo or ordinary account record. Cloudflare may process technical request information under its own service terms.</p>
+      </section>
+
+      <section class="privacy-section" id="legal-basis">
+        <h2>10. Legal grounds for processing</h2>
+        <p>Where required by applicable data-protection law, we rely on an appropriate legal ground for each purpose. Depending on the circumstances, this may include:</p>
+        <ul><li><strong>Contract and requested services:</strong> creating your account, processing an order or payment, arranging delivery, managing a seller account or responding to a service request.</li><li><strong>Consent:</strong> where you choose to enable an optional feature or where consent is required, such as certain promotional communications or device permissions.</li><li><strong>Legal obligations:</strong> keeping records, responding to lawful requests and meeting applicable financial, consumer or regulatory requirements.</li><li><strong>Legitimate interests:</strong> protecting accounts, preventing fraud, improving the marketplace, resolving disputes and keeping the service reliable, where those interests do not override your rights.</li></ul>
+        <p>Where we rely on consent, you may withdraw it. Withdrawal does not make processing that took place before withdrawal unlawful, and some processing may continue on another lawful ground.</p>
+      </section>
+
+      <section class="privacy-section" id="transfers">
+        <h2>11. Where information is processed</h2>
+        <p>JulaDirect is designed for use in The Gambia, but some technology, hosting, authentication, payment, image or AI providers may process information in other countries. This means information may be transferred outside The Gambia when a provider's infrastructure or support operations are located elsewhere.</p>
+        <p>Where cross-border processing is involved, we will use the transfer conditions and safeguards required by applicable law, including any required contractual, organisational or other protections. The precise processing location may depend on the provider and service configuration.</p>
+      </section>
+
+      <section class="privacy-section" id="security">
+        <h2>12. How we protect information</h2>
+        <p>We use measures intended to reduce unauthorised access, alteration, disclosure or loss. These include authentication controls, role-based access, database access policies, restricted storage for certain files, secure connections and server-side checks for sensitive operations. Access to account, order, support, payout and delivery information is intended to be limited to the people and systems that need it for their role.</p>
+        <p>No website, transmission method or storage system can be guaranteed completely secure. Keep your password, one-time codes, wallet PINs and gift-card credentials confidential, sign out of shared devices, and contact us promptly if you suspect unauthorised access.</p>
+      </section>
+
+      <section class="privacy-section" id="retention">
+        <h2>13. How long information is kept</h2>
+        <p>We keep information for as long as it is reasonably needed for the purposes described in this policy. Account and profile information is generally kept while the account is active and for a reasonable period afterwards where needed for security, disputes or legal obligations. Order, payment, refund, payout, gift-card and accounting records may need to be kept for longer to complete transactions, handle chargebacks or complaints, prevent fraud and meet record-keeping requirements.</p>
+        <p>Messages, uploaded files, support records, saved searches and technical logs may be retained for as long as needed to provide the feature, investigate an issue or maintain platform safety. Retention periods may differ by data type and provider. When information is no longer needed, we aim to delete it, anonymise it or securely dispose of it, subject to backups and lawful retention requirements.</p>
+      </section>
+
+      <section class="privacy-section" id="your-rights">
+        <h2>14. Your privacy rights and choices</h2>
+        <p>Subject to the conditions and exceptions in applicable law, you may be able to:</p>
+        <ul><li>ask whether we process personal information about you and request access to it or a copy;</li><li>ask us to correct information that is inaccurate or incomplete;</li><li>ask for deletion or restriction of processing in circumstances where the law gives you that right;</li><li>object to certain processing, including direct marketing;</li><li>withdraw consent where processing is based on consent;</li><li>ask for information about the purposes of processing and the categories of recipients; and</li><li>raise a concern with the relevant data-protection authority or seek a remedy available under law.</li></ul>
+        <p>Some information cannot be deleted immediately where we have a legal obligation or another lawful reason to retain it, for example transaction records, fraud-prevention evidence or information needed to resolve a dispute. Deleting local browser data also does not delete server-side account or transaction records.</p>
+        <p>To make a request, email us from the address below and describe the account or information concerned and the action you are requesting. We may ask for reasonable information to verify your identity and protect someone else's data. We will respond within the period required by applicable law.</p>
+        <p>You can also manage optional preferences in account settings, clear local browser storage, revoke microphone or location permissions in your device settings, and opt out of promotional messages where an opt-out is provided.</p>
+      </section>
+
+      <section class="privacy-section" id="children">
+        <h2>15. Children and young people</h2>
+        <p>JulaDirect is a general marketplace and is not designed to profile children or knowingly collect children's personal information for unrelated purposes. The Gambia's Personal Data Protection and Privacy Act, 2025 defines a child as a person under 18. Where information about a child is involved, the protections, authorisation requirements and other safeguards required by applicable law must be observed.</p>
+        <p>Parents or guardians who believe a child has provided personal information to JulaDirect, or who have a question about information relating to a child, should contact us. We will review the circumstances and take steps required by law. We do not knowingly use children's information for targeted advertising.</p>
+      </section>
+
+      <section class="privacy-section" id="third-party">
+        <h2>16. Third-party websites and services</h2>
+        <p>JulaDirect may link to seller storefronts, payment pages, maps or other external websites and services. When you leave our website or interact directly with an external provider, that provider's own privacy policy and terms may apply. We do not control the privacy practices of independent sellers or external websites. Review their notices before providing information to them.</p>
+      </section>
+
+      <section class="privacy-section" id="changes">
+        <h2>17. Changes to this policy</h2>
+        <p>We may update this policy when the platform, our providers or applicable law changes. The date at the top shows when the current version was last updated. Where a change is material, we will take reasonable steps to bring it to users' attention through the website or another appropriate channel.</p>
+      </section>
+
+      <section class="privacy-section" id="contact">
+        <h2>18. Contact JulaDirect about privacy</h2>
+        <p>For a privacy question, access or correction request, deletion request, objection, complaint or concern about how your information is handled, contact us using the details below. Please do not include passwords, wallet PINs or one-time security codes in your message.</p>
+        <div class="privacy-contact"><a href="mailto:juladirect@gmail.com?subject=JulaDirect%20Privacy%20Request">Email JulaDirect privacy support</a><span class="privacy-small">juladirect@gmail.com</span></div>
+        <p class="privacy-small">This policy is intended to explain JulaDirect's current service practices. It is not a substitute for legal advice or for the separate privacy notices of our service providers.</p>
+        <p class="privacy-small">For reference: <a href="https://gmcsirt.gm/documents/PERSONAL-DATA-PROTECTION-AND-PRIVACY-ACT2025.pdf" target="_blank" rel="noopener noreferrer">The Gambia Personal Data Protection and Privacy Act, 2025</a>.</p>
+      </section>
+    </div>
+  </div>
+</main>
 
     <!-- FOOTER -->
     <footer class="desktop-footer">
