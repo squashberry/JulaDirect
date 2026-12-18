@@ -134,11 +134,11 @@ AS $$
   ORDER BY v.language;
 $$;
 
-REVOKE ALL ON FUNCTION public.seller_submit_voice_note(uuid, text, text, integer, text, text) FROM PUBLIC;
-REVOKE ALL ON FUNCTION public.seller_delete_voice_note(uuid) FROM PUBLIC;
-REVOKE ALL ON FUNCTION public.voice_notes_queue(text) FROM PUBLIC;
-REVOKE ALL ON FUNCTION public.voice_note_review(uuid, text, text, text, text, text) FROM PUBLIC;
-REVOKE ALL ON FUNCTION public.public_product_voice_notes(uuid) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.seller_submit_voice_note(uuid, text, text, integer, text, text) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.seller_delete_voice_note(uuid) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.voice_notes_queue(text) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.voice_note_review(uuid, text, text, text, text, text) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.public_product_voice_notes(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.seller_submit_voice_note(uuid, text, text, integer, text, text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.seller_delete_voice_note(uuid) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.voice_notes_queue(text) TO authenticated;
