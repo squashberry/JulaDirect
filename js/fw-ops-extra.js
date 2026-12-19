@@ -69,9 +69,17 @@
 
   /* ============================ SUPPORT ============================ */
   const CH = { care: "Customer Care", international: "International", payments: "Payments", safety: "Trust & Safety", sellers: "Sellers", restaurants: "Restaurants", workers: "Workers" };
-  const SUP = { rows: null, tab: "wait" };
+  const SUP = { rows: null, tab: "wait", open: null, msgs: [], chan: null, me: null, timer: null, busy: false };
+  const QUICK = ["Thanks for contacting JulaDirect. I'm looking into this now.", "Could you send me your order number?", "Sorry about that. We're sorting it out and will update you here.", "Is there anything else I can help with?"];
+  const SI = { send: '<path d="M21 3 3 10.500l7 2.500 2.500 7L21 3Z" fill="currentColor" stroke="none"/>', back: '<path d="m15 6-6 6 6 6"/>', bolt: '<path d="M13 3 5 13.500h6L10 21l8-10.500h-6L13 3Z"/>' };
+  const sico = (n, z) => '<svg viewBox="0 0 24 24" width="' + (z || 22) + '" height="' + (z || 22) + '" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + SI[n] + "</svg>";
+  const initials = n => String(n || "?").trim().split(/\s+/).slice(0, 2).map(x => x[0]).join("").toUpperCase();
+  const hhmm = d => new Date(d).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  const dayLbl = d => { const x = new Date(d), t = new Date(); return x.toDateString() === t.toDateString() ? "Today" : new Date(t - 864e5).toDateString() === x.toDateString() ? "Yesterday" : x.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }); };
+  const auth = () => window.GamBasketAuth;
   async function support(el) {
-    if (!el.innerHTML.trim() || !$("#spList")) el.innerHTML = '<div class="fw-stack"><div class="fw-chips" id="spTabs"></div><section class="fw-card"><div class="fw-list" id="spList">' + skel(2) + "</div></section></div>";
+    if (!$("#spList")) el.innerHTML = '<div class="sc" id="scRoot"><aside class="sc-list"><div class="fw-chips" id="spTabs"></div><div class="sc-rows" id="spList">' + skel(2) + '</div></aside><section class="sc-chat" id="scChat"></section></div>';
+    paintThread();
     try { SUP.rows = await FW.rpc("support_inbox"); } catch (e) { SUP.rows = null; $("#spList").innerHTML = '<div class="fw-empty"><h3>Support chats aren\'t switched on yet</h3><p>Ask the team to apply the support channels database update.</p></div>'; return; }
     paintSupport();
   }
@@ -79,7 +87,49 @@
     const rows = SUP.rows || [], wait = rows.filter(r => !r.handled || num(r.unread_from_customer) > 0);
     $("#spTabs").innerHTML = [["wait", "Needs a reply", wait.length], ["all", "All chats", rows.length]].map(t => '<button class="fw-chip" type="button" data-ox="sptab" data-t="' + t[0] + '" aria-pressed="' + (SUP.tab === t[0]) + '">' + t[1] + " <b>" + t[2] + "</b></button>").join("");
     const list = SUP.tab === "wait" ? wait : rows;
-    $("#spList").innerHTML = list.length ? list.map(r => '<a class="fw-li sp-row" href="../messages.html?conversation=' + encodeURIComponent(r.conversation_id) + '&join=1"><div><b>' + esc(r.customer_name || "Customer") + ' <span class="fw-pill">' + esc(CH[r.channel] || FW.label(r.channel)) + "</span></b><small>" + esc(String(r.last_message || "No messages yet").slice(0, 120)) + "</small><small>" + esc(FW.ago(r.last_message_at)) + '</small></div><span class="sp-right">' + (num(r.unread_from_customer) ? '<span class="fw-badge">' + num(r.unread_from_customer) + "</span>" : r.handled ? '<span class="fw-pill fw-pill--good">Handled</span>' : '<span class="fw-pill fw-pill--warn">Waiting</span>') + "</span></a>").join("") : '<div class="fw-empty"><h3>' + (SUP.tab === "wait" ? "All caught up" : "No chats yet") + "</h3><p>Customer questions appear here.</p></div>";
+    $("#spList").innerHTML = list.length ? list.map(r => { const un = num(r.unread_from_customer), act = SUP.open && SUP.open.conversation_id === r.conversation_id;
+      return '<button type="button" class="sc-row' + (act ? " is-active" : "") + (un ? " is-unread" : "") + '" data-ox="spopen" data-id="' + esc(r.conversation_id) + '"><span class="sc-av">' + esc(initials(r.customer_name)) + '</span><span class="sc-row__m"><span class="sc-row__n"><b>' + esc(r.customer_name || "Customer") + "</b><time>" + esc(FW.ago(r.last_message_at)) + '</time></span><span class="sc-row__c">' + esc(CH[r.channel] || FW.label(r.channel)) + '</span><span class="sc-row__p">' + esc(String(r.last_message || "No messages yet").slice(0, 90)) + "</span></span>" + (un ? '<span class="fw-badge">' + un + "</span>" : r.handled ? "" : '<i class="sc-dot" title="Waiting for a reply"></i>') + "</button>"; }).join("") : '<div class="fw-empty"><h3>' + (SUP.tab === "wait" ? "All caught up" : "No chats yet") + "</h3><p>Customer questions appear here.</p></div>";
+    $("#scRoot") && $("#scRoot").classList.toggle("has-open", !!SUP.open);
+  }
+  function paintThread() {
+    const host = $("#scChat"); if (!host) return;
+    if (!SUP.open) { host.innerHTML = '<div class="sc-empty"><div>' + FW.icon("chat") + "</div><h3>Pick a chat</h3><p>Choose a conversation on the left to read it and reply.</p></div>"; return; }
+    const r = SUP.open;
+    host.innerHTML = '<header class="sc-head"><button type="button" class="sc-back" data-ox="spback" aria-label="Back to chats">' + sico("back") + '</button><span class="sc-av">' + esc(initials(r.customer_name)) + '</span><div class="sc-head__t"><b>' + esc(r.customer_name || "Customer") + '</b><small>' + esc(CH[r.channel] || FW.label(r.channel)) + ' &middot; customer</small></div><a class="fw-btn fw-btn--sm" href="#/orders">' + FW.icon("box") + " Find their order</a></header>" +
+      '<div class="sc-flow" id="scFlow" aria-live="polite"></div><div class="sc-quick" id="scQuick">' + QUICK.map((q, i) => '<button type="button" data-ox="spquick" data-i="' + i + '">' + esc(q.length > 38 ? q.slice(0, 36) + "…" : q) + "</button>").join("") + '</div>' +
+      '<form class="sc-comp" id="scForm"><textarea id="scTxt" rows="1" maxlength="4000" placeholder="Write a reply…" aria-label="Reply"></textarea><button class="sc-send" type="submit" aria-label="Send" disabled>' + sico("send", 22) + "</button></form>";
+    const t = $("#scTxt"), b = $("#scForm .sc-send");
+    t.oninput = () => { t.style.height = "auto"; t.style.height = Math.min(120, t.scrollHeight) + "px"; b.disabled = !t.value.trim(); };
+    t.onkeydown = e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (t.value.trim()) $("#scForm").requestSubmit(); } };
+    $("#scForm").onsubmit = e => { e.preventDefault(); sendReply(t.value); };
+    paintMsgs();
+  }
+  function paintMsgs() {
+    const flow = $("#scFlow"); if (!flow) return; let last = "", h = "";
+    if (!SUP.msgs.length) h = '<div class="sc-none">No messages yet. Say hello to start.</div>';
+    SUP.msgs.forEach((m, i) => { const k = new Date(m.created_at).toDateString(); if (k !== last) { h += '<div class="sc-day">' + esc(dayLbl(m.created_at)) + "</div>"; last = k; }
+      const out = String(m.sender_id) !== String(SUP.open.customer_id), nx = SUP.msgs[i + 1], end = !nx || String(nx.sender_id) !== String(m.sender_id);
+      h += '<div class="sc-m ' + (out ? "out" : "in") + '"><div class="sc-b' + (m.pending ? " is-pending" : "") + '">' + esc(m.message_text || m.content).replace(/\n/g, "<br>") + "</div>" + (end ? "<time>" + esc(hhmm(m.created_at)) + (m.failed ? " &middot; not sent" : "") + "</time>" : "") + "</div>"; });
+    const near = flow.scrollHeight - flow.scrollTop - flow.clientHeight < 140; flow.innerHTML = h; if (near || !flow.dataset.f) { flow.scrollTop = flow.scrollHeight; flow.dataset.f = "1"; }
+  }
+  async function openChat(id) {
+    const row = (SUP.rows || []).find(r => r.conversation_id === id); if (!row) return;
+    SUP.open = row; SUP.msgs = []; paintSupport(); paintThread();
+    try {
+      await FW.rpc("support_join", { p_conversation_id: id });
+      const A = auth(), res = await A.getConversationMessages(id); if (!SUP.open || SUP.open.conversation_id !== id) return;
+      SUP.msgs = res.messages || []; paintMsgs();
+      try { await A.markConversationRead(id); row.unread_from_customer = 0; row.handled = true; paintSupport(); setBadge(); } catch (e) { /* read receipt is best effort */ }
+      if (SUP.chan) { try { FW.client().removeChannel(SUP.chan); } catch (e) { /* closed */ } SUP.chan = null; }
+      SUP.chan = A.subscribeToConversation(id, m => { if (!SUP.open || SUP.open.conversation_id !== id || SUP.msgs.some(x => x.id === m.id)) return; SUP.msgs = SUP.msgs.filter(x => !(x.pending && x.message_text === m.message_text && String(x.sender_id) === String(m.sender_id))).concat(m); paintMsgs(); if (String(m.sender_id) === String(row.customer_id)) { try { A.markConversationRead(id); } catch (e) { /* ignore */ } } }, () => {});
+    } catch (e) { const f = $("#scFlow"); if (f) f.innerHTML = '<div class="sc-none">Couldn\'t open this chat. ' + esc(FW.errText(e)) + "</div>"; }
+  }
+  async function sendReply(text) {
+    text = String(text || "").trim(); if (!text || !SUP.open || SUP.busy) return; const id = SUP.open.conversation_id, A = auth();
+    const sess = await A.getSession(), me = sess && sess.user ? sess.user.id : "me", tmp = { id: "tmp-" + Date.now(), sender_id: me, message_text: text, created_at: new Date().toISOString(), pending: true };
+    SUP.msgs.push(tmp); paintMsgs(); const t = $("#scTxt"); if (t) { t.value = ""; t.style.height = "auto"; t.focus(); const b = $("#scForm .sc-send"); if (b) b.disabled = true; }
+    try { const r = await A.sendMessage(id, text); const i = SUP.msgs.indexOf(tmp); if (i > -1) SUP.msgs[i] = r.message; if (SUP.open) { SUP.open.last_message = text; SUP.open.handled = true; } paintMsgs(); paintSupport(); }
+    catch (e) { tmp.pending = false; tmp.failed = true; paintMsgs(); FW.toast("Message not sent. Check your connection and try again.", "bad"); }
   }
 
   /* ============================ VOICE REVIEW ============================ */
@@ -188,6 +238,9 @@
     if (a === "copy") { try { await navigator.clipboard.writeText(t.getAttribute("data-v")); FW.toast("Copied", "good"); } catch (er) { FW.toast("Couldn't copy", "bad"); } return; }
     if (a === "recent") { const q = $("#odQ"); if (q) { q.value = t.getAttribute("data-v"); runSearch(q.value); } return; }
     if (a === "sptab") { SUP.tab = t.getAttribute("data-t"); return paintSupport(); }
+    if (a === "spopen") return openChat(t.getAttribute("data-id"));
+    if (a === "spback") { SUP.open = null; paintSupport(); return paintThread(); }
+    if (a === "spquick") { const x = $("#scTxt"); if (x) { x.value = QUICK[+t.getAttribute("data-i")]; x.dispatchEvent(new Event("input")); x.focus(); } return; }
     if (a === "install" && installEvt) { installEvt.prompt(); try { await installEvt.userChoice; } catch (er) { /* dismissed */ } installEvt = null; return me($("#v-me")); }
     if (a === "target") { const v = await FW.ask({ title: "Daily goal", fields: [{ name: "n", label: "Decisions per day", type: "number", value: String(prefs.target()), min: 1, max: 500, required: true }], confirm: "Save" }); if (v && num(v.n) > 0) { store.set("jd-ops-target", String(Math.round(num(v.n)))); if (S.router) { const r = S.router.current(); if (r === "overview") home($("#v-overview")); else if (r === "me") me($("#v-me")); } } return; }
   });
