@@ -1,0 +1,40 @@
+/* JulaDirect boot screen: one calm, professional loading screen shared by every role app.
+   Usage: <div class="jdb" id="..." style="--jdb-accent:#1f6bff"> ... see supplier/index.html */
+.jdb {
+  --jdb-accent: #1451e6; --jdb-bg: #f4f6fb; --jdb-card: #ffffff; --jdb-ink: #0f1e3d; --jdb-mut: #62708f; --jdb-line: #e3e9f4; --jdb-sk: #e8edf6; --jdb-sk2: #f2f5fb;
+  position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; padding: 24px;
+  background: var(--jdb-bg); color: var(--jdb-ink); font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  overflow: hidden; -webkit-font-smoothing: antialiased; transition: opacity .3s ease;
+}
+html.dark .jdb, .dark .jdb { --jdb-bg: #0b1222; --jdb-card: #121b30; --jdb-ink: #eef3ff; --jdb-mut: #93a3c6; --jdb-line: #223051; --jdb-sk: #17223c; --jdb-sk2: #1d2a49; }
+.jdb[hidden] { display: none !important; }
+
+/* faint skeleton of the app behind the card, so the screen feels like the product is about to appear */
+.jdb__ghost { position: absolute; inset: 0; display: grid; grid-template-columns: 232px 1fr; opacity: .85; pointer-events: none; }
+.jdb__ghost .rail { background: var(--jdb-card); border-right: 1px solid var(--jdb-line); padding: 22px 18px; display: grid; align-content: start; gap: 12px; }
+.jdb__ghost .rail i { display: block; height: 34px; border-radius: 10px; background: var(--jdb-sk); }
+.jdb__ghost .rail i:first-child { height: 44px; width: 70%; margin-bottom: 10px; }
+.jdb__ghost .main { padding: 22px 28px; display: grid; align-content: start; gap: 18px; }
+.jdb__ghost .top { height: 44px; width: 100%; max-width: 760px; border-radius: 12px; background: var(--jdb-sk); }
+.jdb__ghost .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; max-width: 980px; }
+.jdb__ghost .grid i { display: block; height: 120px; border-radius: 18px; background: var(--jdb-card); border: 1px solid var(--jdb-line); }
+.jdb__ghost .wide { height: 260px; max-width: 980px; border-radius: 18px; background: var(--jdb-card); border: 1px solid var(--jdb-line); }
+.jdb__ghost::after { content: ""; position: absolute; inset: 0; background: radial-gradient(60% 60% at 50% 48%, transparent 0, var(--jdb-bg) 78%); opacity: .92; }
+@media (max-width: 820px) { .jdb__ghost { grid-template-columns: 1fr; } .jdb__ghost .rail { display: none; } .jdb__ghost .grid { grid-template-columns: 1fr 1fr; } .jdb__ghost .main { padding: 16px; } }
+
+.jdb__card { position: relative; z-index: 1; width: min(360px, 100%); text-align: center; padding: 34px 28px 26px; border-radius: 26px; background: var(--jdb-card); border: 1px solid var(--jdb-line); box-shadow: 0 24px 60px -24px rgba(15, 30, 61, .28); }
+.jdb__logo { width: 60px; height: 60px; display: block; margin: 0 auto 14px; object-fit: contain; }
+.jdb__logo--d { display: none; }
+html.dark .jdb__logo--l, .dark .jdb__logo--l { display: none; } html.dark .jdb__logo--d, .dark .jdb__logo--d { display: block; }
+.jdb__role { font-size: 12px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--jdb-accent); }
+.jdb__msg { margin: 8px 0 20px; font-size: 15px; font-weight: 600; color: var(--jdb-ink); min-height: 22px; }
+.jdb__bar { height: 5px; border-radius: 99px; background: var(--jdb-sk); overflow: hidden; }
+.jdb__bar > * { display: block; height: 100%; width: 12%; border-radius: inherit; background: var(--jdb-accent); transition: width .45s cubic-bezier(.22, 1, .36, 1); position: relative; overflow: hidden; }
+.jdb__bar > *::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .55), transparent); transform: translateX(-100%); animation: jdbSheen 1.3s ease-in-out infinite; }
+.jdb__bar > .is-auto { animation: jdbCreep 9s cubic-bezier(.1, .7, .3, 1) forwards; }
+.jdb__foot { margin-top: 18px; display: flex; align-items: center; justify-content: center; gap: 7px; font-size: 12px; color: var(--jdb-mut); }
+.jdb__foot svg { width: 13px; height: 13px; flex: none; }
+.jdb .jdb__err { text-align: center; max-width: 380px; padding: 24px; position: relative; z-index: 1; }
+@keyframes jdbSheen { to { transform: translateX(100%); } }
+@keyframes jdbCreep { from { width: 8%; } to { width: 90%; } }
+@media (prefers-reduced-motion: reduce) { .jdb__bar > *::after, .jdb__bar > .is-auto { animation: none; } .jdb__bar > * { width: 60%; } }

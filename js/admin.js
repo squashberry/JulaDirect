@@ -511,14 +511,9 @@
 
         try {
 
-            const stages = [
-                ["Verifying administrator authorization",20],
-                ["Loading accounts and capabilities",38],
-                ["Loading marketplace operations",56],
-                ["Loading seller websites and economy",75],
-                ["Preparing administration workspace",100]
-            ];
+            const step = (label, progress) => { text.textContent = label; bar.style.width = progress + "%"; };
 
+            step("Verifying administrator authorization", 18);
 
             const allowed =
                 await window.GamBasketGuard
@@ -529,32 +524,11 @@
                 return;
             }
 
-
-            for (
-                const [
-                    label,
-                    progress
-                ] of stages
-            ) {
-
-                text.textContent =
-                    label;
-
-                bar.style.width =
-                    `${progress}%`;
-
-                await new Promise(
-                    resolve =>
-                        setTimeout(
-                            resolve,
-                            220
-                        )
-                );
-
-            }
-
+            step("Loading accounts, marketplace and sellers", 55);
 
             await loadEverything();
+
+            step("Preparing your workspace", 100);
 
 
             $("#adminLoader").hidden =

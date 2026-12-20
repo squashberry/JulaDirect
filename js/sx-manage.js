@@ -43,7 +43,7 @@
       const host = document.createElement("div"); host.className = "ms-page sx-ms"; host.appendChild(document.adoptNode(main)); MS.host = host;
       if (!window.JD) await loadScript("../js/jd-core.js");
       if (!window.JDJelly && !document.querySelector('script[src*="jd-jelly"]')) { try { await loadScript("../js/jd-jelly.js"); } catch (e) { /* motion is optional */ } }
-      if (!window.JDMessages) await loadScript("../js/messages.js?v=13");
+      if (!window.JDMessages) await loadScript("../js/messages.js?v=15");
       window.addEventListener("hashchange", () => { if (MS.started && !/^#\/messages/.test(location.hash)) window.dispatchEvent(new CustomEvent("jd:pane:hide", { detail: { route: "messages" } })); });
     })();
     return MS.loading;

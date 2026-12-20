@@ -8,7 +8,13 @@
     /* Inline mode: the Seller Studio mounts this same chat inside its own page (no iframe). */
     const INLINE = !!window.__MS_INLINE;
     const here = () => (INLINE && window.__MS_URL ? window.__MS_URL() : location.href);
-    const setUrl = u => { if (!INLINE) history.replaceState({}, "", u); };
+    /* Standalone page: messages.html?conversation=ID. Inside Seller Studio the same conversation gets its own
+       studio link (#/messages?conversation=ID), so the address bar can be copied and reopened. */
+    const setUrl = u => {
+        if (!INLINE) { history.replaceState({}, "", u); return; }
+        const q = String(u).indexOf("?") >= 0 ? String(u).slice(String(u).indexOf("?")) : "";
+        history.replaceState(history.state, "", location.pathname + location.search + "#/messages" + q);
+    };
     const link = path => (INLINE ? "/" : "") + path;
     const state = { chans: ["care"], user: null, conversations: [], active: null, messages: [], channel: null, live: null, search: "", subscriptionToken: 0, openToken: 0, seen: new Set(), peerOnline: false, peerTyping: false, typingTimer: 0, lastTypingSent: 0, loaded: false };
     const $ = id => document.getElementById(id);
@@ -259,6 +265,7 @@
             state.messages = result.messages || [];
             state.seen = new Set(); state.peerOnline = false; state.peerTyping = false; state.firstPaint = false;
             renderActive();
+            if (INLINE) setUrl("messages.html?conversation=" + encodeURIComponent(id));
             $("chatEmpty").hidden = true; $("chatActive").hidden = false;
             document.body.classList.add("ms-open");
             animateChatIn();
