@@ -37,13 +37,13 @@
     if (MS.loading) return MS.loading;
     MS.loading = (async () => {
       window.__MS_INLINE = true; window.__MS_URL = msUrl;
-      if (!document.getElementById("msCss")) { const l = document.createElement("link"); l.id = "msCss"; l.rel = "stylesheet"; l.href = "../css/jd-messages.css?v=9"; document.head.appendChild(l); }
+      if (!document.getElementById("msCss")) { const l = document.createElement("link"); l.id = "msCss"; l.rel = "stylesheet"; l.href = "../css/jd-messages.css?v=10"; document.head.appendChild(l); }
       const res = await fetch("../messages.html", { credentials: "same-origin" }); if (!res.ok) throw new Error("messages page " + res.status);
       const doc = new DOMParser().parseFromString(await res.text(), "text/html"), main = doc.getElementById("jd-main"); if (!main) throw new Error("messages markup missing");
       const host = document.createElement("div"); host.className = "ms-page sx-ms"; host.appendChild(document.adoptNode(main)); MS.host = host;
       if (!window.JD) await loadScript("../js/jd-core.js");
       if (!window.JDJelly && !document.querySelector('script[src*="jd-jelly"]')) { try { await loadScript("../js/jd-jelly.js"); } catch (e) { /* motion is optional */ } }
-      if (!window.JDMessages) await loadScript("../js/messages.js?v=12");
+      if (!window.JDMessages) await loadScript("../js/messages.js?v=13");
       window.addEventListener("hashchange", () => { if (MS.started && !/^#\/messages/.test(location.hash)) window.dispatchEvent(new CustomEvent("jd:pane:hide", { detail: { route: "messages" } })); });
     })();
     return MS.loading;
@@ -233,7 +233,7 @@
       '<section class="sx-card"><div class="sx-card__head"><h2>Notifications</h2><span class="sx-hint" style="margin:0">Saved on this device</span></div><div class="sx-card__body sxs-list">' + NOTIFS.map(x => row(esc(x[1]), esc(NOTIF_HELP[x[0]] || ""), sw('data-pref="' + x[0] + '"', n[x[0]] !== false))).join("") + '</div></section>' +
       '<section class="sx-card"><div class="sx-card__head"><h2>Appearance</h2></div><div class="sx-card__body sxs-list">' + row("Dark mode", "Easier on the eyes at night. Light is the default.", sw('data-jd-theme-switch id="stDark"', dark)) + '</div></section>' +
       (SX.settingsExtra ? SX.settingsExtra() : "") +
-      '<section class="sx-card"><div class="sx-card__head"><h2>Help</h2></div><div class="sx-card__body sxs-links"><a href="../messages.html?support=sellers" class="sxs-link"><b>Message Seller Support</b><small>Talk to the JulaDirect team</small></a><a href="#/help" class="sxs-link"><b>Seller guide</b><small>Answers to common questions</small></a><button type="button" class="sxs-link" data-sxp-replay><b>Replay the how-to tour</b><small>See the animated walkthrough again</small></button></div></section>' +
+      '<section class="sx-card"><div class="sx-card__head"><h2>Help</h2></div><div class="sx-card__body sxs-links"><a href="#/messages?support=sellers" class="sxs-link"><b>Message Seller Support</b><small>Talk to the JulaDirect team</small></a><a href="#/help" class="sxs-link"><b>Seller guide</b><small>Answers to common questions</small></a><button type="button" class="sxs-link" data-sxp-replay><b>Replay the how-to tour</b><small>See the animated walkthrough again</small></button></div></section>' +
       '<section class="sx-card"><div class="sx-card__body"><button class="sx-btn sx-btn--danger" id="stOut" type="button">Sign out</button></div></section></div>';
     el.onchange = ev => {
       const t = ev.target;
@@ -457,7 +457,7 @@
   SX.register("help", "Seller guide", async function (el) {
     el.innerHTML = '<div class="sxh"><section class="sxh-hero"><h2>How can we help?</h2><label class="sxh-search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" id="sxhQ" placeholder="Search: payout, photos, delivery…" autocomplete="off"></label></section>' +
       '<div id="sxhList">' + FAQ.map(g => '<section class="sxh-grp"><h3>' + esc(g[0]) + '</h3>' + g[1].map(q => '<details class="sxh-q"><summary>' + esc(q[0]) + '</summary><p>' + esc(q[1]) + '</p></details>').join("") + '</section>').join("") + '</div><p class="sxh-none" id="sxhNone" hidden>No answer matches that. Ask Seller Support below.</p>' +
-      '<section class="sx-card sxh-cta"><div class="sx-card__body"><div><b>Still stuck?</b><small>Message the JulaDirect Seller Support team. We reply in Messages.</small></div><a class="sx-btn sx-btn--primary" href="../messages.html?support=sellers">Message Seller Support</a></div></section></div>';
+      '<section class="sx-card sxh-cta"><div class="sx-card__body"><div><b>Still stuck?</b><small>Message the JulaDirect Seller Support team. We reply in Messages.</small></div><a class="sx-btn sx-btn--primary" href="#/messages?support=sellers">Message Seller Support</a></div></section></div>';
     const q = $("#sxhQ");
     q.oninput = () => {
       const t = q.value.trim().toLowerCase(); let any = false;

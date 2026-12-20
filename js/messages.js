@@ -228,12 +228,33 @@
     }
 
     /* ---------- open / close chat ---------- */
+    /* instant feedback while a conversation loads: the pane opens at once with a spinner + skeleton bubbles */
+    function showChatLoading(id) {
+        document.querySelectorAll(".ms-row.is-loading").forEach(r => r.classList.remove("is-loading"));
+        const row = document.querySelector('.ms-row[data-conversation-id="' + (window.CSS && CSS.escape ? CSS.escape(id) : id) + '"]');
+        if (row) row.classList.add("is-loading");
+        let el = $("chatLoading");
+        if (!el) {
+            el = document.createElement("div"); el.id = "chatLoading"; el.className = "ms-loading"; el.setAttribute("role", "status"); el.setAttribute("aria-live", "polite");
+            el.innerHTML = '<div class="ms-loading__bar"><button type="button" class="ms-loading__back" aria-label="Back to conversations"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button><span class="ms-loading__spin" aria-hidden="true"></span><span class="ms-loading__txt">Opening conversation\u2026</span></div><div class="ms-loading__body" aria-hidden="true"><i class="in w60"></i><i class="in w40"></i><i class="out w50"></i><i class="in w70"></i><i class="out w35"></i></div>';
+            el.querySelector(".ms-loading__back").addEventListener("click", () => { state.openToken++; hideChatLoading(); if (!state.active) { document.body.classList.remove("ms-open"); $("chatEmpty").hidden = false; } });
+            $("chatEmpty").parentNode.appendChild(el);
+        }
+        el.hidden = false;
+        document.body.classList.add("ms-open");
+    }
+    function hideChatLoading() {
+        const el = $("chatLoading"); if (el) el.hidden = true;
+        document.querySelectorAll(".ms-row.is-loading").forEach(r => r.classList.remove("is-loading"));
+    }
     async function openConversation(id) {
         const request = ++state.openToken;
+        showChatLoading(id);
         await cleanupChannel();
         try {
             const result = await window.GamBasketAuth.getConversation(id);
             if (request !== state.openToken) return;
+            hideChatLoading();
             state.active = result.conversation || result;
             state.messages = result.messages || [];
             state.seen = new Set(); state.peerOnline = false; state.peerTyping = false; state.firstPaint = false;
@@ -245,7 +266,11 @@
             const listed = state.conversations.find(i => i.id === id); if (listed) listed.unread_count = 0;
             renderConversations();
             await subscribe(id); scrollBottom(true);
-        } catch (error) { console.error("[JulaDirect Open Conversation]", error); showToast("Couldn't open conversation", "Please try again."); }
+        } catch (error) {
+            console.error("[JulaDirect Open Conversation]", error);
+            if (request === state.openToken) { hideChatLoading(); if (!state.active) { document.body.classList.remove("ms-open"); $("chatEmpty").hidden = false; } }
+            showToast("Couldn't open conversation", "Please try again.");
+        }
     }
     function animateChatIn() {
         const act = $("chatActive");
@@ -594,7 +619,7 @@
         $("msMenu").addEventListener("click", e => {
             const b = e.target.closest("[data-act]"); if (!b) return; closePops();
             if (b.dataset.act === "order") orderNow();
-            else if (b.dataset.act === "copy") { const url = location.origin + (INLINE ? "/" : location.pathname.replace(/[^/]*$/, "")) + `messages.html?conversation=${encodeURIComponent(state.active.id)}`; (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => showToast("Link copied", "Only you and the other person can open this chat."), () => showToast("Couldn't copy", url)); }
+            else if (b.dataset.act === "copy") { const url = INLINE ? location.origin + location.pathname + `#/messages?conversation=${encodeURIComponent(state.active.id)}` : location.origin + location.pathname.replace(/[^/]*$/, "") + `messages.html?conversation=${encodeURIComponent(state.active.id)}`; (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => showToast("Link copied", "Only you and the other person can open this chat."), () => showToast("Couldn't copy", url)); }
         });
         $("newMessagesPill").addEventListener("click", () => scrollBottom());
         document.addEventListener("click", e => { if (!e.target.closest(".ms-pop")) closePops(); });
