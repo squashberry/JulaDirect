@@ -70,8 +70,8 @@
     try { await JD.auth().signOut(); } catch (e) { /* leave regardless */ }
     location.href = "index.html";
   });
-  $("sc-out-all").addEventListener("click", function () { $("sc-confirm").showModal(); });
-  $("sc-confirm-no").addEventListener("click", function () { $("sc-confirm").close(); });
+  $("sc-out-all").addEventListener("click", function () { $("sc-dialog").showModal(); });
+  $("sc-confirm-no").addEventListener("click", function () { $("sc-dialog").close(); });
   $("sc-confirm-yes").addEventListener("click", async function () {
     this.disabled = true; this.textContent = "Signing out\u2026";
     try { await client.auth.signOut({ scope: "global" }); } catch (e) { try { await JD.auth().signOut(); } catch (e2) { /* leave regardless */ } }

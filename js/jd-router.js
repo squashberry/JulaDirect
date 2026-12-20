@@ -248,8 +248,10 @@
     if (panes.has(route) || htmlCache.has(route)) return;
     fetchHtml(route).then(html => {
       const doc = new DOMParser().parseFromString(html, "text/html");
+      /* resolve against the page being warmed, not the current (maybe nested) page */
+      const pageUrl = new URL(fileFor(route), location.origin).href;
       doc.querySelectorAll("script[src]").forEach(s => {
-        const href = new URL(s.getAttribute("src"), location.href).href;
+        const href = new URL(s.getAttribute("src"), pageUrl).href;
         if (loadedScripts().has(href) || document.querySelector('link[rel="prefetch"][href="' + href + '"]')) return;
         const l = document.createElement("link");
         l.rel = "prefetch";

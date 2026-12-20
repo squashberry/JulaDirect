@@ -98,7 +98,7 @@ body[data-surface="apply"]{--fw-accent:#1451e6;--fw-accent-soft:#e8efff;--fw-bg:
 .ap-app,.ap-done{border-radius:28px;padding:28px 26px}
 @media(max-width:940px){
  .ap-split{grid-template-columns:minmax(0,1fr);gap:20px}
- .ap-side{position:static;padding:24px 20px;border-radius:24px;gap:12px}.ap-pts{gap:10px}.ap-pts span{display:none}.ap-pts b{font-size:14px}.ap-pts li{align-items:center}
+ .ap-side{position:relative;top:auto;padding:24px 20px;border-radius:24px;gap:12px}.ap-pts{gap:10px}.ap-pts span{display:none}.ap-pts b{font-size:14px}.ap-pts li{align-items:center}
  .ap-side .ap-help{display:none}
 }
 @media(max-width:640px){
