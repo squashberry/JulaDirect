@@ -27,13 +27,33 @@
   const val = id => ($("#" + id) || {}).value || "";
 
   /* =====================================================
-     MESSAGES: the exact customer chat (messages.html), embedded, so a seller sees the
-     same conversations, product cards and quick replies a buyer does.
+     MESSAGES: the buyer chat itself (messages.html markup + js/messages.js), mounted right here in the
+     studio: same conversations, product cards, voice notes and quick replies. No iframe.
      ===================================================== */
+  const MS = { host: null, started: false, loading: null };
+  const msUrl = () => location.origin + "/messages.html?" + (location.hash.split("?")[1] || "");
+  const loadScript = src => new Promise((res, rej) => { const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = () => rej(new Error("Couldn't load " + src)); document.head.appendChild(s); });
+  async function msLoad() {
+    if (MS.loading) return MS.loading;
+    MS.loading = (async () => {
+      window.__MS_INLINE = true; window.__MS_URL = msUrl;
+      if (!document.getElementById("msCss")) { const l = document.createElement("link"); l.id = "msCss"; l.rel = "stylesheet"; l.href = "../css/jd-messages.css?v=9"; document.head.appendChild(l); }
+      const res = await fetch("../messages.html", { credentials: "same-origin" }); if (!res.ok) throw new Error("messages page " + res.status);
+      const doc = new DOMParser().parseFromString(await res.text(), "text/html"), main = doc.getElementById("jd-main"); if (!main) throw new Error("messages markup missing");
+      const host = document.createElement("div"); host.className = "ms-page sx-ms"; host.appendChild(document.adoptNode(main)); MS.host = host;
+      if (!window.JD) await loadScript("../js/jd-core.js");
+      if (!window.JDJelly && !document.querySelector('script[src*="jd-jelly"]')) { try { await loadScript("../js/jd-jelly.js"); } catch (e) { /* motion is optional */ } }
+      if (!window.JDMessages) await loadScript("../js/messages.js?v=12");
+      window.addEventListener("hashchange", () => { if (MS.started && !/^#\/messages/.test(location.hash)) window.dispatchEvent(new CustomEvent("jd:pane:hide", { detail: { route: "messages" } })); });
+    })();
+    return MS.loading;
+  }
   SX.register("messages", "Messages", async function (el) {
-    const q = new URLSearchParams(location.hash.split("?")[1] || "");
-    const extra = ["conversation", "product"].filter(k => q.get(k)).map(k => "&" + k + "=" + encodeURIComponent(q.get(k))).join("");
-    el.innerHTML = '<div class="sm-chat"><iframe title="Messages" src="../messages.html?embed=1' + extra + '" loading="eager"></iframe></div>';
+    el.innerHTML = skel(2);
+    try { await msLoad(); } catch (e) { el.innerHTML = '<div class="sx-card"><div class="sx-empty"><h3>Messages couldn\'t load</h3><p>' + esc(e.message || "Check your connection and try again.") + "</p></div></div>"; MS.loading = null; return; }
+    el.innerHTML = ""; el.appendChild(MS.host);
+    if (!MS.started) { MS.started = true; window.JDMessages.start(); }
+    else window.dispatchEvent(new CustomEvent("jd:pane:show", { detail: { route: "messages", url: msUrl() } }));
   });
 
   /* =====================================================

@@ -5,6 +5,11 @@
 (() => {
     "use strict";
     const JD = window.JD;
+    /* Inline mode: the Seller Studio mounts this same chat inside its own page (no iframe). */
+    const INLINE = !!window.__MS_INLINE;
+    const here = () => (INLINE && window.__MS_URL ? window.__MS_URL() : location.href);
+    const setUrl = u => { if (!INLINE) history.replaceState({}, "", u); };
+    const link = path => (INLINE ? "/" : "") + path;
     const state = { chans: ["care"], user: null, conversations: [], active: null, messages: [], channel: null, live: null, search: "", subscriptionToken: 0, openToken: 0, seen: new Set(), peerOnline: false, peerTyping: false, typingTimer: 0, lastTypingSent: 0, loaded: false };
     const $ = id => document.getElementById(id);
     const qs = key => new URLSearchParams(location.search).get(key);
@@ -153,7 +158,7 @@
         fillStaticIcons(); bindUI(); buildPopovers();
         $("conversationList").innerHTML = '<div class="ms-skel"></div><div class="ms-skel"></div><div class="ms-skel"></div>';
         /* Direct-to-chat links (?conversation / ?product): show the chat pane at once and open it first; the list loads after. */
-        const direct = /[?&](conversation|product|support)=/.test(location.search);
+        const direct = /[?&](conversation|product|support)=/.test(here());
         if (direct) {
             document.body.classList.add("ms-open"); $("chatEmpty").hidden = true;
             const chat = $("chatEmpty").parentNode, w = document.createElement("div");
@@ -163,14 +168,14 @@
         const clearOpening = () => { const w = $("chatOpening"); if (w) w.remove(); };
         await window.GamBasketAuth.ready();
         const session = await window.GamBasketAuth.getSession();
-        if (!session?.user) { location.href = `login.html?redirect=${encodeURIComponent(location.href)}`; return; }
+        if (!session?.user) { location.href = `${link("login.html")}?redirect=${encodeURIComponent(location.href)}`; return; }
         state.user = session.user;
         try { const r = await window.GamBasketAuth.getSupportChannels?.(); if (r?.channels?.length) state.chans = r.channels; } catch (e) { }
         if (direct) {
-            try { await routeFromUrl(location.href); } finally { clearOpening(); }
+            try { await routeFromUrl(here()); } finally { clearOpening(); }
             if (!state.active) { document.body.classList.remove("ms-open"); $("chatEmpty").hidden = false; }
             await loadConversations(); state.loaded = true;
-        } else { await loadConversations(); state.loaded = true; await routeFromUrl(location.href); }
+        } else { await loadConversations(); state.loaded = true; await routeFromUrl(here()); }
     }
     async function routeFromUrl(href) {
         const u = new URL(href, location.href);
@@ -206,11 +211,11 @@
     async function openCare(channel) {
         const key = CHANNELS[channel] ? channel : "care";
         const mine = state.conversations.find(c => isMySupport(c) && chanOf(c) === key);
-        if (mine) { history.replaceState({}, "", `messages.html?conversation=${encodeURIComponent(mine.id)}`); await openConversation(mine.id); return; }
+        if (mine) { setUrl(`messages.html?conversation=${encodeURIComponent(mine.id)}`); await openConversation(mine.id); return; }
         try {
             const r = await window.GamBasketAuth.startSupportConversation(key);
             const id = r?.conversation?.id || r?.id; if (!id) throw new Error("NO_ID");
-            history.replaceState({}, "", `messages.html?conversation=${encodeURIComponent(id)}`);
+            setUrl(`messages.html?conversation=${encodeURIComponent(id)}`);
             await loadConversations(); await openConversation(id);
         } catch (error) { console.error("[JulaDirect Support]", error); showToast("This channel is not available yet", "Please try again shortly or email juladirect@gmail.com."); }
     }
@@ -218,7 +223,7 @@
         try {
             const result = await window.GamBasketAuth.startConversation(productId);
             const id = result?.conversation?.id || result?.id;
-            if (id) { history.replaceState({}, "", `messages.html?conversation=${encodeURIComponent(id)}&product=${encodeURIComponent(productId)}`); await openConversation(id); }
+            if (id) { setUrl(`messages.html?conversation=${encodeURIComponent(id)}&product=${encodeURIComponent(productId)}`); await openConversation(id); }
         } catch (error) { console.error("[JulaDirect Start Conversation]", error); showToast("Unable to start conversation", "Please try again."); }
     }
 
@@ -252,7 +257,7 @@
         if (state.rec) stopRecording(false); if (player) player.pause();
         state.openToken++; await cleanupChannel();
         const act = $("chatActive");
-        const finish = () => { document.body.classList.remove("ms-open"); $("chatEmpty").hidden = false; act.hidden = true; state.active = null; renderConversations(); history.replaceState({}, "", "messages.html"); };
+        const finish = () => { document.body.classList.remove("ms-open"); $("chatEmpty").hidden = false; act.hidden = true; state.active = null; renderConversations(); setUrl("messages.html"); };
         if (phone() && !reduce && act.animate) { const a = Spring.run(act, {}, { x: window.innerWidth, sx: .94, o: 0 }, 260, 26); a.onfinish = () => { finish(); }; setTimeout(finish, 700); } else finish();
     }
 
@@ -538,7 +543,7 @@
     }
     function menuHtml() {
         const p = state.active?.product, ok = p && p.status === "approved" && Number(p.stock || 0) > 0;
-        return `${p ? `<a href="product.html?id=${encodeURIComponent(p.id)}" role="menuitem">${IC.bag}View product</a>` : ""}${ok ? `<button type="button" data-act="order" role="menuitem">${IC.bag}Order now</button>` : ""}<button type="button" data-act="copy" role="menuitem">${IC.link}Copy chat link</button>`;
+        return `${p ? `<a href="${link("product.html")}?id=${encodeURIComponent(p.id)}" role="menuitem">${IC.bag}View product</a>` : ""}${ok ? `<button type="button" data-act="order" role="menuitem">${IC.bag}Order now</button>` : ""}<button type="button" data-act="copy" role="menuitem">${IC.link}Copy chat link</button>`;
     }
     const pops = ["msMenu", "msQuick", "msEmoji"];
     function togglePop(id, btn) {
@@ -557,7 +562,7 @@
         const product = state.active?.product; if (!product) return;
         try {
             const result = await window.GamBasketAuth.addToCart(product.id, 1);
-            if (result.success) { if (JD.go) JD.go("cart.html?continue=checkout"); else location.href = "cart.html?continue=checkout"; }
+            if (result.success) { if (JD.go) JD.go(link("cart.html") + "?continue=checkout"); else location.href = link("cart.html") + "?continue=checkout"; }
             else showToast("Unable to order", "This product is no longer available.");
         } catch (error) { console.error("[JulaDirect Chat Order]", error); showToast("Unable to order", "Please try again."); }
     }
@@ -589,7 +594,7 @@
         $("msMenu").addEventListener("click", e => {
             const b = e.target.closest("[data-act]"); if (!b) return; closePops();
             if (b.dataset.act === "order") orderNow();
-            else if (b.dataset.act === "copy") { const url = location.origin + location.pathname.replace(/[^/]*$/, "") + `messages.html?conversation=${encodeURIComponent(state.active.id)}`; (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => showToast("Link copied", "Only you and the other person can open this chat."), () => showToast("Couldn't copy", url)); }
+            else if (b.dataset.act === "copy") { const url = location.origin + (INLINE ? "/" : location.pathname.replace(/[^/]*$/, "")) + `messages.html?conversation=${encodeURIComponent(state.active.id)}`; (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => showToast("Link copied", "Only you and the other person can open this chat."), () => showToast("Couldn't copy", url)); }
         });
         $("newMessagesPill").addEventListener("click", () => scrollBottom());
         document.addEventListener("click", e => { if (!e.target.closest(".ms-pop")) closePops(); });
@@ -610,10 +615,11 @@
         if (event.detail?.route !== "messages") return;
         if (!state.loaded) return;
         await loadConversations();
-        await routeFromUrl(event.detail.url || location.href);
+        await routeFromUrl(event.detail.url || here());
         if (state.active && !state.channel) { document.body.classList.toggle("ms-open", !$("chatActive").hidden); subscribe(state.active.id); }
     });
 
+    if (INLINE) { window.JDMessages = { start: init }; return; }
     const embedded = /[?&]embed=1\b/.test(location.search);
     if (embedded) {
         document.body.classList.add("ms-embed");
