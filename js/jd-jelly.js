@@ -260,7 +260,7 @@
 /* ---------- Boot loader: a small jelly bag that drops in, pours out its items, flips back and repeats ---------- */
 (function () {
   "use strict";
-  if (/[?&]embed=1/.test(location.search) || window.__jdBoot) return;
+  if (window.__jdBoot) return;
   window.__jdBoot = true;
   var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   var css = document.createElement("style");

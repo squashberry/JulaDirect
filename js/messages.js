@@ -620,10 +620,6 @@
     });
 
     if (INLINE) { window.JDMessages = { start: init }; return; }
-    const embedded = /[?&]embed=1\b/.test(location.search);
-    if (embedded) {
-        document.body.classList.add("ms-embed");
-        const base = document.createElement("base"); base.target = "_top"; document.head.appendChild(base);
-    } else if (JD && JD.mountShell) JD.mountShell({ active: "account" });
+    if (JD && JD.mountShell) JD.mountShell({ active: "account" });
     init();
 })();
