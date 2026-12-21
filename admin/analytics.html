@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en"><head>
+<script src="../js/jd-theme.js"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Analytics — JulaDirect Admin</title>
+<link rel="stylesheet" href="../css/admin.css?v=1">
+<link rel="stylesheet" href="../css/admin-ui.css?v=4">
+</head><body class="admin-page" data-admin-key="analytics" data-admin-title="Analytics">
+<script src="../js/admin-nav.js?v=1"></script>
+<script src="../js/admin-shell.js?v=1"></script>
+<script src="../js/admin-charts.js?v=1"></script>
+<main class="ap-wrap">
+<div class="ap-bar"><div><h1>Analytics</h1><div class="mute" id="sub">Sales, people, products, delivery and support in one place.</div></div>
+<div class="ap-bar an-noprint" style="gap:8px"><div class="ap-seg" id="per" role="group" aria-label="Period"></div>
+<button class="ap-btn" id="refresh" type="button">Refresh</button><button class="ap-btn" id="csv" type="button">Download CSV</button><button class="ap-btn" id="print" type="button">Print</button></div></div>
+<div id="st" class="ap-note" role="status">Checking access…</div>
+<div id="app" hidden></div>
+</main>
+<script src="../js/config.js"></script><script src="../js/supabase.js"></script><script src="../js/auth-errors.js"></script><script src="../js/auth-guard.js"></script>
+<script>
+(async function(){"use strict";
+const $=s=>document.querySelector(s),C=window.AdminCharts,esc=C.esc,N=n=>Number(n)||0,st=$("#st"),app=$("#app");
+const D=n=>"D "+Math.round(N(n)).toLocaleString("en-US"),I=n=>N(n).toLocaleString("en-US");
+await GamBasketAuth.ready();const ses=await GamBasketAuth.getSession();
+if(!ses?.user){st.textContent="Please sign in with an admin account.";return}
+const sb=GamBasketAuth.getClient();let days=30,R=null,busy=false;
+const PER=[[7,"7 days"],[30,"30 days"],[90,"90 days"],[365,"1 year"]];
+const per=()=>{$("#per").innerHTML=PER.map(p=>`<button type="button" data-d="${p[0]}" aria-pressed="${p[0]===days}">${p[1]}</button>`).join("")};
+$("#per").onclick=e=>{const b=e.target.closest("[data-d]");if(!b||busy)return;days=+b.dataset.d;per();load()};
+$("#refresh").onclick=()=>!busy&&load();$("#print").onclick=()=>window.print();
+const pct=(a,b)=>b?Math.round((a-b)/b*100):null;
+const chg=(a,b)=>{const p=pct(a,b);return p===null?"<em>No earlier period to compare</em>":`<em class="${p>0?"up":p<0?"down":""}">${p>0?"Up":p<0?"Down":"Same"} ${Math.abs(p)}% vs previous period</em>`};
+const kpi=(l,v,sub)=>`<div class="ap-kpi"><small>${l}</small><b>${v}</b>${sub||""}</div>`;
+const mini=a=>`<div class="an-mini">${a.map(m=>`<div><small>${m[0]}</small><b>${m[1]}</b></div>`).join("")}</div>`;
+const card=(t,sub,body,wide)=>`<section class="ap-card an-card${wide?" wide":""}"><header><h3>${t}</h3>${sub?`<span>${sub}</span>`:""}</header>${body}</section>`;
+const bad=(s)=>s&&s.error?`<div class="an-err">This card could not load. ${esc(String(s.error).slice(0,140))}</div>`:s&&s.missing?`<div class="an-empty">This module is not set up on the database yet.</div>`:"";
+const none=t=>`<div class="an-empty">${t}</div>`;
+const NAMES={cod:"Cash on delivery",card:"Card",wallet:"Wallet",gift_card:"Gift card",mobile_money:"Mobile money"};
+const label=k=>NAMES[k]||String(k==null?"Unknown":k).replace(/_/g," ").replace(/^./,c=>c.toUpperCase());
+const sk=()=>{app.hidden=false;app.innerHTML=`<div class="ap-kpis">${"<div class='an-sk'></div>".repeat(8)}</div><div class="an-grid">${"<div class='an-sk' style='height:240px'></div>".repeat(4)}</div>`};
+
+function render(){
+  const s=R.summary||{},f=R.funnel||{},u=R.users||{},o=R.orders||{},p=R.products||{},sl=R.sellers||{},dl=R.delivery||{},sp=R.support||{},rv=R.reviews||{},py=R.payouts||{},gc=R.giftcards||{},fd=R.food||{},vn=R.voice||{},se=R.series;
+  const aov=s.paid?N(s.gross)/N(s.paid):0,aovP=s.paid_prev?N(s.gross_prev)/N(s.paid_prev):0;
+  const conv=f.carts?Math.round(N(f.paid)/N(f.carts)*100):null;
+  const kp=s.error?bad(s):`<div class="ap-kpis">
+    ${kpi("Gross sales",D(s.gross),chg(N(s.gross),N(s.gross_prev)))}
+    ${kpi("Orders placed",I(s.orders),chg(N(s.orders),N(s.orders_prev)))}
+    ${kpi("Paid orders",I(s.paid),chg(N(s.paid),N(s.paid_prev)))}
+    ${kpi("Average order",D(aov),chg(aov,aovP))}
+    ${kpi("Active buyers",I(s.buyers),chg(N(s.buyers),N(s.buyers_prev)))}
+    ${kpi("New accounts",I(u.new),chg(N(u.new),N(u.new_prev)))}
+    ${kpi("Cancelled",I(s.cancelled),`<em>${s.orders?Math.round(N(s.cancelled)/N(s.orders)*100):0}% of orders</em>`)}
+    ${kpi("Refunded",I(s.refunded),`<em>${s.orders?Math.round(N(s.refunded)/N(s.orders)*100):0}% of orders</em>`)}</div>`;
+  const trend=Array.isArray(se)?(se.some(d=>N(d.orders)||N(d.users))?C.line({labels:se.map(d=>d.d),series:[{name:"Sales (D)",values:se.map(d=>N(d.gross))}],fmt:D,label:"Daily sales"}):none("No sales in this period yet.")):bad(se);
+  const ord=Array.isArray(se)?(se.some(d=>N(d.orders)||N(d.users))?C.line({labels:se.map(d=>d.d),series:[{name:"Orders",values:se.map(d=>N(d.orders))},{name:"New accounts",values:se.map(d=>N(d.users)),color:"var(--green)"}],area:false,label:"Orders and new accounts"}):none("No activity in this period yet.")):bad(se);
+  const arr=(x,k)=>x&&Array.isArray(x[k])?x[k]:[];
+  const stat=arr(o,"by_status").map(r=>({k:label(r.k),v:r.n})),meth=arr(o,"by_method").map(r=>({k:label(r.k),v:r.n,sub:D(r.gross)})),ful=arr(o,"by_fulfilment").map(r=>({k:label(r.k),v:r.n}));
+  const html=[
+    kp,
+    `<div class="an-h">Sales</div><div class="an-grid">`,
+    card("Sales over time","Paid orders, per day",trend,true),
+    card("Orders and sign-ups","Per day",ord,true),
+    card("Order status","Share of orders",o.error?bad(o):stat.length?C.donut(stat,I(s.orders),"orders"):none("No orders yet.")),
+    card("How people pay","Orders and paid value",o.error?bad(o):meth.length?C.bars(meth,I):none("No orders yet.")),
+    card("Where orders go","By delivery region",R.regions&&R.regions.error?bad(R.regions):arr({r:R.regions},"r").length?C.bars(R.regions.map(r=>({k:r.k,v:r.n,sub:D(r.gross)})),I):none("No delivery regions recorded yet.")),
+    card("Delivery or pickup","How buyers receive orders",o.error?bad(o):ful.length?C.donut(ful,null,"orders"):none("No orders yet.")),
+    card("Buying journey","Buyers at each step",f.error?bad(f):C.funnel([{k:"Added to cart",v:f.carts},{k:"Placed an order",v:f.placed},{k:"Paid",v:f.paid},{k:"Received",v:f.delivered}])+(conv===null?"":`<p class="mute" style="margin:12px 0 0">${conv}% of people who added to cart went on to pay.</p>`)),
+    card("When people order","Weekday and hour",R.heatmap&&R.heatmap.error?bad(R.heatmap):arr({h:R.heatmap},"h").length?C.heat(R.heatmap):none("No orders to chart yet.")),
+    `</div><div class="an-h">Marketplace</div><div class="an-grid">`,
+    card("Top sellers","By paid sales",sl.error?bad(sl):mini([["Stores",I(sl.stores)],["Active",I(sl.active)],["Verified",I(sl.verified)],["Selling now",I(sl.selling)],["Applications waiting",I(sl.pending_applications)]])+(arr(sl,"top").length?C.bars(sl.top.map(t=>({k:t.name,v:t.gross,sub:I(t.orders)+" orders"})),D):none("No paid sales in this period."))),
+    card("Best-selling products","By units sold",p.error?bad(p):mini([["Listed",I(p.approved)],["Waiting review",I(p.pending)],["Low stock",I(p.low_stock)],["Out of stock",I(p.out_of_stock)],["New listings",I(p.new)]])+(arr(p,"top").length?C.bars(p.top.map(t=>({k:t.title||"Product",v:t.units,sub:D(t.gross)})),I):none("No product sales in this period."))),
+    card("Sales by category","Paid value",R.categories&&R.categories.error?bad(R.categories):arr({c:R.categories},"c").length?C.bars(R.categories.map(c=>({k:c.k,v:c.gross,sub:I(c.units)+" sold"})),D):none("No category sales yet.")),
+    card("Most viewed products","Views against sales",p.error?bad(p):arr(p,"most_viewed").length?C.bars(p.most_viewed.map(t=>({k:t.title||"Product",v:t.views,sub:I(t.sales)+" sold"})),I):none("No product views recorded yet.")),
+    `</div><div class="an-h">People</div><div class="an-grid">`,
+    card("Accounts","Everyone on JulaDirect",u.error?bad(u):mini([["Total",I(u.total)],["New",I(u.new)],["Switched off",I(u.inactive)]])+(arr(u,"by_role").length?C.donut(u.by_role.map(r=>({k:label(r.k),v:r.n})),null,"roles"):none("No roles assigned yet."))),
+    card("Reviews","Customer ratings",rv.error?bad(rv):N(rv.count)?mini([["Reviews",I(rv.count)],["Average",N(rv.avg).toFixed(2)+" / 5"]])+C.bars(rv.dist.map(d=>({k:d.k+" star"+(d.k>1?"s":""),v:d.n})),I):none("No reviews in this period.")),
+    `</div><div class="an-h">Operations</div><div class="an-grid">`,
+    card("Delivery","Courier performance",dl.error?bad(dl):mini([["Deliveries",I(dl.total)],["Delivered",I(dl.delivered)],["On the road",I(dl.in_flight)],["Waiting for a courier",I(dl.unassigned)],["Avg trip",dl.avg_minutes==null?"–":dl.avg_minutes+" min"],["Avg time to assign",dl.avg_assign_minutes==null?"–":dl.avg_assign_minutes+" min"]])+(arr(dl,"by_status").length?C.bars(dl.by_status.map(r=>({k:label(r.k),v:r.n})),I):none("No deliveries in this period."))),
+    card("Customer care","Messages and reports",sp.error?bad(sp):mini([["Messages",I(sp.messages)],["Conversations",I(sp.conversations)],["Open reports",I(sp.reports_open)],["New reports",I(sp.reports_new)]])+(arr(sp,"reports_by_reason").length?C.bars(sp.reports_by_reason.map(r=>({k:label(r.k),v:r.n})),I):none("No reports in this period."))),
+    card("Payouts","Money owed to sellers and couriers",py.error?bad(py):mini([["Waiting",I(py.pending_count)],["Waiting value",D(py.pending_amount)],["Paid out",D(py.paid_amount)]])+(arr(py,"by_role").length?C.bars(py.by_role.map(r=>({k:label(r.k),v:r.amount,sub:I(r.n)+" requests"})),D):none("No payout requests in this period."))),
+    card("Voice-note queue","Descriptions waiting to be transcribed",vn.error?bad(vn):mini([["Waiting",I(vn.pending)],["This period",I(vn.total)]])+(arr(vn,"by_language").length?C.donut(vn.by_language.map(r=>({k:label(r.k),v:r.n})),null,"notes"):none("No voice notes in this period."))),
+    `</div><div class="an-h">Other revenue lines</div><div class="an-grid">`,
+    card("Gift cards","Issued and still unspent",gc.error?(/does not exist/.test(gc.error)?none("Gift cards are not switched on for this database yet."):bad(gc)):mini([["Issued",I(gc.issued)],["Value issued",D(gc.issued_value)],["Active cards",I(gc.active)],["Unspent balance",D(gc.outstanding)]])),
+    card("Food orders","Restaurants on JulaDirect",fd.error?(/does not exist/.test(fd.error)?none("Food ordering is not switched on for this database yet."):bad(fd)):mini([["Orders",I(fd.orders)],["Sales",D(fd.gross)],["Restaurants selling",I(fd.restaurants)]])),
+    card("Affiliates","Partner programme",R.affiliates&&R.affiliates.missing?none("The affiliate programme is not set up on this database yet."):R.affiliates&&R.affiliates.error?bad(R.affiliates):mini([["Affiliates",I((R.affiliates||{}).affiliates)]])+`<a class="ap-btn" href="affiliates.html">Open affiliate manager</a>`),
+    `</div>`
+  ].join("");
+  app.innerHTML=html;app.hidden=false;st.hidden=true;
+  $("#sub").textContent=`Showing the last ${R.days} days · updated ${new Date(R.generated_at).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}`;
+}
+
+function csv(){
+  if(!R)return;const rows=[["Section","Item","Value"]],add=(a,b,c)=>rows.push([a,b,c]);
+  Object.entries(R.summary||{}).forEach(([k,v])=>add("Summary",k,v));
+  (R.series||[]).forEach(d=>add("Daily",d.d,`gross=${d.gross}; orders=${d.orders}; new accounts=${d.users}`));
+  ((R.sellers||{}).top||[]).forEach(t=>add("Top sellers",t.name,`${t.orders} orders; D ${t.gross}`));
+  ((R.products||{}).top||[]).forEach(t=>add("Top products",t.title,`${t.units} sold; D ${t.gross}`));
+  (R.categories||[]).forEach(c=>add("Categories",c.k,`D ${c.gross}`));
+  (R.regions||[]).forEach(r=>add("Regions",r.k,`${r.n} orders`));
+  const text=rows.map(r=>r.map(c=>'"'+String(c==null?"":c).replace(/"/g,'""')+'"').join(",")).join("\r\n");
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+text],{type:"text/csv"}));a.download=`juladirect-analytics-${days}d.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+}
+$("#csv").onclick=csv;
+
+async function load(){
+  busy=true;st.hidden=true;sk();
+  try{
+    const {data,error}=await sb.rpc("admin_analytics_report",{p_days:days});
+    if(error)throw error;R=data;render();
+  }catch(e){
+    app.hidden=true;st.hidden=false;
+    const m=String(e&&e.message||e);
+    st.innerHTML=/Admin access/i.test(m)?"This page is for administrators only.":/does not exist|Could not find the function/i.test(m)?"The analytics report has not been added to the database yet. Run the <b>20261221090000_admin_analytics</b> migration, then refresh.":`Could not load analytics. ${esc(m)} <button class="ap-btn" id="retry" type="button">Try again</button>`;
+    const r=$("#retry");if(r)r.onclick=load;
+  }finally{busy=false}
+}
+per();load();
+})();
+</script>
+</body></html>
