@@ -295,3 +295,9 @@ html.dark .asc svg line.ap-grid{stroke:#26324b}
   .asc .ap-seg{display:grid;grid-template-columns:repeat(4,1fr);width:100%}.asc .ap-seg button{padding:10px 4px;text-align:center}
   .asc .an-noprint{width:100%}.asc .an-noprint .ap-btn{flex:1}
 }
+.asc .ap-wrap{grid-template-columns:minmax(0,1fr)}
+.asc .ap-wrap>*{min-width:0}
+.asc .ap-card{overflow-x:auto}
+.asc .ap-seg{max-width:100%;overflow-x:auto;scrollbar-width:none}
+.asc .ap-seg::-webkit-scrollbar{display:none}
+.asc .ap-seg button{flex:0 0 auto}
