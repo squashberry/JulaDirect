@@ -443,23 +443,47 @@
             document.createElement("div");
 
         notice.className =
-            "admin-empty admin-section-error";
+            "adm-state adm-state--error admin-section-error";
+
+        notice.setAttribute("role", "alert");
 
         notice.dataset.adminSectionError =
             section;
 
-        notice.textContent =
-            `Unable to load this section: ${error?.message || "Database request failed."}`;
+        const msg = String(error?.message || "The database request failed.");
+
+        notice.innerHTML =
+            '<span class="adm-state__ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5h.01"/></svg></span>' +
+            '<span class="adm-state__txt">This section could not load<small></small></span>' +
+            '<button class="adm-state__btn" type="button">Try again</button>';
+
+        notice.querySelector("small").textContent = msg;
+
+        notice.querySelector("button").addEventListener("click", () => {
+
+            const job = sectionJobs.get(section);
+
+            if (!job) { window.location.reload(); return; }
+
+            notice.querySelector("button").disabled = true;
+            notice.querySelector("button").textContent = "Loading…";
+
+            loadAdminSection(section, job.loader, job.tables);
+        });
 
         root.prepend(notice);
     }
 
+
+    const sectionJobs = new Map();
 
     async function loadAdminSection(
         section,
         loader,
         tables = []
     ) {
+
+        sectionJobs.set(section, { loader, tables });
 
         try {
 

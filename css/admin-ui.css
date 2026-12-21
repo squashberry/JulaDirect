@@ -72,21 +72,23 @@ html.dark.admin-sub,html.dark .asc,.dark .asc{--ink:#e8edf7;--mute:#9fb0cc;--lin
 .asc .bar{position:sticky;bottom:12px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;box-shadow:0 10px 30px -10px rgba(10,26,63,.3);z-index:5}
 .asc .row{min-width:0}
 .asc .seller{font-weight:700}.asc audio{width:100%}
-/* ---- states: loading, empty, error, info (used for every status line) ---- */
-.asc .adm-state{display:flex;align-items:center;gap:14px;padding:18px 20px;border-radius:16px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:600;margin:0 0 14px}
-.asc .adm-state__ico{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--soft);color:var(--mute)}
-.asc .adm-state__ico svg{width:20px;height:20px}
-.asc .adm-state__txt{min-width:0}.asc .adm-state__txt small{display:block;color:var(--mute);font-weight:500;margin-top:2px}
-.asc .adm-state--loading .adm-state__ico{background:var(--info-bg);color:var(--info-fg)}
-.asc .adm-state--loading .adm-state__ico::before{content:"";width:20px;height:20px;border-radius:50%;border:3px solid currentColor;border-right-color:transparent;animation:admSpin .8s linear infinite}
-.asc .adm-state--loading .adm-state__ico svg{display:none}
-.asc .adm-state--error{border-color:rgba(196,51,45,.35)}.asc .adm-state--error .adm-state__ico{background:var(--bad-bg);color:var(--bad-fg)}
-.asc .adm-state--empty{border-style:dashed;color:var(--mute)}
-.asc .adm-state .b{margin-left:auto}
-.asc .adm-sk{display:grid;gap:12px}.asc .adm-sk i{display:block;height:74px;border-radius:16px;background:linear-gradient(90deg,var(--soft),var(--line),var(--soft));background-size:200% 100%;animation:admSkel 1.3s linear infinite}
+/* ---- states: loading, empty, error, info. Unscoped on purpose: used by the console and by every standalone page ---- */
+.adm-state{display:flex;align-items:center;gap:14px;padding:18px 20px;border-radius:16px;border:1px solid var(--border,#e1e8f5);background:var(--surface,#fff);color:var(--text,#0a1a3f);font-weight:600;margin:0 0 14px;font-size:14.5px;line-height:1.45}
+.adm-state__ico{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--surface-secondary,#f4f7fd);color:var(--text-secondary,#66759a)}
+.adm-state__ico svg{width:20px;height:20px}
+.adm-state__txt{min-width:0;flex:1}.adm-state__txt small{display:block;color:var(--text-secondary,#66759a);font-weight:500;margin-top:2px;overflow-wrap:anywhere}
+.adm-state--loading .adm-state__ico{background:#e8f0ff;color:#1d4ed8}
+.adm-state--loading .adm-state__ico::before{content:"";width:20px;height:20px;border-radius:50%;border:3px solid currentColor;border-right-color:transparent;animation:admSpin .8s linear infinite}
+.adm-state--loading .adm-state__ico svg{display:none}
+.adm-state--error{border-color:rgba(196,51,45,.35)}.adm-state--error .adm-state__ico{background:#fdecec;color:#9a1f1f}
+.adm-state--empty{border-style:dashed;color:var(--text-secondary,#66759a)}
+.adm-state .b,.adm-state__btn{margin-left:auto;flex:none;display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:0 14px;border-radius:10px;border:1.5px solid var(--border,#e1e8f5);background:var(--surface-secondary,#f4f7fd);color:var(--text,#0a1a3f);font:inherit;font-weight:800;font-size:13.5px;cursor:pointer}
+html.dark .adm-state--loading .adm-state__ico{background:#152a52;color:#8db1ff}html.dark .adm-state--error .adm-state__ico{background:#3a1618;color:#ff9b94}
+.adm-sk{display:grid;gap:12px}.adm-sk i{display:block;height:74px;border-radius:16px;background:linear-gradient(90deg,var(--surface-secondary,#f4f7fd),var(--border,#e1e8f5),var(--surface-secondary,#f4f7fd));background-size:200% 100%;animation:admSkel 1.3s linear infinite}
 @keyframes admSpin{to{transform:rotate(360deg)}}@keyframes admSkel{to{background-position:-200% 0}}
-@media (prefers-reduced-motion:reduce){.asc .adm-state--loading .adm-state__ico::before,.asc .adm-sk i{animation:none}}
-@media (max-width:640px){.asc h1{font-size:22px}.asc .card,.asc .case{padding:14px;border-radius:14px}.asc .tabs{width:100%;overflow-x:auto;flex-wrap:nowrap}.asc .tabs button{white-space:nowrap}}
+@media (prefers-reduced-motion:reduce){.adm-state--loading .adm-state__ico::before,.adm-sk i{animation:none}}
+@media (max-width:520px){.adm-state{flex-wrap:wrap}.adm-state .b,.adm-state__btn{margin-left:0;width:100%}}
+.admin-section-error{margin-bottom:16px}
 /* ---- the shell around a standalone page ---- */
 .admin-sub-content{box-sizing:border-box;padding:24px 24px 40px;max-width:1280px;margin:0 auto;width:100%}
 @media (max-width:900px){.admin-sub-content{padding:16px 14px 90px}}
@@ -214,3 +216,35 @@ html.dark .admin-page .admin-mobile-header{background:var(--surface);border-colo
 html.dark .admin-page .admin-icon-button{background:var(--surface-secondary);border-color:var(--border);color:var(--text)}
 .asc input[type=color]{width:58px!important;min-height:44px!important;height:44px;padding:4px!important;cursor:pointer;flex:none}
 .asc input[type=checkbox],.asc input[type=radio]{width:auto;min-height:0;accent-color:var(--blue)}
+
+/* ===== Console dark mode: the light skin hard-codes white, so dark has to be stated explicitly ===== */
+html.dark .admin-page{background:#0b1220;color:#e8edf7}
+html.dark .admin-page .admin-sidebar{background:#0f1830;border-color:#223051;box-shadow:none}
+html.dark .admin-page .admin-brand strong,html.dark .admin-page .admin-current-user-copy strong,html.dark .admin-page .admin-top-user strong{color:#eef3ff}
+html.dark .admin-page .admin-brand span,html.dark .admin-page .admin-current-user-copy span,html.dark .admin-page .admin-nav-label{color:#8a9bc0}
+html.dark .admin-page .admin-current-user{background:#16213b;border-color:#223051}
+html.dark .admin-page .admin-nav-item{color:#b4c2e0}
+html.dark .admin-page .admin-nav-item:hover{background:#16213b;color:#fff}
+html.dark .admin-page .admin-nav-icon{background:#18233b;color:#9db0d6}
+html.dark .admin-page .admin-nav-item:hover .admin-nav-icon{background:#223051;color:#8db1ff}
+html.dark .admin-page .admin-nav-item.active,html.dark .admin-page .admin-nav-item[aria-current=page]{background:#1451e6;color:#fff}
+html.dark .admin-page .admin-nav-item.active .admin-nav-icon{background:rgba(255,255,255,.18);color:#fff}
+html.dark .admin-page .admin-sidebar-bottom{border-top-color:#223051}
+html.dark .admin-page .admin-sidebar-action{color:#b4c2e0}html.dark .admin-page .admin-sidebar-action:hover{background:#16213b;color:#fff}
+html.dark .admin-page .admin-topbar{background:rgba(11,18,32,.88)}
+html.dark .admin-page .admin-search-trigger,html.dark .admin-page .admin-top-action,html.dark .admin-page .admin-top-user,html.dark .admin-page .admin-icon-button{background:#111a2e;border-color:#26324b;color:#e8edf7;box-shadow:none}
+html.dark .admin-page .admin-search-trigger kbd{background:#18233b;color:#9db0d6;border-color:#26324b}
+html.dark .admin-page .admin-search-trigger span{color:#9fb0cc}
+html.dark .admin-page .admin-card,html.dark .admin-page .admin-kpi,html.dark .admin-page .admin-mini-card,html.dark .admin-page .admin-product-card,html.dark .admin-page .admin-website-card,html.dark .admin-page .admin-plan-card,html.dark .admin-page .admin-drawer-stat,html.dark .admin-page .admin-table-wrapper,html.dark .admin-page .admin-empty,html.dark .admin-page .admin-user-drawer,html.dark .admin-page .admin-search-modal-inner{background:#111a2e;border-color:#26324b;color:#e8edf7;box-shadow:none}
+html.dark .admin-page .admin-empty{border-style:dashed;color:#9fb0cc}
+html.dark .admin-page .admin-kpi-grid>.admin-kpi:first-child{background:#1451e6;color:#fff}
+html.dark .admin-page .admin-card h2,html.dark .admin-page .admin-card h3,html.dark .admin-page .admin-kpi strong,html.dark .admin-page .admin-mini-card strong,html.dark .admin-page h1{color:#eef3ff}
+html.dark .admin-page .admin-kpi span,html.dark .admin-page .admin-kpi small,html.dark .admin-page .admin-mini-card span,html.dark .admin-page .admin-card-header span,html.dark .admin-page .admin-table th{color:#9fb0cc}
+html.dark .admin-page .admin-table td{border-color:#26324b;color:#e8edf7}html.dark .admin-page .admin-table tbody tr:hover{background:#16213b}
+html.dark .admin-page .admin-list-item,html.dark .admin-page .admin-category-item,html.dark .admin-page .admin-log-item,html.dark .admin-page .admin-activity-item{border-color:#26324b}
+html.dark .admin-page .admin-search-box,html.dark .admin-page .admin-global-search-field,html.dark .admin-page .admin-toolbar select,html.dark .admin-page .admin-card-header select{background:#111a2e;border-color:#26324b;color:#e8edf7}
+html.dark .admin-page .admin-search-box input{background:transparent;color:#e8edf7}
+html.dark .admin-page input,html.dark .admin-page select,html.dark .admin-page textarea{background:#111a2e;border-color:#26324b;color:#e8edf7}
+html.dark .admin-page .admin-role-pill{background:#152a52;color:#8db1ff}html.dark .admin-page .admin-ban-pill{background:#3a1618;color:#ff9b94}
+html.dark .admin-page .admin-chart-bar{background:#2a4a8f}html.dark .admin-page .admin-chart-bar:hover{background:#5b8cff}
+html.dark .admin-page .admin-heading-label{color:#8db1ff}
