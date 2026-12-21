@@ -8,7 +8,6 @@
     <meta name="robots" content="noindex">
     <meta name="theme-color" content="#1451e6">
     <link rel="icon" href="../favicon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="../css/jd.css">
     <link rel="stylesheet" href="../css/jd-popups.css">
     <style>
         .pp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
@@ -49,12 +48,15 @@
         @media(max-width:980px){.pp-edit{grid-template-columns:1fr}.pp-preview{position:static;order:-1}}
     </style>
   <script src="../js/jd-jelly.js" defer></script>
+<link rel="stylesheet" href="../css/admin.css?v=1">
+<link rel="stylesheet" href="../css/admin-ui.css?v=1">
+<link rel="stylesheet" href="../css/jd-popups.css">
 </head>
-<body class="jd" data-no-popups>
-    <div id="jd-header"></div>
+<body class="admin-page" data-admin-key="popups" data-admin-title="Popups & promos">
+<script src="../js/admin-nav.js?v=1"></script>
+<script src="../js/admin-shell.js?v=1"></script>
 
     <main id="jd-main" class="jd-container">
-        <nav class="jd-breadcrumb" aria-label="Breadcrumb"><a href="../index.html">Home</a><span aria-hidden="true">/</span><a href="index.html">Administration</a><span aria-hidden="true">/</span><span aria-current="page">Popups &amp; promos</span></nav>
         <div class="jd-page-head" style="display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap">
             <div><h1 style="font-size:clamp(1.6rem,3vw,2.3rem)">Popups &amp; promos</h1><p>Ten ready-made designs. Change the words, photo and colours, preview on desktop and phone, then switch it on.</p></div>
             <button type="button" class="jd-btn jd-btn--primary" id="jd-new" hidden>New popup</button>
@@ -124,8 +126,6 @@
         </form>
     </dialog>
 
-    <div id="jd-footer"></div>
-    <div id="jd-bottomnav"></div>
 
     <script src="../js/config.js"></script>
     <script src="../js/supabase.js"></script>

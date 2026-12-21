@@ -1,22 +1,10 @@
 <!doctype html>
 <html lang="en"><head>
-<script src="../js/jd-theme.js"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>JulaDirect · Homepage sections</title>
-<style>
-:root{--ink:#172033;--muted:#687386;--line:#e5eaf1;--blue:#2563eb;--bg:#f5f7fb}*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif}
-header{background:#fff;border-bottom:1px solid var(--line);padding:16px max(16px,calc((100vw - 1100px)/2));display:flex;justify-content:space-between;gap:16px;align-items:center}header a{color:var(--blue);font-weight:700;text-decoration:none}
-.wrap{max-width:1100px;margin:22px auto;padding:0 16px}h1{margin:0 0 4px;font-size:26px}p{color:var(--muted);margin:4px 0}
-.row{display:grid;grid-template-columns:28px 1fr auto;gap:12px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:8px 0}
-.row.off{opacity:.65}.t{font-weight:700}.m{font-size:12.5px;color:var(--muted)}
-.tag{font-size:11px;font-weight:800;border-radius:99px;padding:2px 8px;margin-left:6px;background:#eef1f7;color:#475467}.tag.a{background:#fff6e0;color:#8a5a00}.tag.g{background:#e6f8ee;color:#126b3a}
-.sw{position:relative;width:46px;height:26px}.sw input{opacity:0;position:absolute;inset:0;cursor:pointer;margin:0;z-index:2}.sw i{position:absolute;inset:0;background:#cfd6e4;border-radius:99px;transition:.2s}.sw i::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s}.sw input:checked+i{background:var(--blue)}.sw input:checked+i::after{left:23px}
-.ex{grid-column:1/-1;display:none;gap:10px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));padding-top:8px;border-top:1px dashed var(--line)}.row.open .ex{display:grid}
-label{display:grid;gap:4px;font-size:12px;font-weight:700;color:var(--muted)}input,textarea{font:inherit;border:1px solid var(--line);border-radius:9px;padding:8px 10px;background:#fff;color:var(--ink);width:100%}textarea{min-height:64px}
-.b{border:0;border-radius:9px;padding:9px 16px;font-weight:700;cursor:pointer;background:var(--blue);color:#fff}.b.g{background:#eef1f7;color:var(--ink)}
-.bar{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--line);padding:12px 16px;display:flex;gap:10px;justify-content:flex-end;align-items:center;margin:20px -16px 0}
-.mv{display:grid}.mv button{border:0;background:none;cursor:pointer;color:var(--muted);line-height:1;padding:2px}
-#st{color:var(--muted)}.note{background:#fff8e6;border:1px solid #f5d98b;border-radius:12px;padding:10px 14px;font-size:13.5px;margin:12px 0}
-</style></head><body><header><strong>JulaDirect · Admin · Homepage sections</strong><nav><a href="index.html">Back to control center</a></nav></header>
+<script src="../js/jd-theme.js"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>JulaDirect · Homepage sections</title><link rel="stylesheet" href="../css/admin.css?v=1">
+<link rel="stylesheet" href="../css/admin-ui.css?v=1">
+</head><body class="admin-page" data-admin-key="home-sections" data-admin-title="Homepage sections">
+<script src="../js/admin-nav.js?v=1"></script>
+<script src="../js/admin-shell.js?v=1"></script>
 <main class="wrap"><h1>Homepage sections</h1><p>Switch sections on or off, reorder them, and curate the ones that need a person. <span class="tag g">auto</span> fills itself from live listings. <span class="tag a">curated</span> stays hidden until you switch it on.</p>
 <div id="st" role="status">Checking administrator access…</div><div class="note" id="nt" hidden></div><div id="list"></div>
 <div class="bar" id="bar" hidden><span id="msg"></span><button class="b g" id="reset">Reset to defaults</button><button class="b" id="save">Save changes</button></div></main>

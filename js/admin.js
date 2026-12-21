@@ -610,9 +610,14 @@
     }
 
 
+    /* pages that became standalone: any old link or tile that asks for them goes to the real page */
+    const STANDALONE = { analytics: "analytics.html", affiliate: "affiliates.html" };
+
     function openPage(
         page
     ) {
+
+        if (STANDALONE[page]) { window.location.href = STANDALONE[page]; return; }
 
         $$(".admin-section")
             .forEach(
@@ -729,7 +734,7 @@
     }
 
 
-    $$(".admin-nav-item")
+    $$(".admin-nav-item[data-page]")
         .forEach(
             button =>
                 button.addEventListener(
