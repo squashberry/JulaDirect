@@ -6,9 +6,12 @@ BEGIN;
 
 DO $$
 DECLARE
-  v_settings_count bigint;
-  v_payments_count bigint;
-  v_events_count bigint;
+  v_settings_before bigint;
+  v_payments_before bigint;
+  v_events_before bigint;
+  v_settings_after bigint;
+  v_payments_after bigint;
+  v_events_after bigint;
   r record;
   v_definition text;
 BEGIN
@@ -24,9 +27,9 @@ BEGIN
     RAISE EXCEPTION 'Expected JulaDirect compatibility views are missing; refusing partial rename';
   END IF;
 
-  SELECT count(*) INTO v_settings_count FROM public.gambasket_finance_settings;
-  SELECT count(*) INTO v_payments_count FROM public.gambasket_payments;
-  SELECT count(*) INTO v_events_count FROM public.gambasket_payment_events;
+  SELECT count(*) INTO v_settings_before FROM public.gambasket_finance_settings;
+  SELECT count(*) INTO v_payments_before FROM public.gambasket_payments;
+  SELECT count(*) INTO v_events_before FROM public.gambasket_payment_events;
 
   DROP VIEW public.juladirect_finance_settings;
   DROP VIEW public.juladirect_payment_events;
@@ -90,13 +93,13 @@ BEGIN
     EXECUTE v_definition;
   END LOOP;
 
-  SELECT count(*) INTO v_settings_count FROM public.juladirect_finance_settings;
-  SELECT count(*) INTO v_payments_count FROM public.juladirect_payments;
-  SELECT count(*) INTO v_events_count FROM public.juladirect_payment_events;
+  SELECT count(*) INTO v_settings_after FROM public.juladirect_finance_settings;
+  SELECT count(*) INTO v_payments_after FROM public.juladirect_payments;
+  SELECT count(*) INTO v_events_after FROM public.juladirect_payment_events;
 
-  IF v_settings_count <> (SELECT count(*) FROM public.juladirect_finance_settings)
-     OR v_payments_count <> (SELECT count(*) FROM public.juladirect_payments)
-     OR v_events_count <> (SELECT count(*) FROM public.juladirect_payment_events) THEN
+  IF v_settings_before <> v_settings_after
+     OR v_payments_before <> v_payments_after
+     OR v_events_before <> v_events_after THEN
     RAISE EXCEPTION 'Finance table row-count verification failed';
   END IF;
 
