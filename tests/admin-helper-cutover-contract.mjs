@@ -17,5 +17,9 @@ assert.match(migration, /RAISE EXCEPTION 'Legacy admin helper remains in a store
 assert.match(migration, /CREATE OR REPLACE FUNCTION public\.is_gambasket_admin/);
 assert.match(migration, /SELECT public\.is_juladirect_admin\(\)/);
 assert.doesNotMatch(migration, /DELETE FROM public\.|TRUNCATE|DROP TABLE/i);
+assert.doesNotMatch(businessBootstrap, /is_gambasket_admin/);
+assert.doesNotMatch(messagingRepair, /is_gambasket_admin/);
+assert.match(businessBootstrap, /is_juladirect_admin/);
+assert.match(messagingRepair, /is_juladirect_admin/);
 
 console.log("JulaDirect admin helper cutover contract passed.");
