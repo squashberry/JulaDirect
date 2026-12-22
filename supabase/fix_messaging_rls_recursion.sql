@@ -20,28 +20,9 @@ AS $$
     );
 $$;
 
-CREATE OR REPLACE FUNCTION public.is_gambasket_admin(
-    p_user_id UUID
-)
-RETURNS BOOLEAN
-LANGUAGE sql
-STABLE
-SECURITY DEFINER
-SET search_path = ''
-AS $$
-    SELECT EXISTS (
-        SELECT 1
-        FROM public.user_roles AS role
-        WHERE role.user_id = p_user_id
-          AND role.role_id = 'admin'
-          AND role.is_active = TRUE
-    );
-$$;
 
 REVOKE ALL ON FUNCTION public.is_conversation_participant(UUID, UUID) FROM PUBLIC;
-REVOKE ALL ON FUNCTION public.is_gambasket_admin(UUID) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.is_conversation_participant(UUID, UUID) TO authenticated;
-GRANT EXECUTE ON FUNCTION public.is_gambasket_admin(UUID) TO authenticated;
 
 -- Replace every known version of the self-referencing participant policies.
 DROP POLICY IF EXISTS "Participants can view conversation" ON public.conversations;
@@ -66,7 +47,7 @@ FOR SELECT
 TO authenticated
 USING (
     public.is_conversation_participant(id, auth.uid())
-    OR public.is_gambasket_admin(auth.uid())
+    OR public.is_juladirect_admin()
 );
 
 -- Conversations and participants are created only by the existing
@@ -83,7 +64,7 @@ FOR SELECT
 TO authenticated
 USING (
     public.is_conversation_participant(conversation_id, auth.uid())
-    OR public.is_gambasket_admin(auth.uid())
+    OR public.is_juladirect_admin()
 );
 
 CREATE POLICY "Participants can update own read state"
@@ -92,11 +73,11 @@ FOR UPDATE
 TO authenticated
 USING (
     auth.uid() = user_id
-    OR public.is_gambasket_admin(auth.uid())
+    OR public.is_juladirect_admin()
 )
 WITH CHECK (
     auth.uid() = user_id
-    OR public.is_gambasket_admin(auth.uid())
+    OR public.is_juladirect_admin()
 );
 
 CREATE POLICY "Conversation participants and admins can select messages"
@@ -105,7 +86,7 @@ FOR SELECT
 TO authenticated
 USING (
     public.is_conversation_participant(conversation_id, auth.uid())
-    OR public.is_gambasket_admin(auth.uid())
+    OR public.is_juladirect_admin()
 );
 
 CREATE POLICY "Conversation participants can send messages"
