@@ -365,3 +365,23 @@ html.dark .ov-card--queue .adc-card.is-hot .adc-n{background:#3a2412;color:#ffb0
 .ov-card--chart{display:flex;flex-direction:column}.ov-card--chart .ov-chart{flex:1;display:flex;flex-direction:column;justify-content:center}
 #ovTools .adc-grp{display:grid;gap:2px;align-content:start}
 #ovTools .adc-tool{display:block;width:100%;text-align:left;border:0;background:none;padding:8px 10px;font-weight:600;font-size:13.5px;cursor:pointer}
+
+/* ===== Cross-check fixes ===== */
+/* an empty-state inside any grid always takes the whole row */
+.admin-page .admin-grid>.admin-empty,.admin-page .admin-plan-grid>.admin-empty,.admin-page [class*="-grid"]>.admin-empty:only-child{grid-column:1/-1}
+html.dark .admin-page .admin-empty{background:var(--surface);border-color:var(--border);color:var(--text-secondary)}
+/* forms rendered by the Trust & Safety and Growth panels */
+.admin-page #businessGrowthContent form,.admin-page #businessTrustContent form{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;align-items:end}
+.admin-page #businessGrowthContent form textarea,.admin-page #businessTrustContent form textarea{grid-column:1/-1}
+.admin-page #businessGrowthContent input,.admin-page #businessGrowthContent select,.admin-page #businessGrowthContent textarea,
+.admin-page #businessTrustContent input,.admin-page #businessTrustContent select,.admin-page #businessTrustContent textarea,
+.admin-page #campaignForm input,.admin-page #campaignForm textarea{width:100%;box-sizing:border-box;border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:12px;padding:11px 12px;font:inherit;min-height:42px}
+.admin-page #businessGrowthContent button,.admin-page #businessTrustContent button{font:inherit}
+.admin-page input[type=file]{width:100%;box-sizing:border-box;border:1px dashed var(--border);background:var(--surface-secondary);border-radius:12px;padding:10px;color:var(--text-secondary);font:inherit}
+.admin-page input[type=file]::file-selector-button{border:0;background:var(--surface);border:1px solid var(--border);color:var(--text);border-radius:9px;padding:7px 12px;margin-right:10px;font-weight:600;cursor:pointer}
+.admin-page #businessTrustContent,.admin-page #businessGrowthContent{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.admin-page #businessTrustContent button,.admin-page #businessGrowthContent button{border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:11px;padding:10px 14px;font-weight:700;font-size:13px;cursor:pointer;line-height:1.2}
+.admin-page #businessTrustContent button:hover,.admin-page #businessGrowthContent button:hover{border-color:#1451e6;color:#1451e6}
+.admin-page #businessTrustContent form button[type=submit],.admin-page #businessGrowthContent form button[type=submit],.admin-page #businessGrowthContent form button:not([type]){background:#1451e6;border-color:#1451e6;color:#fff;justify-self:start}
+.admin-page #businessTrustContent form button[type=submit]:hover,.admin-page #businessGrowthContent form button[type=submit]:hover{background:#0f43c2;color:#fff}
+.admin-page #businessGrowthContent .admin-card>form{padding:14px 18px}

@@ -587,6 +587,8 @@
     const pageTitles = {
 
         overview:"Overview",
+        "business-trust":"Trust & Safety",
+        "business-growth":"Growth tools",
         users:"Users",
         sellers:"Sellers",
         products:"Products",
@@ -702,6 +704,7 @@
 
 
         if (embedItem) { AdminEmbed.open(embedItem.k, query); return; }
+        if (window.AdminBusiness && window.AdminBusiness[page]) window.AdminBusiness[page]();
         try { if (!isEmbed) history.replaceState(null, "", page === "overview" ? location.pathname : "?page=" + page); } catch (e) {}
 
         switch (page) {

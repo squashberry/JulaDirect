@@ -37,6 +37,8 @@
   };
 
   /* title, icon, and either page (inside the console) or href (its own page) */
+  /* the console fills these small count badges in (admin.js writes to them by id) */
+  var COUNTS = { users: "countUsers", products: "countProducts", orders: "countOrders", workers: "countWorkers", moderation: "countReports", websites: "countWebsites" };
   var GROUPS = [
     { t: "Overview", items: [
       { k: "overview", t: "Overview", i: "grid", page: "overview" },
@@ -57,6 +59,7 @@
     { t: "Trust & support", items: [
       { k: "workers", t: "Worker applications", i: "brief", page: "workers" },
       { k: "moderation", t: "Moderation", i: "flag", page: "moderation" },
+      { k: "business-trust", t: "Trust & Safety", i: "shield", page: "business-trust" },
       { k: "messages", t: "Messages", i: "comment", page: "messages" },
       { k: "reviews", t: "Reviews", i: "star", page: "reviews" },
       { k: "voice-notes", t: "Voice descriptions", i: "mic", href: "voice-notes.html" }
@@ -74,6 +77,7 @@
       { k: "banners", t: "Banners", i: "image", href: "banners.html", full: true },
       { k: "announcement", t: "Announcement strip", i: "mega", href: "announcement.html", full: true },
       { k: "popups", t: "Popups & promos", i: "popup", href: "popups.html", full: true },
+      { k: "business-growth", t: "Growth tools", i: "chart", page: "business-growth" },
       { k: "websites", t: "Business websites", i: "globe", page: "websites" },
       { k: "affiliates", t: "Affiliate programme", i: "link", href: "affiliates.html" }
     ] },
@@ -95,7 +99,7 @@
     return GROUPS.map(function (g) {
       return '<div class="admin-nav-label">' + esc(g.t) + '</div>' + g.items.map(function (x) {
         var on = x.k === active, cls = "admin-nav-item" + (on ? " active" : "");
-        if (x.page && ctx === "console") return '<button class="' + cls + '" data-page="' + x.page + '" type="button">' + icon(x.i) + '<span>' + esc(x.t) + '</span></button>';
+        if (x.page && ctx === "console") return '<button class="' + cls + '" data-page="' + x.page + '" type="button">' + icon(x.i) + '<span>' + esc(x.t) + '</span>' + (COUNTS[x.k] ? '<em id="' + COUNTS[x.k] + '">0</em>' : "") + '</button>';
         /* tools that live on their own page are mounted inside the console (no reload); the three that need the storefront scripts stay full pages */
         if (x.href && !x.full && ctx === "console") return '<button class="' + cls + '" data-page="embed:' + x.k + '" type="button">' + icon(x.i) + '<span>' + esc(x.t) + '</span></button>';
         var href = x.page || (x.href && !x.full) ? "index.html?page=" + (x.page || x.k) : x.href;

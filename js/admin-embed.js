@@ -48,6 +48,7 @@
     Array.prototype.forEach.call(doc.querySelectorAll('link[rel="stylesheet"]'), function (l) { ensureStyle(l.getAttribute("href")); });
     h.innerHTML = "";
     h.setAttribute("data-admin-key", key);
+    if (h.parentNode) h.parentNode.setAttribute("data-admin-key", key);   /* page-specific rules are written as [data-admin-key=x] .asc */
     var scripts = [];
     Array.prototype.forEach.call(doc.head.querySelectorAll("style"), function (st) { h.appendChild(document.importNode(st, true)); });
     Array.prototype.forEach.call(doc.body.childNodes, function (n) {
@@ -71,7 +72,7 @@
     return true;
   }
 
-  function close() { token++; current = null; var h = host(); if (h) { h.innerHTML = ""; h.removeAttribute("data-admin-key"); } }
+  function close() { token++; current = null; var h = host(); if (h) { h.innerHTML = ""; h.removeAttribute("data-admin-key"); if (h.parentNode) h.parentNode.removeAttribute("data-admin-key"); } }
   function reload() { if (current) open(current.key, current.query); }
 
   /* toasts, drawers and scrims a tool appends to <body> belong inside the tool's own styling scope */

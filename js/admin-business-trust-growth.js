@@ -103,11 +103,10 @@
     }
 
     function setup() {
-        const nav = $("#adminNav"), main = $(".admin-main");
-        if (!nav || !main || $("#businessTrustContent")) return;
-        nav.insertAdjacentHTML("beforeend", '<div class="admin-nav-label">TRUST &amp; GROWTH</div><button class="admin-nav-item" data-page="business-trust" type="button"><span class="admin-nav-icon"><svg viewBox="0 0 24 24"><path d="M12 3 20 6v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3Z" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></span><span>Trust &amp; Safety</span></button><button class="admin-nav-item" data-page="business-growth" type="button"><span class="admin-nav-icon"><svg viewBox="0 0 24 24"><path d="M4 19V9M10 19V5M16 19v-8M22 19V3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><span>Growth tools</span></button>');
+        const main = $(".admin-page-content");
+        if (!main || $("#businessTrustContent")) return;
         main.insertAdjacentHTML("beforeend", '<section class="admin-section" data-section="business-trust"><div class="admin-page-heading"><div><div class="admin-heading-label">TRUST &amp; SAFETY</div><h1>Trust &amp; Safety</h1><p>Verification, reports, disputes, and account actions are server-authorized and audited.</p></div></div><p class="business-admin-notice" role="status"></p><div id="businessTrustContent" class="admin-grid"></div></section><section class="admin-section" data-section="business-growth"><div class="admin-page-heading"><div><div class="admin-heading-label">GROWTH</div><h1>Growth tools</h1><p>Featured products, campaigns, seller promotions, and targeted notifications.</p></div></div><p class="business-admin-notice" role="status"></p><div id="businessGrowthContent" class="admin-grid"></div></section>');
-        nav.querySelectorAll('[data-page="business-trust"],[data-page="business-growth"]').forEach(button => button.addEventListener("click", () => { activate(button.dataset.page); button.dataset.page === "business-trust" ? loadTrust() : loadGrowth(); }));
+        window.AdminBusiness = { "business-trust": loadTrust, "business-growth": loadGrowth };
     }
     document.addEventListener("DOMContentLoaded", setup);
 })();
