@@ -68,7 +68,7 @@ assert.match(webhookFn, /juladirect_process_modempay_transfer_event/);
 assert.ok(payoutFn.includes("/v1/transfers"));
 assert.match(payoutFn, /Idempotency-Key/);
 assert.match(payoutFn, /juladirect_release_due_seller_funds/);
-assert.match(deliveryFn, /GAMBASKET_OTP_PEPPER/);
+assert.match(deliveryFn, /JULADIRECT_OTP_PEPPER/);
 assert.match(deliveryFn, /juladirect_confirm_delivery_with_otp/);
 assert.ok(refundFn.includes("/v1/transactions/refund"));
 assert.match(refundFn, /juladirect_mark_refund_provider_pending/);
@@ -80,6 +80,9 @@ for (const source of [checkoutFn, webhookFn, payoutFn, deliveryFn, refundFn, con
 }
 
 assert.match(checkoutUi, /payment_method: payment/);
+const storeBridge = await read("supabase/functions/juladirect-store-bridge/index.ts");
+assert.match(storeBridge, /functions\/v1\/juladirect-modempay-checkout/);
+assert.doesNotMatch(storeBridge, /functions\/v1\/gambasket-modempay-checkout/);
 assert.doesNotMatch(checkoutUi, /gambasket_cod_checkout_eligibility|cash_on_delivery/i);
 const checkoutPage = await read("checkout.html");
 assert.doesNotMatch(checkoutPage, /id="cod"/i);
