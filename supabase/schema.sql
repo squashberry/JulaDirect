@@ -626,7 +626,7 @@ BEGIN
 
     RETURN NEW;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = '';
 
 -- Trigger to hook auth.users signup to public.profiles
 DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
@@ -643,7 +643,7 @@ BEGIN
         WHERE user_id = p_user_id AND role_id = p_role AND is_active = TRUE
     );
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = '';
 
 -- Helper function: Check if user has a specific permission
 CREATE OR REPLACE FUNCTION public.has_permission(p_user_id UUID, p_permission VARCHAR)
@@ -658,7 +658,7 @@ BEGIN
           AND (rp.permission_id = p_permission OR ur.role_id = 'admin')
     );
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = '';
 
 -- CRITICAL ATOMIC FUNCTION: Atomic Delivery Job Claiming
 -- Prevents race conditions when multiple drivers click "Accept" simultaneously
@@ -737,7 +737,7 @@ BEGIN
         'order_id', v_request.order_id
     );
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = '';
 
 -- ============================================================================
 -- 13. ROW LEVEL SECURITY (RLS) POLICIES
