@@ -1,7 +1,7 @@
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "https://juladirect.com",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-modem-signature, x-gambasket-cron-secret",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-modem-signature, x-juladirect-cron-secret",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
   "Vary": "Origin"
 };
@@ -69,7 +69,7 @@ function safeProviderMessage(value: unknown) {
 Deno.serve((req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "GET") return json({ error: "Method not allowed" }, 405);
-  const ready = Boolean(env("MODEMPAY_API_KEY") && env("MODEMPAY_WEBHOOK_SECRET") && env("GAMBASKET_OTP_PEPPER"));
+  const ready = Boolean(env("MODEMPAY_API_KEY") && env("MODEMPAY_WEBHOOK_SECRET") && env("JULADIRECT_OTP_PEPPER"));
   const checkout = ready && env("MODEMPAY_CHECKOUT_ENABLED") === "true";
   const payouts = ready && env("MODEMPAY_PAYOUTS_ENABLED") === "true";
   const refunds = ready && env("MODEMPAY_REFUNDS_ENABLED") === "true";
