@@ -22,12 +22,12 @@ assert.match(migration, /commission_rate/);
 assert.match(migration, /interval '24 hours'/);
 
 assert.match(migration, /gambasket_guard_order_payment_method/);
-assert.match(migration, /juladirect_process_modempay_charge/);
-assert.match(migration, /juladirect_process_modempay_transfer_event/);
+assert.match(migration, /gambasket_process_modempay_charge/);
+assert.match(migration, /gambasket_process_modempay_transfer_event/);
 assert.match(migration, /gambasket_issue_delivery_otp/);
 assert.match(migration, /juladirect_confirm_delivery_with_otp/);
 assert.match(migration, /gambasket_queue_automatic_payouts/);
-assert.match(migration, /juladirect_release_due_seller_funds/);
+assert.match(migration, /gambasket_release_due_seller_funds/);
 assert.match(migration, /juladirect_finalize_modempay_refund/);
 assert.match(codMigration, /seller_cod_commission_reservations/);
 assert.match(codMigration, /seller_fund_cod_commission_reserve/);
