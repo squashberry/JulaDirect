@@ -1,0 +1,19 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const migration = await readFile(
+  new URL("../supabase/migrations/20261222245000_juladirect_admin_policy_cutover.sql", import.meta.url),
+  "utf8"
+);
+
+assert.match(migration, /CREATE OR REPLACE FUNCTION public\.is_juladirect_admin/);
+assert.match(migration, /CREATE OR REPLACE FUNCTION public\.has_role/);
+assert.match(migration, /ALTER POLICY/);
+assert.match(migration, /pg_get_functiondef/);
+assert.match(migration, /RAISE EXCEPTION 'Legacy admin helper remains in an RLS policy'/);
+assert.match(migration, /RAISE EXCEPTION 'Legacy admin helper remains in a stored routine'/);
+assert.match(migration, /CREATE OR REPLACE FUNCTION public\.is_gambasket_admin/);
+assert.match(migration, /SELECT public\.is_juladirect_admin\(\)/);
+assert.doesNotMatch(migration, /DELETE FROM public\.|TRUNCATE|DROP TABLE/i);
+
+console.log("JulaDirect admin helper cutover contract passed.");
