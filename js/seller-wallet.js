@@ -165,7 +165,7 @@
         : "Withdrawal request recorded and funds reserved.";
       if (payoutId) {
         try {
-          const { data: transfer, error: transferError } = await window.supabaseClient.functions.invoke("gambasket-modempay-payouts", {
+          const { data: transfer, error: transferError } = await window.supabaseClient.functions.invoke("juladirect-modempay-payouts", {
             body: { action: "process", payout_id: payoutId }
           });
           if (transferError) {
