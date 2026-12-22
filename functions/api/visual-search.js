@@ -102,7 +102,7 @@ function allowedImageUrl(value) {
   let url;
   try { url = new URL(value); } catch { return false; }
   if (url.protocol !== "https:") return false;
-  if (url.hostname === "res.cloudinary.com" || url.hostname === "images.unsplash.com") return true;
+  if (url.hostname === "images.unsplash.com") return true;
   if (url.hostname.endsWith(".supabase.co") && url.pathname.startsWith("/storage/v1/object/public/")) return true;
   return false;
 }
