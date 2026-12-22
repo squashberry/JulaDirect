@@ -43,7 +43,7 @@ async function head(){
  try{cnt.comm=rows(await call("admin_list_affiliate_conversions",{p_status:"pending"},{p_status:"pending",p_limit:200})).length}catch(e){cnt.comm=0}
  try{cnt.pay=rows(await call("admin_list_affiliate_payouts",{p_status:"requested"},{p_status:"requested",p_limit:200})).length}catch(e){cnt.pay=0}
  tabs();warn()}
-async function warn(){let r=null;try{const {data}=await c.from("gambasket_finance_settings").select("commission_rate").maybeSingle();r=data&&N(data.commission_rate)}catch(e){}
+async function warn(){let r=null;try{const {data}=await c.from("juladirect_finance_settings").select("commission_rate").maybeSingle();r=data&&N(data.commission_rate)}catch(e){}
  const d=S&&N(S.default_commission_rate);$("#warn").innerHTML=(r!=null&&d&&d>=r)?`<div class="af-warn"><b>Check your margin.</b> The default affiliate rate (${d}%) is as high as JulaDirect's own commission (${r}%). If affiliate commission is paid on top of an order's price, JulaDirect earns nothing on referred sales. Lower the rate in Settings or make sure it is only counted on JulaDirect's share.</div>`:""}
 function empty(t){return `<div class="ap-empty">${t}</div>`}
 async function show(){pane.innerHTML='<div class="ap-empty">Loading…</div>';try{await ({apps,aff,comm,pay,set})[tab]()}catch(e){pane.innerHTML=empty(missing(e)?"This part is not set up yet. Apply the latest affiliate migration.":esc(e.message||"Could not load."))}}
