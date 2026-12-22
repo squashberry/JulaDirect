@@ -15,6 +15,10 @@ This register is the release gate for the JulaDirect pre-launch rebuild. A sourc
 
 ## Static audit findings — 22 December 2026
 
+- [x] **JWT metadata authorization review (source-level).** The tracked migrations do not use `raw_user_meta_data` / `user_metadata` claims for authorization; the only match seeds profile fields on signup. Role checks use the `user_roles` / permission tables and security-definer helpers. Live RLS still requires verification.
+
+- [x] **SECURITY DEFINER search-path audit (source-level).** Across all 69 tracked Supabase migrations, seven admin banner/popup RPCs used `search_path = public`; a new migration pins those functions to an empty search path. The bootstrap schema snapshot's four older SECURITY DEFINER functions are also pinned. The change is committed but not applied to the live project.
+
 - [x] **Authentication now fails closed.** Signup and login no longer fabricate `dev-user` identities when Supabase is missing or misconfigured; a dedicated contract test enforces this behavior.
 
 These are source-level findings, not claims about the live Supabase deployment. They are release blockers until resolved and tested.
