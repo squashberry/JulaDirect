@@ -502,7 +502,7 @@ Deno.serve(async (req: Request) => {
           throw error;
         }
       }
-      const paymentResponse = await fetch(supabaseUrl() + "/functions/v1/gambasket-modempay-checkout", {
+      const paymentResponse = await fetch(supabaseUrl() + "/functions/v1/juladirect-modempay-checkout", {
         method: "POST",
         headers: {
           apikey: serviceKey(),
