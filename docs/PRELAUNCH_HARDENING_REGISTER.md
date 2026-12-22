@@ -10,7 +10,7 @@ This register is the release gate for the JulaDirect pre-launch rebuild. A sourc
 - [x] The upload endpoint authenticates the user and checks active seller/supplier/admin role membership before accepting a product image.
 - [x] The product image read endpoint validates generated object-key format and serves R2 objects with immutable caching and `nosniff`.
 - [x] Seller UI no longer fabricates an approved seller profile when the profile lookup fails; seller access now fails closed.
-- [x] Obsolete Cloudinary browser configuration and the Cloudinary signing-function source were removed from the migration branch. Static Open Graph/profile fallback URLs still reference Cloudinary in `js/jd-food-page.js`, `js/jd-product.js` and `js/jd-profile.js`; replace or migrate those assets before release.
+- [x] Obsolete Cloudinary browser configuration, signing-function source, and remaining static Open Graph/profile fallback URLs were removed from the JulaDirect runtime. Social previews now use a JulaDirect-owned repository asset; the product upload path uses Cloudflare R2.
 - [x] The README now describes the R2 architecture, separates SquashberryPro builder identity from JulaDirect marketplace identity, and labels remaining legacy backend names as migration debt.
 
 ## Static audit findings — 22 December 2026
