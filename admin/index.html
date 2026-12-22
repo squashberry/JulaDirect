@@ -372,358 +372,72 @@
                      OVERVIEW
                 =========================================== -->
 
-                <section
-                    class="admin-section active"
-                    data-section="overview"
-                >
-
-                    <div class="admin-page-heading">
-
-                        <div>
-
-                            <div class="admin-heading-label">
-                                CONTROL CENTER
+                <section class="admin-section active" data-section="overview">
+                    <div class="ov">
+                        <header class="ov-head">
+                            <div>
+                                <small id="ovDate"></small>
+                                <h1 id="ovHello">Welcome back</h1>
+                                <p>Here is how JulaDirect is doing, and what is waiting for you.</p>
                             </div>
+                            <div class="ov-head__tools">
+                                <div class="ov-seg" id="ovPer" role="group" aria-label="Period"></div>
+                                <button id="refreshAll" class="ov-btn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg><span>Refresh</span></button>
+                            </div>
+                        </header>
 
-                            <h1>
-                                Platform overview
-                            </h1>
+                        <div class="ov-kpis" id="ovKpis"><article class="ov-kpi"><span>Gross sales</span><b id="ovGross">–</b><em id="ovGrossD"></em></article><article class="ov-kpi"><span>Orders</span><b id="ovOrders">–</b><em id="ovOrdersD"></em></article><article class="ov-kpi"><span>New accounts</span><b id="ovUsers">–</b><em id="ovUsersD"></em></article><article class="ov-kpi"><span>Active buyers</span><b id="ovBuyers">–</b><em id="ovBuyersD"></em></article></div>
 
-                            <p>
-                                Live command view across the entire JulaDirect marketplace.
-                            </p>
-
+                        <div class="ov-grid">
+                            <section class="ov-card ov-card--chart">
+                                <header><div><h2>Sales and orders</h2><span id="ovChartSub">Paid sales per day</span></div>
+                                    <button class="ov-link" type="button" data-open-section="embed:analytics">Full analytics</button></header>
+                                <div id="mainChart" class="ov-chart asc"></div>
+                            </section>
+                            <section class="ov-card ov-card--queue">
+                                <header><div><h2>Needs your attention</h2><span>Things waiting on you</span></div></header>
+                                <div id="ovQueue"></div>
+                            </section>
                         </div>
 
-                        <button
-                            id="refreshAll"
-                            class="admin-primary-button"
-                            type="button"
-                        >
-                            Refresh data
-                        </button>
+                        <section class="ov-card ov-today">
+                            <header><div><h2>Today</h2><span>Since midnight</span></div></header>
+                            <div id="ovToday"></div>
+                        </section>
 
+                        <div class="ov-glance" aria-label="Platform at a glance">
+                            <div><span>Marketplace value</span><b id="statGMV">D 0</b></div>
+                            <div><span>Registered users</span><b id="statUsers">0</b></div>
+                            <div><span>Products</span><b id="statProducts">0</b></div>
+                            <div><span>Orders recorded</span><b id="statOrders">0</b></div>
+                            <div><span>Delivery queue</span><b id="statDeliveries">0</b></div>
+                            <div><span>Awaiting review</span><b id="statAttention">0</b></div>
+                        </div>
+
+                        <div class="ov-grid ov-grid--3">
+                            <section class="ov-card">
+                                <header><div><h2>Quick actions</h2><span>Jump straight in</span></div></header>
+                                <div class="ov-acts"><button class="ov-act" data-open-section="users" type="button"><span class="ov-act__i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.5 3.2-5.5 6.5-5.5s5.9 2 6.5 5.5M17 11a3 3 0 1 0-1-5.8M18 14.7c2 .5 3.2 2.3 3.5 5.3"/></svg></span><span><b>Manage users</b><small>Accounts and roles</small></span></button><button class="ov-act" data-open-section="products" type="button"><span class="ov-act__i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 7v10l8 4 8-4V7Z"/><path d="M4 7l8 4 8-4M12 11v10"/></svg></span><span><b>Moderate products</b><small>Approve or reject listings</small></span></button><button class="ov-act" data-open-section="workers" type="button"><span class="ov-act__i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 13h18"/></svg></span><span><b>Review applications</b><small>Couriers and workers</small></span></button><button class="ov-act" data-open-section="deliveries" type="button"><span class="ov-act__i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h11v10H3zM14 9h4l3 3v4h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg></span><span><b>Delivery command</b><small>Live jobs and couriers</small></span></button><button class="ov-act" data-open-section="promotions" type="button"><span class="ov-act__i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 5 5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/></svg></span><span><b>Create promotion</b><small>Discounts and offers</small></span></button><button class="ov-act" data-open-section="settings" type="button"><span class="ov-act__i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg></span><span><b>Platform settings</b><small>Fees, plans and rules</small></span></button></div>
+                            </section>
+                            <section class="ov-card">
+                                <header><div><h2>Money watch</h2><span>What JulaDirect owes and holds</span></div>
+                                    <button class="ov-link" type="button" data-open-section="embed:finance">Finance</button></header>
+                                <div id="ovMoney"></div>
+                            </section>
+                            <section class="ov-card">
+                                <header><div><h2>Recent activity</h2><span>Latest admin actions</span></div>
+                                    <button class="ov-link" type="button" data-open-section="logs">All logs</button></header>
+                                <div id="activityFeed" class="admin-activity-feed"></div>
+                            </section>
+                        </div>
+
+                        <section class="ov-card">
+                            <header><div><h2>All tools</h2><span>Everything in the console, grouped</span></div></header>
+                            <div id="ovTools"></div>
+                        </section>
+                        <div id="adcRoot" hidden></div>
                     </div>
-
-
-                    <div id="adcRoot"></div>
-
-                    <div class="admin-kpi-grid">
-
-                        <article class="admin-kpi">
-
-                            <span>
-                                Marketplace GMV
-                            </span>
-
-                            <strong id="statGMV">
-                                D 0
-                            </strong>
-
-                            <small>
-                                Total recorded order value
-                            </small>
-
-                        </article>
-
-
-                        <article class="admin-kpi">
-
-                            <span>
-                                Registered users
-                            </span>
-
-                            <strong id="statUsers">
-                                0
-                            </strong>
-
-                            <small>
-                                Active marketplace accounts
-                            </small>
-
-                        </article>
-
-
-                        <article class="admin-kpi">
-
-                            <span>
-                                Products
-                            </span>
-
-                            <strong id="statProducts">
-                                0
-                            </strong>
-
-                            <small>
-                                Marketplace listings
-                            </small>
-
-                        </article>
-
-
-                        <article class="admin-kpi">
-
-                            <span>
-                                Orders
-                            </span>
-
-                            <strong id="statOrders">
-                                0
-                            </strong>
-
-                            <small>
-                                Orders recorded
-                            </small>
-
-                        </article>
-
-
-                        <article class="admin-kpi">
-
-                            <span>
-                                Delivery queue
-                            </span>
-
-                            <strong id="statDeliveries">
-                                0
-                            </strong>
-
-                            <small>
-                                Open delivery jobs
-                            </small>
-
-                        </article>
-
-
-                        <article class="admin-kpi warning">
-
-                            <span>
-                                Requires attention
-                            </span>
-
-                            <strong id="statAttention">
-                                0
-                            </strong>
-
-                            <small>
-                                Pending moderation / applications
-                            </small>
-
-                        </article>
-
-                    </div>
-
-
-                    <div class="admin-dashboard-grid">
-
-                        <section class="admin-card admin-card-wide">
-
-                            <header class="admin-card-header">
-
-                                <div>
-
-                                    <span>
-                                        MARKETPLACE ACTIVITY
-                                    </span>
-
-                                    <h2>
-                                        Order value trend
-                                    </h2>
-
-                                </div>
-
-                                <select id="chartRange">
-                                    <option value="7">
-                                        7 days
-                                    </option>
-                                    <option value="30">
-                                        30 days
-                                    </option>
-                                    <option value="90">
-                                        90 days
-                                    </option>
-                                </select>
-
-                            </header>
-
-                            <div
-                                id="mainChart"
-                                class="admin-chart"
-                            ></div>
-
-                        </section>
-
-
-                        <section class="admin-card">
-
-                            <header class="admin-card-header">
-
-                                <div>
-
-                                    <span>
-                                        ADMIN
-                                    </span>
-
-                                    <h2>
-                                        Quick actions
-                                    </h2>
-
-                                </div>
-
-                            </header>
-
-
-                            <div class="admin-shortcut-grid">
-
-                                <button
-                                    data-open-section="users"
-                                    type="button"
-                                >
-                                    Manage users
-                                </button>
-
-                                <button
-                                    data-open-section="products"
-                                    type="button"
-                                >
-                                    Moderate products
-                                </button>
-
-                                <button
-                                    data-open-section="workers"
-                                    type="button"
-                                >
-                                    Review applications
-                                </button>
-
-                                <button
-                                    data-open-section="deliveries"
-                                    type="button"
-                                >
-                                    Delivery command
-                                </button>
-
-                                <button
-                                    data-open-section="websites"
-                                    type="button"
-                                >
-                                    Business websites
-                                </button>
-
-                                <button
-                                    data-open-section="promotions"
-                                    type="button"
-                                >
-                                    Create promotion
-                                </button>
-
-                            </div>
-
-                        </section>
-
-
-                        <section class="admin-card">
-
-                            <header class="admin-card-header">
-
-                                <div>
-
-                                    <span>
-                                        PLATFORM ACTIVITY
-                                    </span>
-
-                                    <h2>
-                                        Recent events
-                                    </h2>
-
-                                </div>
-
-                                <button
-                                    class="admin-text-button"
-                                    data-open-section="logs"
-                                    type="button"
-                                >
-                                    View all
-                                </button>
-
-                            </header>
-
-                            <div
-                                id="activityFeed"
-                                class="admin-activity-feed"
-                            ></div>
-
-                        </section>
-
-
-                        <section class="admin-card">
-
-                            <header class="admin-card-header">
-
-                                <div>
-
-                                    <span>
-                                        HEALTH
-                                    </span>
-
-                                    <h2>
-                                        Platform services
-                                    </h2>
-
-                                </div>
-
-                                <strong class="health-pill">
-                                    Operational
-                                </strong>
-
-                            </header>
-
-                            <div class="admin-health-list">
-
-                                <div>
-                                    <span>
-                                        Authentication
-                                    </span>
-                                    <strong>
-                                        Operational
-                                    </strong>
-                                </div>
-
-                                <div>
-                                    <span>
-                                        Database
-                                    </span>
-                                    <strong>
-                                        Operational
-                                    </strong>
-                                </div>
-
-                                <div>
-                                    <span>
-                                        Storage
-                                    </span>
-                                    <strong>
-                                        Operational
-                                    </strong>
-                                </div>
-
-                                <div>
-                                    <span>
-                                        Messaging
-                                    </span>
-                                    <strong>
-                                        Operational
-                                    </strong>
-                                </div>
-
-                            </div>
-
-                        </section>
-
-                    </div>
-
                 </section>
-
 
                 <!-- Tools that live on their own page are mounted here without leaving the console -->
                 <section class="admin-section" data-section="embed" aria-live="polite">
@@ -2419,11 +2133,13 @@
     <script src="../js/admin-nav.js?v=2"></script>
     <script src="../js/admin-shell.js?v=2"></script>
     <script src="../js/admin-embed.js?v=1"></script>
+    <script src="../js/admin-charts.js?v=2"></script>
     <script>AdminNav.render(document.getElementById("adminNav"), "overview", "console");</script>
     <script src="../js/admin.js"></script>
     <script src="../js/admin-affiliate.js"></script>
     <script src="../js/admin-business-trust-growth.js"></script>
-    <script src="../js/admin-center.js?v=1"></script>
+    <script src="../js/admin-center.js?v=2"></script>
+    <script src="../js/admin-overview.js?v=1"></script>
 
 </body>
 </html>

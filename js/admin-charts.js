@@ -10,7 +10,7 @@
   function line(o) {
     var labels = o.labels || [], S = o.series || [];
     if (!labels.length) return "";
-    var W = 720, H = o.height || 220, P = { l: 44, r: 12, t: 12, b: 26 };
+    var W = o.width || (window.innerWidth < 600 ? 380 : 720), H = o.height || (window.innerWidth < 600 ? 200 : 220), P = { l: 44, r: 12, t: 12, b: 26 };
     var max = Math.max.apply(null, [1].concat(S.reduce(function (a, s) { return a.concat(s.values.map(N)); }, [])));
     var x = function (i) { return P.l + (labels.length === 1 ? (W - P.l - P.r) / 2 : i * (W - P.l - P.r) / (labels.length - 1)); };
     var y = function (v) { return P.t + (1 - N(v) / max) * (H - P.t - P.b); };

@@ -4768,54 +4768,8 @@
     }
 
 
-    function renderOverviewChart() {
-
-        const values = [
-            18,
-            25,
-            20,
-            31,
-            43,
-            39,
-            48,
-            61,
-            57,
-            70,
-            67,
-            81
-        ];
-
-
-        const max =
-            Math.max(
-                ...values
-            );
-
-
-        $("#mainChart")
-            .innerHTML =
-            values
-                .map(
-                    value =>
-                        `
-                            <span
-                                class="admin-chart-bar"
-                                style="
-                                    height:${
-                                        Math.max(
-                                            8,
-                                            (
-                                                value /
-                                                max
-                                            ) * 100
-                                        )
-                                    }%;
-                                "
-                            ></span>
-                        `
-                )
-                .join("");
-    }
+    /* The overview chart, KPIs and money panel are drawn from real data by admin-overview.js. */
+    function renderOverviewChart() {}
 
 
     /* ========================================================

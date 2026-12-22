@@ -84,9 +84,14 @@
       '<div class="adc-sec"><div class="adc-h"><h2>Needs your attention</h2><button type="button" class="adc-link" id="adcRef">Refresh</button></div><div class="adc-q" id="adcQ2">' + Q.map(q => '<button type="button" class="adc-card" data-q="' + q.id + '" data-tone="' + q.tone + '"><b class="adc-n" id="adcN-' + q.id + '">…</b><span><strong>' + esc(q.t) + "</strong><small>" + esc(q.d) + "</small></span></button>").join("") + '</div><p class="adc-clear" id="adcClear" hidden>All clear. Nothing is waiting on you right now.</p></div>' +
       '<div class="adc-sec"><div class="adc-h"><h2>Today</h2></div><div class="adc-today" id="adcToday"><div><small>Orders</small><b id="tdO">…</b></div><div><small>Sales</small><b id="tdG">…</b></div><div><small>New users</small><b id="tdU">…</b></div><div><small>Deliveries on the road</small><b id="tdL">…</b></div></div></div>' +
       '<div class="adc-sec"><div class="adc-h"><h2>All tools</h2></div><div class="adc-tools">' + [["Review & money", ["finance.html", "affiliates.html", "catalogue.html", "products", "sellers", "workers", "moderation", "refunds.html", "earnings", "cod-reserves.html", "voice-notes.html", "restaurants.html", "giftcards.html"]], ["People & orders", ["users", "orders", "deliveries", "messages", "reviews"]], ["Storefront & growth", ["home-sections.html", "banners.html", "popups.html", "announcement.html", "featured", "categories", "promotions", "plans", "websites", "affiliate"]], ["System", ["analytics", "logs", "settings"]]].map(g => '<div class="adc-grp"><h3>' + g[0] + "</h3>" + g[1].map(k => { const p = PAGES.find(x => x[0] === k); return '<button type="button" class="adc-tool" data-go="' + k + '" data-kind="' + p[2] + '">' + esc(p[1]) + "</button>"; }).join("") + "</div>").join("") + "</div></div></section>";
-    $("#adcOpen", root).onclick = openPalette; $("#adcRef", root).onclick = load;
-    root.addEventListener("click", e => { const q = e.target.closest("[data-q]"), t = e.target.closest("[data-go]"); if (q) { const d = Q.find(x => x.id === q.dataset.q); go(d.go[0], d.go[1]); } else if (t) go(t.dataset.go, t.dataset.kind); });
-    if (window.JDApp) window.JDApp.mountInstall($("#adcInst", root));
+    /* The overview owns the layout: the queue, today strip and tool directory are moved into its cards. */
+    const place = (from, to) => { const a = $(from, root), b = $(to); if (a && b) { b.innerHTML = ""; b.appendChild(a); } };
+    place("#adcQ2", "#ovQueue"); place("#adcToday", "#ovToday");
+    const q2 = $("#ovQueue"), clr = $("#adcClear", root); if (q2 && clr) q2.appendChild(clr);
+    const tools = $(".adc-tools", root), tt = $("#ovTools"); if (tt && tools) { tt.innerHTML = ""; tt.appendChild(tools); }
+    const o = $("#adcOpen", root); if (o) o.onclick = openPalette; const rf = $("#adcRef", root); if (rf) rf.onclick = load;
+    document.addEventListener("click", e => { const q = e.target.closest("[data-q]"), t = e.target.closest("[data-go]"); if (q) { const d = Q.find(x => x.id === q.dataset.q); if (d) go(d.go[0], d.go[1]); } else if (t) go(t.dataset.go, t.dataset.kind); });
+    if (window.JDApp && $("#adcInst", root)) { const inst = $("#adcInst", root); if (tt) tt.appendChild(inst); window.JDApp.mountInstall(inst); }
   }
   const BADGE = { products: "listings", sellers: "sellers", workers: "workers", moderation: "reports", earnings: "payouts", messages: "support" };
   async function load() {
