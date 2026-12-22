@@ -53,7 +53,7 @@ BEGIN
     WHERE n.nspname = 'public'
       AND p.prokind IN ('f', 'p')
       AND p.proname NOT IN ('is_gambasket_admin', 'is_juladirect_admin', 'has_role')
-      AND pg_get_functiondef(p.oid) ~* 'is_gambasket_admin\\s*\\('
+      AND pg_get_functiondef(p.oid) ~* 'is_gambasket_admin\s*\('
   LOOP
     v_definition := pg_get_functiondef(r.oid);
     v_definition := regexp_replace(
@@ -86,7 +86,7 @@ BEGIN
     SELECT schemaname, tablename, policyname, qual, with_check
     FROM pg_policies
     WHERE (COALESCE(qual, '') || ' ' || COALESCE(with_check, ''))
-      ~* 'is_gambasket_admin\\s*\\('
+      ~* 'is_gambasket_admin\s*\('
   LOOP
     v_using := CASE WHEN r.qual IS NULL THEN NULL ELSE
       regexp_replace(r.qual, 'public\.is_gambasket_admin\(\)', 'public.is_juladirect_admin()', 'gi')
@@ -133,7 +133,7 @@ BEGIN
   IF EXISTS (
     SELECT 1 FROM pg_policies
     WHERE (COALESCE(qual, '') || ' ' || COALESCE(with_check, ''))
-      ~* 'is_gambasket_admin\\s*\\('
+      ~* 'is_gambasket_admin\s*\('
   ) THEN
     RAISE EXCEPTION 'Legacy admin helper remains in an RLS policy';
   END IF;
@@ -145,7 +145,7 @@ BEGIN
     WHERE n.nspname = 'public'
       AND p.prokind IN ('f', 'p')
       AND p.proname <> 'is_gambasket_admin'
-      AND pg_get_functiondef(p.oid) ~* 'is_gambasket_admin\\s*\\('
+      AND pg_get_functiondef(p.oid) ~* 'is_gambasket_admin\s*\('
   ) THEN
     RAISE EXCEPTION 'Legacy admin helper remains in a stored routine';
   END IF;
