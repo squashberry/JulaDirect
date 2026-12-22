@@ -15,6 +15,8 @@ This register is the release gate for the JulaDirect pre-launch rebuild. A sourc
 
 ## Static audit findings — 22 December 2026
 
+- [x] **ModemPay webhook deduplication now uses the provider event ID.** The canonical webhook reads `ModemPay-Event-Id` first, then the envelope's top-level `id`, before falling back to payload identifiers or a raw-body hash. The configured `MODEMPAY_WEBHOOK_SECRET` must still be confirmed against the exact webhook endpoint type.
+
 - [ ] **ModemPay webhook secret provenance must be verified.** `MODEMPAY_WEBHOOK_SECRET` must be the signing secret for the exact webhook endpoint configured in ModemPay. If the project uses a platform webhook endpoint, use that platform endpoint's secret; ModemPay documents it as separate from a business webhook secret.
 
 - [x] **ModemPay metadata contract mismatch corrected (temporary adapter).** Checkout/payout requests now send `juladirect_payment_id` / `juladirect_payout_id`; a JulaDirect RPC adapter maps those fields into the historical ledger routine's expected keys so signed webhooks can still reconcile the correct payment/payout. The adapter still calls the legacy ledger function and must be replaced when the physical finance schema/functions are renamed.
