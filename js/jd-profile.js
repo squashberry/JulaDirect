@@ -130,7 +130,7 @@
     const canonical = target.href;
     const description = String(d.about || d.tagline || (d.name + " on JulaDirect."))
       .replace(/\\s+/g, " ").trim().slice(0, 155);
-    const image = url(d.cover) || url(d.avatar) || "/assets/juladirect-og.svg";
+    const image = url(d.cover) || url(d.avatar) || "/JulaDirect%20Latest%20Fashion%20Styles-2.png";
     const title = d.name + (kind === "supplier" ? " — Supplier on JulaDirect" : " — Seller on JulaDirect");
     const setMeta = (type, key, value) => {
       const selector = "meta[" + type + "='" + key + "']";
