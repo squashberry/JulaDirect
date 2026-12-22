@@ -10,10 +10,12 @@ This register is the release gate for the JulaDirect pre-launch rebuild. A sourc
 - [x] The upload endpoint authenticates the user and checks active seller/supplier/admin role membership before accepting a product image.
 - [x] The product image read endpoint validates generated object-key format and serves R2 objects with immutable caching and `nosniff`.
 - [x] Seller UI no longer fabricates an approved seller profile when the profile lookup fails; seller access now fails closed.
-- [x] Obsolete Cloudinary browser configuration and the Cloudinary signing-function source were removed from the migration branch.
+- [x] Obsolete Cloudinary browser configuration and the Cloudinary signing-function source were removed from the migration branch. Static Open Graph/profile fallback URLs still reference Cloudinary in `js/jd-food-page.js`, `js/jd-product.js` and `js/jd-profile.js`; replace or migrate those assets before release.
 - [x] The README now describes the R2 architecture, separates SquashberryPro builder identity from JulaDirect marketplace identity, and labels remaining legacy backend names as migration debt.
 
 ## Static audit findings — 22 December 2026
+
+- [x] **Authentication now fails closed.** Signup and login no longer fabricate `dev-user` identities when Supabase is missing or misconfigured; a dedicated contract test enforces this behavior.
 
 These are source-level findings, not claims about the live Supabase deployment. They are release blockers until resolved and tested.
 
@@ -21,9 +23,9 @@ These are source-level findings, not claims about the live Supabase deployment. 
 - [ ] **The database migration is a compatibility layer, not a physical schema migration.** It creates three JulaDirect views over Gambasket finance tables and wrappers over Gambasket routines. This does not satisfy the requested final-state removal of legacy backend identity.
 - [ ] **Migration-ledger handling needs verification before execution.** The new SQL files insert rows directly into `supabase_migrations.schema_migrations`. Confirm the exact migration runner and ledger schema/ownership semantics. Prefer the supported migration deployment mechanism; do not manually mark a migration applied unless its SQL has actually run successfully and the runner explicitly requires that workflow.
 - [ ] **Seller plan authorization needs a server-side review.** `js/seller.js` treats `seller.role === "seller"` or `seller.role === "admin"` as sufficient for an active plan, independently of plan status. The browser check is not an authorization boundary; every product, pricing, promotion and seller-management write must enforce the intended approval/plan rules in trusted backend code.
-- [ ] **Legacy browser identities remain in runtime code.** The seller module still exports `window.GamBasketSeller` / `window.GamBasketSellerWorkspace`, reads `window.GamBasketAuth` and `window.GamBasketAuthContext`, and reads the `gambasket_seller:promotion` local-storage key. These must be traced across all pages before replacing them, including any persisted test data that should be intentionally invalidated.
+- [ ] **Legacy browser identities remain in runtime code.** Multiple modules still depend on `window.GamBasketAuth`, `window.GamBasketGuard`, `window.GamBasketSeller` and Gambasket local-storage/event names. The config file still exports temporary Gambasket aliases. These must be migrated together across JS, HTML and CSS; do not remove the aliases until every page and inline script uses the JulaDirect contract.
 - [x] **JulaDirect payment/delivery runtime identifiers are being normalized.** The canonical JulaDirect checkout, webhook, payouts, delivery-proof, config and refunds functions now use JulaDirect-named provider metadata/idempotency identifiers and the `JULADIRECT_CRON_SECRET` / `JULADIRECT_OTP_PEPPER` names. The SquashberryPro store bridge now calls `juladirect-modempay-checkout`. These secrets must be configured in the target Supabase project before deploying these functions; no live secret was changed or verified in this audit.
-- [ ] **Checkout still calls a Gambasket-named affiliate global.** The JulaDirect checkout source calls `window.GamBasketAffiliate?.clearReferral()`. Trace and rename the affiliate module/global and any referral persistence keys as one contract change.
+- [ ] **Checkout and affiliate modules still use Gambasket-named browser globals and persistence keys.** The checkout source calls `window.GamBasketAffiliate`; the affiliate module uses `gambasket_affiliate_*` storage keys. Rename the affiliate API and storage contract across all callers before removing compatibility aliases.
 - [ ] **The function-wrapper migrations have not been exercised against the live catalog.** Validate overloaded routines, defaults, return types, SECURITY DEFINER ownership/search paths, grants, trigger definitions, and dependencies in a disposable database before considering the generated wrappers safe.
 
 ## Live backend inventory — read-only inspection completed 22 December 2026
