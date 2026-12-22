@@ -6,6 +6,7 @@ on:
       - main
       - fix/security-and-backend-hardening
       - stage-a-b-product-quality
+      - migration/juladirect-brand-backend
   pull_request:
     branches:
       - main
@@ -15,7 +16,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: gambasket-validation-${{ github.ref }}
+  group: juladirect-validation-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -48,7 +49,44 @@ jobs:
           node tests/financial-foundation-contract.mjs
           node --check tests/modempay-integration-contract.mjs
           node tests/modempay-integration-contract.mjs
+          while IFS= read -r -d '' file; do
+            node --check "$file"
+            count=$((count + 1))
+          done < <(find functions -type f -name '*.js' -print0 | sort -z)
           echo "Successfully syntax-checked $count application JavaScript files plus browser test scripts."
+
+      - name: Set up Deno for Supabase Edge Function checks
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Type-check canonical JulaDirect Edge Functions
+        shell: bash
+        run: |
+          set -euo pipefail
+          count=0
+          while IFS= read -r -d '' file; do
+            deno check "$file"
+            count=$((count + 1))
+          done < <(find supabase/functions -mindepth 2 -maxdepth 2 -path '*/juladirect-*/index.ts' -print0 | sort -z)
+          test "$count" -gt 0
+          echo "Type-checked $count JulaDirect Edge Function entrypoints."
+
+      - name: Reject legacy identity in canonical JulaDirect Edge Functions
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          files = sorted(Path("supabase/functions").glob("juladirect-*/index.ts"))
+          assert files, "No canonical JulaDirect Edge Functions found."
+          failures = []
+          for path in files:
+              source = path.read_text(encoding="utf-8")
+              if re.search(r"gambasket|cloudinary", source, re.IGNORECASE):
+                  failures.append(str(path))
+          assert not failures, "Legacy backend identifiers remain in canonical functions: " + ", ".join(failures)
+          print(f"Validated clean JulaDirect identity in {len(files)} Edge Function sources.")
+          PY
 
       - name: Check inline scripts on changed workflow pages
         run: |
