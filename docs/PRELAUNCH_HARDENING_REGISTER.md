@@ -17,9 +17,9 @@ This register is the release gate for the JulaDirect pre-launch rebuild. A sourc
 
 - [x] **Refund finalization now requires a terminal provider status.** A generic API `success: true` acknowledgement no longer causes the ledger to reverse seller funds; only `completed`, `succeeded` or `refunded` does. Unknown/pending statuses remain in provider reconciliation.
 
-- [x] **ModemPay webhook deduplication now uses the provider event ID.** The canonical webhook reads `ModemPay-Event-Id` first, then the envelope's top-level `id`, before falling back to payload identifiers or a raw-body hash. The configured `MODEMPAY_WEBHOOK_SECRET` must still be confirmed against the exact webhook endpoint type.
+- [x] **ModemPay webhook event deduplication corrected.** It uses `ModemPay-Event-Id` or the envelope's top-level `id` when present; for standard account webhooks it hashes the exact signed raw body. It no longer uses `payload.id`, which identifies a charge and is reused across different event types.
 
-- [ ] **ModemPay webhook secret provenance must be verified.** `MODEMPAY_WEBHOOK_SECRET` must be the signing secret for the exact webhook endpoint configured in ModemPay. If the project uses a platform webhook endpoint, use that platform endpoint's secret; ModemPay documents it as separate from a business webhook secret.
+- [ ] **ModemPay webhook secret provenance must be verified.** The current checkout uses the standard account `/v1/payments` endpoint (no `ModemPay-Account` header and no per-payment `callback_url`), so `MODEMPAY_WEBHOOK_SECRET` must match the same account and mode's Developers → Webhooks endpoint. A platform webhook uses a separate `MODEMPAY_PLATFORM_WEBHOOK_SECRET` and is not the current checkout architecture.
 
 - [x] **ModemPay metadata contract mismatch corrected (temporary adapter).** Checkout/payout requests now send `juladirect_payment_id` / `juladirect_payout_id`; a JulaDirect RPC adapter maps those fields into the historical ledger routine's expected keys so signed webhooks can still reconcile the correct payment/payout. The adapter still calls the legacy ledger function and must be replaced when the physical finance schema/functions are renamed.
 
@@ -29,14 +29,14 @@ This register is the release gate for the JulaDirect pre-launch rebuild. A sourc
 
 - [x] **Authentication now fails closed.** Signup and login no longer fabricate `dev-user` identities when Supabase is missing or misconfigured; a dedicated contract test enforces this behavior.
 
-These are source-level findings, not claims about the live Supabase deployment. They are release blockers until resolved and tested.
+These findings combine source-level review and live verification. Any remaining unchecked item is still a release blocker.
 
 - [ ] **Legacy Edge Function source still ships beside the JulaDirect copies.** The branch tree contains seven `supabase/functions/gambasket-*` directories and seven `supabase/functions/juladirect-*` directories for the same payment/delivery operations. Determine which slugs are deployed, compare implementations and secrets, then select one canonical set. Do not delete old deployed slugs until provider callbacks and scheduled callers are moved.
 - [ ] **The database migration is a compatibility layer, not a physical schema migration.** It creates three JulaDirect views over Gambasket finance tables and wrappers over Gambasket routines. This does not satisfy the requested final-state removal of legacy backend identity.
-- [ ] **Migration-ledger handling needs verification before execution.** The new SQL files insert rows directly into `supabase_migrations.schema_migrations`. Confirm the exact migration runner and ledger schema/ownership semantics. Prefer the supported migration deployment mechanism; do not manually mark a migration applied unless its SQL has actually run successfully and the runner explicitly requires that workflow.
+- [x] **Migration-ledger mechanism verified.** Six missing tracked migrations were applied through the supported Supabase migration runner, which recorded version, name and idempotency metadata. The ledger still has historical one-off rows and one superseded COD-only source migration that need final reconciliation.
 - [ ] **Seller plan authorization needs a server-side review.** `js/seller.js` treats `seller.role === "seller"` or `seller.role === "admin"` as sufficient for an active plan, independently of plan status. The browser check is not an authorization boundary; every product, pricing, promotion and seller-management write must enforce the intended approval/plan rules in trusted backend code.
 - [ ] **Legacy browser identities remain in runtime code.** Multiple modules still depend on `window.GamBasketAuth`, `window.GamBasketGuard`, `window.GamBasketSeller` and Gambasket local-storage/event names. The config file still exports temporary Gambasket aliases. These must be migrated together across JS, HTML and CSS; do not remove the aliases until every page and inline script uses the JulaDirect contract.
-- [x] **JulaDirect payment/delivery runtime identifiers are being normalized.** The canonical JulaDirect checkout, webhook, payouts, delivery-proof, config and refunds functions now use JulaDirect-named provider metadata/idempotency identifiers and the `JULADIRECT_CRON_SECRET` / `JULADIRECT_OTP_PEPPER` names. The SquashberryPro store bridge now calls `juladirect-modempay-checkout`. These secrets must be configured in the target Supabase project before deploying these functions; no live secret was changed or verified in this audit.
+- [x] **JulaDirect payment/delivery runtime identifiers are being normalized.** The canonical JulaDirect functions and SquashberryPro store bridge use JulaDirect-named routes and metadata. `JULADIRECT_CRON_SECRET` and `JULADIRECT_OTP_PEPPER` still need to be provisioned before enabling the new cron/OTP flows; existing Gambasket-named secrets have not been rotated or deleted.
 - [ ] **Checkout and affiliate modules still use Gambasket-named browser globals and persistence keys.** The checkout source calls `window.GamBasketAffiliate`; the affiliate module uses `gambasket_affiliate_*` storage keys. Rename the affiliate API and storage contract across all callers before removing compatibility aliases.
 - [ ] **The function-wrapper migrations have not been exercised against the live catalog.** Validate overloaded routines, defaults, return types, SECURITY DEFINER ownership/search paths, grants, trigger definitions, and dependencies in a disposable database before considering the generated wrappers safe.
 
@@ -44,15 +44,15 @@ These are source-level findings, not claims about the live Supabase deployment. 
 
 The connected JulaDirect Supabase project was successfully inspected through the active Supabase connection. This supersedes the earlier blocker note that said all Supabase inspection was unavailable.
 
-- [x] Fresh live catalog snapshot using the current application-schema filter: 122 relations, 284 routines, 175 RLS policies, 61 non-internal triggers and 72 recorded migrations. Counts differ from the earlier broader inventory because system/extension schemas are excluded in this query.
+- [x] Fresh live catalog snapshot using the current application-schema filter: 122 relations, 284 routines, 175 RLS policies, 61 non-internal triggers and 74 recorded migrations. Counts differ from the earlier broader inventory because system/extension schemas are excluded in this query.
 - [x] The three physical finance tables are still `public.gambasket_finance_settings`, `public.gambasket_payments` and `public.gambasket_payment_events`. The JulaDirect finance objects are views over them, not physical replacements.
 - [x] The three JulaDirect finance views have `security_invoker=true`; the underlying finance tables have RLS enabled.
 - [x] The finance-settings table currently exposes only the commission rate, seller release window, refund provider window and timestamps; the all-authenticated read policy does not expose provider credentials in this table.
-- [x] The JulaDirect migration records `20261222230000`, `20261222233000`, `20261222234500`, plus the four newly applied migrations for admin analytics, voice-note review, SECURITY DEFINER hardening and ModemPay metadata reconciliation, are present in the live migration ledger.
+- [x] The JulaDirect migration records `20261222230000`, `20261222233000`, `20261222234500`, plus six newly applied migrations for admin analytics, voice-note review, SECURITY DEFINER hardening, ModemPay metadata reconciliation, refund-event manual review and private chat media, are present in the live migration ledger.
 - [x] The live catalog contains both legacy Gambasket and JulaDirect routine names. The new JulaDirect wrappers are still thin forwarding functions for many of the legacy implementations.
 - [x] A source-level dependency query found 78 policies whose expressions or names still contain Gambasket identifiers, including Storage policies and many policies that call `is_gambasket_admin()`.
 - [x] The public function catalog contains 112 definitions whose function body includes Gambasket identifiers. PL/pgSQL body dependencies are not all represented in `pg_depend`; a rename must therefore use source/definition scans, not dependency catalog output alone.
-- [x] All 7 legacy Gambasket payment/delivery Edge Function slugs remain ACTIVE. The 7 JulaDirect payment/delivery slugs are also ACTIVE, so there are duplicate live entry points until cutover.
+- [x] All 7 legacy Gambasket payment/delivery Edge Function slugs and 7 JulaDirect counterparts remain ACTIVE. Both webhook slugs now run the same canonical JulaDirect handler; other legacy slugs remain until their callers and provider URLs are verified.
 - [x] Revalidated the live JulaDirect and legacy ModemPay webhook deployments: both are ACTIVE with `verify_jwt=false`; both validate the raw body using HMAC-SHA-512 in code. The public webhook must not require Supabase JWT because ModemPay signs the callback.
 - [ ] Confirm the configured `MODEMPAY_WEBHOOK_SECRET` belongs to the exact provider webhook endpoint. If this is a platform endpoint, confirm the platform webhook signing secret rather than assuming the business webhook secret.
 - [x] The deployed `juladirect-cloudinary-signature` endpoint was replaced with a JWT-protected HTTP 410 retirement response. JulaDirect's active media path is R2; this old signing endpoint must not be used.
@@ -69,8 +69,8 @@ The connected JulaDirect Supabase project was successfully inspected through the
 ### Additional media privacy finding — 22 December 2026
 
 - [x] Found that the `chat-media` Supabase Storage bucket was configured as public and had a SELECT policy that allowed anyone to read every object in the bucket.
-- [x] Confirmed 14 existing objects. No objects were deleted.
-- [x] Changed the bucket to private, removed the public-read policy, and replaced it with an authenticated owner-folder-only SELECT policy.
+- [x] Confirmed 14 existing objects and 10 existing messages that reference old public chat-media URLs. No objects or messages were deleted; those media links remain unavailable until private conversation-scoped delivery is implemented.
+- [x] Changed the bucket to private, removed the public-read policy, replaced it with an authenticated owner-folder-only SELECT policy, and dropped direct client INSERT permission.
 - [x] Disabled new browser chat photo/voice uploads until a conversation-scoped private media delivery service is implemented. The old public-URL flow must not be restored.
 - [x] Added a CI contract preventing the old public chat-media upload flow from returning.
 - [ ] Implement private attachment delivery that authorizes the requesting user against the conversation participants (not merely the sender's folder), then migrate/serve the preserved objects securely. Until then, chat photo and voice attachments are intentionally unavailable.
@@ -92,15 +92,16 @@ The connected JulaDirect Supabase project was successfully inspected through the
 - [x] Verified `admin_analytics_report(integer)` and `ops_product_voice_notes(uuid)` now exist in the live catalog.
 - [x] Verified the six banner/popup admin RPCs now have an empty `search_path`.
 - [x] Verified the live JulaDirect ModemPay charge and payout adapter definitions translate `juladirect_payment_id` / `juladirect_payout_id` into the historical ledger's expected metadata keys. These remain temporary adapters over legacy finance routines.
-- [ ] Refund/chargeback provider events are not yet fully reconciled by the canonical webhook. Refund processing remains disabled until event-to-refund-case handling is idempotent and tested.
+- [x] The standard business webhook's `charge.refunded` event is now captured in `gambasket_payment_events` and returned as manual-review-required; the handler deliberately changes no payment status or seller-wallet ledger entry. A rollback-only runtime test confirmed the helper's unmatched path without persisting test data.
+- [ ] Automated refund settlement still needs a provider refund identifier/case mapping and partial-refund reconciliation. `chargeback.created` is a platform-webhook event and is outside the current standard account webhook integration.
 - [x] Verified all three payment kill-switch secret names exist in the live Edge Function environment; values were not exposed during verification.
-- [x] Verified both canonical and legacy ModemPay webhook slugs remain ACTIVE with JWT verification disabled. Do not retire the legacy webhook until the provider callback URL and pending payment reconciliation are confirmed.
+- [x] Verified both canonical and legacy ModemPay webhook slugs remain ACTIVE with JWT verification disabled and the same canonical handler deployed. Both reject unsigned test requests with HTTP 401. Do not retire the legacy webhook until the provider callback URL and pending payment reconciliation are confirmed.
 - [ ] The Cloudflare Pages migration build is preview-only. The Pages project's production branch remains `main`; no migration branch has been merged or promoted to the custom production domain.
 - [ ] The ModemPay webhook secret's provenance still needs confirmation against the exact endpoint configured in the provider dashboard. Do not rename or rotate it until provider-side coordination is complete.
 
 ## Not yet verified — mandatory before release
 
-- [ ] **Refund and dispute webhook processing is incomplete.** The canonical webhook acknowledges but ignores `refund.created` and `chargeback.created`; a refund can remain in `provider_pending` until manually reconciled. Implement an authenticated, idempotent provider-event-to-refund-case workflow before enabling automated refunds.
+- [ ] **Automated refund reconciliation remains incomplete.** Standard `charge.refunded` notifications are now durably recorded for manual review, but they do not yet map each provider refund to an approved refund case or safely reconcile partial amounts. Refunds remain disabled. If JulaDirect later moves to ModemPay Platforms, implement the separate `refund.created` and `chargeback.created` platform events as a distinct integration.
 
 ### 1. Live Supabase state
 - [ ] Finish migration-ledger reconciliation: 72 live migration rows versus 71 tracked SQL files. One older tracked COD-only checkout migration is intentionally superseded by the later online-payment-only migration; the live ledger also contains a one-off homepage demo seed and a historical financial-worker schedule migration with no corresponding tracked SQL file.
