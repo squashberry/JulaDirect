@@ -595,23 +595,18 @@
 
                 try {
                     let result;
-                    if (window.GamBasketAuth && window.GamBasketAuth.isConfigured()) {
-                        result = await window.GamBasketAuth.signUp({
-                            email,
-                            password,
-                            firstName,
-                            lastName,
-                            phone,
-                            country: "The Gambia",
-                            region: "Greater Banjul"
-                        });
-                    } else {
-                        // Fallback dev state
-                        result = {
-                            data: { user: { id: "dev-user-" + Date.now(), email } },
-                            error: null
-                        };
+                    if (!window.GamBasketAuth || !window.GamBasketAuth.isConfigured()) {
+                        throw new Error("Account registration is unavailable because JulaDirect authentication is not configured.");
                     }
+                    result = await window.GamBasketAuth.signUp({
+                        email,
+                        password,
+                        firstName,
+                        lastName,
+                        phone,
+                        country: "The Gambia",
+                        region: "Greater Banjul"
+                    });
 
                     if (result.error) {
                         showError(window.getAuthErrorMessage ? window.getAuthErrorMessage(result.error) : "Something went wrong. Please try again.");
@@ -752,14 +747,10 @@
 
                 try {
                     let result;
-                    if (window.GamBasketAuth && window.GamBasketAuth.isConfigured()) {
-                        result = await window.GamBasketAuth.signIn({ email, password });
-                    } else {
-                        result = {
-                            data: { user: { id: "dev-user", email } },
-                            error: null
-                        };
+                    if (!window.GamBasketAuth || !window.GamBasketAuth.isConfigured()) {
+                        throw new Error("Sign-in is unavailable because JulaDirect authentication is not configured.");
                     }
+                    result = await window.GamBasketAuth.signIn({ email, password });
 
                     if (result.error) {
                         error.textContent = window.getAuthErrorMessage ? window.getAuthErrorMessage(result.error) : "Incorrect email or password. Please check your details and try again.";
