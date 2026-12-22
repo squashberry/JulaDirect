@@ -85,6 +85,8 @@ assert.match(deliveryFn, /juladirect_confirm_delivery_with_otp/);
 assert.ok(refundFn.includes("/v1/transactions/refund"));
 assert.match(refundFn, /juladirect_mark_refund_provider_pending/);
 assert.match(refundFn, /juladirect_finalize_modempay_refund/);
+assert.match(refundFn, /\["completed", "succeeded", "refunded"\]\.includes\(status\)/);
+assert.doesNotMatch(refundFn, /providerBody\?\.success === true|data\?\.success === true/);
 assert.match(configFn, /MODEMPAY_CHECKOUT_ENABLED/);
 assert.match(configFn, /MODEMPAY_PAYOUTS_ENABLED/);
 for (const source of [checkoutFn, webhookFn, payoutFn, deliveryFn, refundFn, configFn]) {
