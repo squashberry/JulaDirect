@@ -23,7 +23,7 @@ assert.match(migration, /DROP FUNCTION/);
 assert.match(migration, /REVOKE ALL ON FUNCTION/);
 assert.match(migration, /A Gambasket-named routine or identifier remains/);
 assert.match(migration, /A RLS policy still contains a legacy Gambasket identifier/);
-assert.match(migration, /regexp_replace\\(v_definition, 'gambasket', 'juladirect', 'gi'\\)/);
+assert.match(migration, /regexp_replace\(v_definition, 'gambasket', 'juladirect', 'gi'\)/);
 const normalizedMetadata = "gambasket_payment_id gambasket_payout_id".replace(/gambasket/gi, "juladirect");
 assert.equal(normalizedMetadata, "juladirect_payment_id juladirect_payout_id");
 assert.match(migration, /regexp_replace\(v_policy\.qual, 'gambasket', 'juladirect', 'gi'\)/);
