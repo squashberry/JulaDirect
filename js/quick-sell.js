@@ -98,8 +98,8 @@
     }
 
     const attributes = window.GamBasketProductAttributes?.read(attributesContainer) || {};
-    if (suppliedImage && !/^https?:\/\//i.test(suppliedImage)) {
-      status.textContent = "The main photo URL must begin with https:// or http://.";
+    if (suppliedImage && !/^https:\/\//i.test(suppliedImage)) {
+      status.textContent = "The main photo URL must begin with https://.";
       imageUrlInput.focus();
       return;
     }
@@ -110,6 +110,13 @@
       photoPicker.focus();
       return;
     }
+
+    const estimate = price * FEE_ESTIMATE_PERCENT / 100;
+    if (!confirm(
+      "Estimated marketplace fee: D " + estimate.toLocaleString() + "\n" +
+      "Item price: D " + price.toLocaleString() + "\n\n" +
+      "This is an estimate only. No fee is charged when you submit a listing.\n\nContinue?"
+    )) return;
 
     if (suppliedImage) {
       try {
@@ -128,13 +135,6 @@
         return;
       }
     }
-
-    const estimate = price * FEE_ESTIMATE_PERCENT / 100;
-    if (!confirm(
-      "Estimated marketplace fee: D " + estimate.toLocaleString() + "\n" +
-      "Item price: D " + price.toLocaleString() + "\n\n" +
-      "This is an estimate only. No fee is charged when you submit a listing.\n\nContinue?"
-    )) return;
 
     const client = auth?.getClient?.() || window.supabaseClient;
     if (!client) {
