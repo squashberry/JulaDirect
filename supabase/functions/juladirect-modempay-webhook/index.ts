@@ -85,7 +85,7 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
   try {
-    const secret = env("MODEMPAY_WEBHOOK_SECRET");
+    const secret = env("MODEMPAY_PLATFORM_WEBHOOK_SECRET");
     if (!secret) return json({ error: "Webhook secret is not configured" }, 503);
     const raw = await req.text();
     const signature = (req.headers.get("x-modem-signature") || "").replace(/^sha512=/i, "").trim().toLowerCase();
@@ -95,9 +95,9 @@ Deno.serve(async (req: Request) => {
     const eventType = String(envelope?.event || envelope?.type || "").toLowerCase();
     const payload = envelope?.payload || envelope?.data || {};
     if (!eventType || !payload || typeof payload !== "object") return json({ error: "Invalid webhook event" }, 400);
-    const baseId = payload.event_id || payload.id || payload.transfer_id || payload.transaction_reference
+    const baseId = req.headers.get("ModemPay-Event-Id") || envelope?.id || payload.event_id || payload.id || payload.transfer_id || payload.transaction_reference
       || payload.payment_intent_id || await sha256(raw);
-    const eventId = (eventType + ":" + String(baseId)).slice(0, 240);
+    const eventId = String(baseId).slice(0, 240);
     let result: any;
     if ((eventType.startsWith("charge.") || eventType.startsWith("payment.")) && payload?.metadata?.gift_order_id) {
       // Gift card purchases are verified and issued by their own transactional function.
