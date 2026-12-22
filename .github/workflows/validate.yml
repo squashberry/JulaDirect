@@ -51,6 +51,8 @@ jobs:
           node tests/modempay-integration-contract.mjs
           node --check tests/r2-upload-contract.mjs
           node tests/r2-upload-contract.mjs
+          node --check tests/chat-media-privacy-contract.mjs
+          node tests/chat-media-privacy-contract.mjs
           node --check tests/auth-hardening-contract.mjs
           node tests/auth-hardening-contract.mjs
           while IFS= read -r -d '' file; do
