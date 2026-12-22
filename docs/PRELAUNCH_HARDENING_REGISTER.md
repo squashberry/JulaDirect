@@ -13,6 +13,19 @@ This register is the release gate for the JulaDirect pre-launch rebuild. A sourc
 - [x] Obsolete Cloudinary browser configuration and the Cloudinary signing-function source were removed from the migration branch.
 - [x] The README now describes the R2 architecture, separates SquashberryPro builder identity from JulaDirect marketplace identity, and labels remaining legacy backend names as migration debt.
 
+## Static audit findings — 22 December 2026
+
+These are source-level findings, not claims about the live Supabase deployment. They are release blockers until resolved and tested.
+
+- [ ] **Legacy Edge Function source still ships beside the JulaDirect copies.** The branch tree contains seven `supabase/functions/gambasket-*` directories and seven `supabase/functions/juladirect-*` directories for the same payment/delivery operations. Determine which slugs are deployed, compare implementations and secrets, then select one canonical set. Do not delete old deployed slugs until provider callbacks and scheduled callers are moved.
+- [ ] **The database migration is a compatibility layer, not a physical schema migration.** It creates three JulaDirect views over Gambasket finance tables and wrappers over Gambasket routines. This does not satisfy the requested final-state removal of legacy backend identity.
+- [ ] **Migration-ledger handling needs verification before execution.** The new SQL files insert rows directly into `supabase_migrations.schema_migrations`. Confirm the exact migration runner and ledger schema/ownership semantics. Prefer the supported migration deployment mechanism; do not manually mark a migration applied unless its SQL has actually run successfully and the runner explicitly requires that workflow.
+- [ ] **Seller plan authorization needs a server-side review.** `js/seller.js` treats `seller.role === "seller"` or `seller.role === "admin"` as sufficient for an active plan, independently of plan status. The browser check is not an authorization boundary; every product, pricing, promotion and seller-management write must enforce the intended approval/plan rules in trusted backend code.
+- [ ] **Legacy browser identities remain in runtime code.** The seller module still exports `window.GamBasketSeller` / `window.GamBasketSellerWorkspace`, reads `window.GamBasketAuth` and `window.GamBasketAuthContext`, and reads the `gambasket_seller:promotion` local-storage key. These must be traced across all pages before replacing them, including any persisted test data that should be intentionally invalidated.
+- [ ] **Payment webhook contract still carries a Gambasket-era cron header.** The JulaDirect ModemPay webhook source accepts `x-gambasket-cron-secret`. This is not necessarily unsafe by itself, but it is an unresolved runtime secret/header dependency and must be migrated atomically with the scheduled caller and secret configuration.
+- [ ] **Checkout still calls a Gambasket-named affiliate global.** The JulaDirect checkout source calls `window.GamBasketAffiliate?.clearReferral()`. Trace and rename the affiliate module/global and any referral persistence keys as one contract change.
+- [ ] **The function-wrapper migrations have not been exercised against the live catalog.** Validate overloaded routines, defaults, return types, SECURITY DEFINER ownership/search paths, grants, trigger definitions, and dependencies in a disposable database before considering the generated wrappers safe.
+
 ## Not yet verified — mandatory before release
 
 ### 1. Live Supabase state
