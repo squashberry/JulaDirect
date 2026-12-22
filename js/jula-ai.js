@@ -20,8 +20,13 @@
    result = {
      reply:       "Plain text. **bold** and lines starting with - are shown nicely.",
      suggestions: ["optional follow-up question", "another one"],    // shown as tappable chips
-     proposal:    { product_id, fields: { title?, description? }, notes: ["what changed"] }   // optional: a rewritten listing the seller can copy
+     proposal:    { product_id, fields: { title?, description? }, notes: ["what changed"] },  // optional: a rewritten listing the seller can copy
+     listings:    ["product_id", ...],     // optional: forward the seller's own listings back as cards (max 4). Ids must belong to the seller.
+     links:       [{ label: "Open orders", href: "#/orders" }, { label: "Pricing plans", href: "/pricing.html" }]
+                  // optional: buttons that take the seller somewhere. ONLY JulaDirect links are shown: studio routes (#/orders, #/add?id=ID,
+                  // #/messages?support=sellers, ...) or pages of this site. Any other address is silently dropped by the screen.
    }
+   The seller can also forward a listing to JulaAI with the + button: that message has listing_id set in messages[], and "product" is filled in.
 
    How it is connected: by default this calls a Supabase edge function named "jula-ai-seller" with the request as the body.
    The function should check that the caller is a seller on a paid plan, because this page only hides the screen for free plans.
