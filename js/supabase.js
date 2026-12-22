@@ -1418,6 +1418,9 @@
         uploadImage: async function (file, folder = "product-images") {
             const isRemoteUrl = typeof file === "string";
             let remoteUrl = "";
+            let sourceFile = file;
+            const imageFolder = String(folder || "product-images").trim().toLowerCase();
+            const isProductImage = imageFolder === "products" || imageFolder === "product-images";
 
             if (isRemoteUrl) {
                 try {
@@ -1427,15 +1430,38 @@
                 } catch {
                     throw new Error("Enter a valid HTTPS image URL to import.");
                 }
+                if (!isProductImage) {
+                    throw new Error("Importing hosted image URLs is available for product photos only.");
+                }
+                let remoteResponse;
+                try {
+                    remoteResponse = await fetch(remoteUrl, { mode: "cors", credentials: "omit" });
+                } catch {
+                    throw new Error("This image host does not allow importing the photo. Download it and upload it from your device instead.");
+                }
+                if (!remoteResponse.ok) throw new Error("The external image could not be downloaded.");
+                const remoteBlob = await remoteResponse.blob();
+                if (!["image/jpeg", "image/png", "image/webp"].includes(String(remoteBlob.type || "").toLowerCase())) {
+                    throw new Error("Imported product photos must be JPG, PNG or WebP images.");
+                }
+                if (!remoteBlob.size || remoteBlob.size > 15 * 1024 * 1024) {
+                    throw new Error("The source image is too large. Maximum source size is 15 MB.");
+                }
+                sourceFile = new File([remoteBlob], "imported-product-photo", { type: remoteBlob.type });
             } else {
                 if (!file) throw new Error("No file selected.");
-                const allowedTypes = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+                const allowedTypes = isProductImage
+                    ? ["image/jpeg", "image/png", "image/webp"]
+                    : ["image/jpeg", "image/png", "image/webp", "image/gif"];
                 const contentType = String(file.type || "").toLowerCase();
                 if (!allowedTypes.includes(contentType)) {
-                    throw new Error("Invalid image type. Please select a JPG, PNG, WEBP, or GIF image.");
+                    throw new Error(isProductImage
+                        ? "Product photos must be JPG, PNG or WebP. Animated GIFs are not supported."
+                        : "Invalid image type. Please select a JPG, PNG, WEBP, or GIF image.");
                 }
-                if (file.size > 5 * 1024 * 1024) {
-                    throw new Error("Image file is too large. Maximum allowed size is 5MB.");
+                const maxSourceSize = isProductImage ? 15 : 5;
+                if (file.size > maxSourceSize * 1024 * 1024) {
+                    throw new Error(`Image file is too large. Maximum source size is ${maxSourceSize}MB.`);
                 }
             }
 
@@ -1445,59 +1471,71 @@
             if (!session?.user || !client) throw new Error("Sign in before uploading product images.");
 
             const config = window.GAMBASKET_CONFIG || {};
-            const imageFolder = String(folder || "product-images").trim().toLowerCase();
-            const isProductImage = imageFolder === "products" || imageFolder === "product-images";
-            if (isProductImage && config.isCloudinaryConfigured?.()) {
-                if (isRemoteUrl && remoteUrl.startsWith("http://")) {
-                    throw new Error("Only HTTPS image URLs can be imported.");
+            if (isProductImage) {
+                if (typeof createImageBitmap !== "function") {
+                    throw new Error("This browser cannot optimize product photos. Please use an updated browser.");
                 }
 
-                // When Cloudinary is configured, the server validates the
-                // signed-in seller and signs a fixed, short-lived upload.
-                // If it is not configured, product photos safely fall through
-                // to the authenticated Supabase Storage bucket below.
-                const signatureResponse = await fetch(
-                    `${config.SUPABASE_URL}/functions/v1/juladirect-cloudinary-signature`,
-                    {
-                        method: "POST",
-                        headers: {
-                            "Authorization": `Bearer ${session.access_token}`,
-                            "apikey": config.SUPABASE_PUBLISHABLE_KEY,
-                            "Content-Type": "application/json"
-                        },
-                        body: "{}"
+                let bitmap;
+                try {
+                    bitmap = await createImageBitmap(sourceFile);
+                    const maxDimension = 1600;
+                    const scale = Math.min(1, maxDimension / Math.max(bitmap.width, bitmap.height));
+                    const canvas = document.createElement("canvas");
+                    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+                    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+                    const context = canvas.getContext("2d", { alpha: true });
+                    if (!context) throw new Error("Image optimization is unavailable in this browser.");
+                    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+
+                    const makeBlob = quality => new Promise(resolve => {
+                        canvas.toBlob(resolve, "image/webp", quality);
+                    });
+                    let optimizedBlob = await makeBlob(0.82);
+                    if (!optimizedBlob) throw new Error("The selected photo could not be optimized.");
+                    for (const quality of [0.74, 0.66, 0.58]) {
+                        if (optimizedBlob.size <= 1.8 * 1024 * 1024) break;
+                        optimizedBlob = await makeBlob(quality);
+                        if (!optimizedBlob) throw new Error("The selected photo could not be optimized.");
                     }
-                );
-                let signed = null;
-                try { signed = await signatureResponse.json(); } catch {}
-                if (!signatureResponse.ok || !signed?.signature || !signed?.api_key || !signed?.timestamp) {
-                    throw new Error(signed?.error || `Secure image upload could not be authorized (HTTP ${signatureResponse.status}).`);
+                    if (optimizedBlob.size > 2 * 1024 * 1024) {
+                        throw new Error("This photo is still too large after compression. Please choose a smaller image.");
+                    }
+                    const optimizedType = ["image/webp", "image/jpeg", "image/png"].includes(optimizedBlob.type)
+                        ? optimizedBlob.type : "image/webp";
+                    sourceFile = new File(
+                        [optimizedBlob],
+                        `product-${Date.now()}.${optimizedType === "image/png" ? "png" : optimizedType === "image/jpeg" ? "jpg" : "webp"}`,
+                        { type: optimizedType, lastModified: Date.now() }
+                    );
+                } finally {
+                    bitmap?.close?.();
                 }
 
                 const payload = new FormData();
-                payload.append("file", isRemoteUrl ? remoteUrl : file);
-                payload.append("api_key", signed.api_key);
-                payload.append("timestamp", String(signed.timestamp));
-                payload.append("signature", signed.signature);
-                payload.append("folder", signed.folder);
-                payload.append("public_id", signed.public_id);
-                payload.append("upload_preset", signed.upload_preset);
-                payload.append("overwrite", "false");
-                const response = await fetch(signed.upload_url, { method: "POST", body: payload });
+                payload.append("file", sourceFile);
+                const response = await fetch(`${window.location.origin}/api/media/upload`, {
+                    method: "POST",
+                    headers: {
+                        "Authorization": `Bearer ${session.access_token}`,
+                        "apikey": config.SUPABASE_PUBLISHABLE_KEY
+                    },
+                    body: payload,
+                    credentials: "same-origin"
+                });
                 let result = null;
                 try { result = await response.json(); } catch {}
-                if (!response.ok || !result?.secure_url) {
-                    throw new Error(result?.error?.message || `Cloudinary image upload failed (HTTP ${response.status}).`);
+                if (!response.ok || !result?.url) {
+                    throw new Error(result?.error || `Product photo upload failed (HTTP ${response.status}).`);
                 }
-                return result.secure_url.replace("/image/upload/", "/image/upload/f_auto,q_auto/");
+                return result.url;
             }
 
+            // Avatars, documents and other non-product uploads remain in the
+            // existing authenticated Supabase Storage bucket.
             if (isRemoteUrl) {
                 throw new Error("Importing hosted image URLs is available for product photos only.");
             }
-
-            // Avatars, documents and other non-product uploads keep using the
-            // project's existing Supabase Storage bucket.
             const extensions = {
                 "image/jpeg": "jpg",
                 "image/png": "png",
@@ -1510,12 +1548,12 @@
                 .filter(Boolean)
                 .slice(0, 3)
                 .join("/") || "products";
-            const contentType = String(file.type || "").toLowerCase();
+            const contentType = String(sourceFile.type || "").toLowerCase();
             const filename = `${Date.now()}_${crypto.randomUUID()}.${extensions[contentType]}`;
             const objectPath = `${session.user.id}/${safeFolder}/${filename}`;
             const { data, error } = await client.storage
                 .from("product-images")
-                .upload(objectPath, file, {
+                .upload(objectPath, sourceFile, {
                     cacheControl: "31536000",
                     contentType,
                     upsert: false
