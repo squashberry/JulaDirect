@@ -57,7 +57,7 @@ async function authenticatedJulaUser(token: string): Promise<{ user: any; token:
   });
   const data = await readJson(response);
   if (!response.ok || !data?.id) throw new Error("Your JulaDirect session is invalid or has expired.");
-  return { user: data, token, apikey: publicKey };
+  return { user: data, token };
 }
 async function authenticatedProUser(input: any): Promise<any> {
   const token = String(input?.pro_access_token || "");
@@ -335,7 +335,9 @@ Deno.serve(async (req: Request) => {
       const slug = safeString(input?.site_slug, 64).toLowerCase();
       const name = safeString(input?.site_name, 120) || "Store website";
       const publicUrl = safeString(input?.public_url, 500);
-      const productIds = Array.isArray(input?.product_ids) ? [...new Set(input.product_ids.map(uuid).filter(Boolean))] : [];
+      const productIds: string[] = Array.isArray(input?.product_ids)
+        ? [...new Set((input.product_ids as unknown[]).map((value: unknown) => uuid(value)).filter((value: string) => Boolean(value)))]
+        : [];
       const julaEnabled = input?.jula_checkout_enabled === true;
       const whatsappEnabled = input?.whatsapp_checkout_enabled === true;
       const whatsapp = digits(input?.whatsapp_number);
