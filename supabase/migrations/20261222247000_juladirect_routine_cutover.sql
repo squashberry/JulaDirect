@@ -9,6 +9,10 @@ DECLARE
   v_new_name text;
   v_definition text;
   v_pair text[];
+  v_policy record;
+  v_using text;
+  v_check text;
+  v_statement text;
   v_pairs text[][] := ARRAY[
     ARRAY['gambasket_cod_checkout_eligibility','juladirect_core_cod_checkout_eligibility'],
     ARRAY['gambasket_confirm_delivery_with_otp','juladirect_core_confirm_delivery_with_otp'],
@@ -89,6 +93,13 @@ BEGIN
   END IF;
 
   IF EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE (COALESCE(qual, '') || ' ' || COALESCE(with_check, '')) ILIKE '%gambasket_%'
+  ) THEN
+    RAISE EXCEPTION 'A RLS policy still contains a legacy Gambasket identifier';
+  END IF;
+
+  IF EXISTS (
     SELECT 1
     FROM pg_proc p
     JOIN pg_namespace n ON n.oid = p.pronamespace
@@ -161,6 +172,33 @@ BEGIN
     v_definition := replace(v_definition, 'public.admin_review_gambasket_refund_case(', 'public.juladirect_core_admin_review_refund_case(');
     v_definition := regexp_replace(v_definition, 'gambasket_', 'juladirect_', 'gi');
     EXECUTE v_definition;
+  END LOOP;
+
+  -- Remove the last three legacy aliases from policy expressions. These
+  -- aliases do not affect authorization semantics, but should not survive
+  -- the backend rename.
+  FOR v_policy IN
+    SELECT schemaname, tablename, policyname, qual, with_check
+    FROM pg_policies
+    WHERE (COALESCE(qual, '') || ' ' || COALESCE(with_check, '')) ILIKE '%gambasket_%'
+  LOOP
+    v_using := CASE WHEN v_policy.qual IS NULL THEN NULL ELSE
+      regexp_replace(v_policy.qual, 'gambasket_', 'juladirect_', 'gi')
+    END;
+    v_check := CASE WHEN v_policy.with_check IS NULL THEN NULL ELSE
+      regexp_replace(v_policy.with_check, 'gambasket_', 'juladirect_', 'gi')
+    END;
+    v_statement := format(
+      'ALTER POLICY %I ON %I.%I',
+      v_policy.policyname, v_policy.schemaname, v_policy.tablename
+    );
+    IF v_using IS NOT NULL THEN
+      v_statement := v_statement || format(' USING (%s)', v_using);
+    END IF;
+    IF v_check IS NOT NULL THEN
+      v_statement := v_statement || format(' WITH CHECK (%s)', v_check);
+    END IF;
+    EXECUTE v_statement;
   END LOOP;
 
   -- Core functions are callable only through their guarded JulaDirect wrappers
