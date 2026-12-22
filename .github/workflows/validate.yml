@@ -49,6 +49,8 @@ jobs:
           node tests/financial-foundation-contract.mjs
           node --check tests/modempay-integration-contract.mjs
           node tests/modempay-integration-contract.mjs
+          node --check tests/auth-hardening-contract.mjs
+          node tests/auth-hardening-contract.mjs
           while IFS= read -r -d '' file; do
             node --check "$file"
             count=$((count + 1))
