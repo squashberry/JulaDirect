@@ -155,7 +155,7 @@ BEGIN
     JOIN pg_namespace n ON n.oid = p.pronamespace
     WHERE n.nspname = 'public'
       AND p.prokind IN ('f','p')
-      AND pg_get_functiondef(p.oid) ILIKE '%gambasket_%'
+      AND pg_get_functiondef(p.oid) ILIKE '%gambasket%'
   LOOP
     v_definition := pg_get_functiondef(r.oid);
     FOREACH v_pair SLICE 1 IN ARRAY v_pairs LOOP
@@ -164,6 +164,7 @@ BEGIN
     END LOOP;
     v_definition := replace(v_definition, 'public.admin_review_gambasket_refund_case(', 'public.juladirect_core_admin_review_refund_case(');
     v_definition := regexp_replace(v_definition, 'gambasket_', 'juladirect_', 'gi');
+    v_definition := regexp_replace(v_definition, 'gambasket', 'JulaDirect', 'gi');
     EXECUTE v_definition;
   END LOOP;
 
@@ -176,10 +177,10 @@ BEGIN
     WHERE (COALESCE(qual, '') || ' ' || COALESCE(with_check, '')) ILIKE '%gambasket_%'
   LOOP
     v_using := CASE WHEN v_policy.qual IS NULL THEN NULL ELSE
-      regexp_replace(v_policy.qual, 'gambasket_', 'juladirect_', 'gi')
+      regexp_replace(v_policy.qual, 'gambasket', 'juladirect', 'gi')
     END;
     v_check := CASE WHEN v_policy.with_check IS NULL THEN NULL ELSE
-      regexp_replace(v_policy.with_check, 'gambasket_', 'juladirect_', 'gi')
+      regexp_replace(v_policy.with_check, 'gambasket', 'juladirect', 'gi')
     END;
     v_statement := format(
       'ALTER POLICY %I ON %I.%I',
