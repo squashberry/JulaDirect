@@ -17,14 +17,6 @@
         // JULADIRECT_MEDIA R2 binding. No Cloudinary browser configuration is used.
         SITE_POPUPS_ENABLED: true,
 
-        isCloudinaryConfigured: function () {
-            return Boolean(
-                this.CLOUDINARY_CLOUD_NAME &&
-                /^[a-zA-Z0-9_-]+$/.test(this.CLOUDINARY_CLOUD_NAME) &&
-                this.CLOUDINARY_UPLOAD_PRESET &&
-                /^[a-zA-Z0-9_-]+$/.test(this.CLOUDINARY_UPLOAD_PRESET)
-            );
-        },
 
         // App Metadata
         APP_NAME: "JulaDirect",
