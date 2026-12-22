@@ -1,185 +1,136 @@
 -- JulaDirect backend compatibility layer.
--- This migration introduces first-party JulaDirect names without deleting or
--- rewriting historical Gambasket objects. Legacy objects remain callable until
--- all application and provider integrations have moved and are verified.
+-- Additive only: historical Gambasket tables/functions remain available while
+-- application callers and external payment integrations migrate.
 
-begin;
-
--- 1) Add JulaDirect views over the existing financial tables.
--- security_invoker preserves the underlying table's RLS policies.
-create or replace view public.juladirect_payments
-with (security_invoker = true)
-as select * from public.gambasket_payments;
-
-create or replace view public.juladirect_payment_events
-with (security_invoker = true)
-as select * from public.gambasket_payment_events;
-
-create or replace view public.juladirect_finance_settings
-with (security_invoker = true)
-as select * from public.gambasket_finance_settings;
-
-grant select on public.juladirect_payments to authenticated, service_role;
-grant select on public.juladirect_payment_events to authenticated, service_role;
-grant select on public.juladirect_finance_settings to authenticated, service_role;
-
--- 2) Create JulaDirect-named RPC wrappers for every non-trigger Gambasket
--- routine. Preserve the original EXECUTE grants; do not broaden access.
-do $migration$
-declare
+DO $migration$
+DECLARE
   r record;
   a record;
   v_new_name text;
   v_call_args text;
   v_role text;
   v_sql text;
-begin
-  for r in
-    select p.oid, p.proname, p.proowner, p.proacl, p.prosecdef,
-           pg_get_function_arguments(p.oid) as function_args,
-           pg_get_function_identity_arguments(p.oid) as identity_args,
-           pg_get_function_result(p.oid) as result_type,
+  v_definition text;
+  v_trigger_definition text;
+BEGIN
+  -- New JulaDirect views retain underlying RLS through security_invoker.
+  EXECUTE 'CREATE VIEW public.juladirect_payments WITH (security_invoker = true) AS SELECT * FROM public.gambasket_payments';
+  EXECUTE 'CREATE VIEW public.juladirect_payment_events WITH (security_invoker = true) AS SELECT * FROM public.gambasket_payment_events';
+  EXECUTE 'CREATE VIEW public.juladirect_finance_settings WITH (security_invoker = true) AS SELECT * FROM public.gambasket_finance_settings';
+  EXECUTE 'GRANT SELECT ON public.juladirect_payments TO authenticated, service_role';
+  EXECUTE 'GRANT SELECT ON public.juladirect_payment_events TO authenticated, service_role';
+  EXECUTE 'GRANT SELECT ON public.juladirect_finance_settings TO authenticated, service_role';
+
+  -- Generate wrappers for all non-trigger routines and preserve exact EXECUTE ACLs.
+  FOR r IN
+    SELECT p.oid, p.proname, p.proowner, p.proacl, p.prosecdef,
+           pg_get_function_arguments(p.oid) AS function_args,
+           pg_get_function_identity_arguments(p.oid) AS identity_args,
+           pg_get_function_result(p.oid) AS result_type,
            p.pronargs
-    from pg_proc p
-    join pg_namespace n on n.oid = p.pronamespace
-    where n.nspname = 'public'
-      and p.prokind = 'f'
-      and p.proname ilike '%gambasket%'
-      and pg_get_function_result(p.oid) <> 'trigger'
-  loop
+    FROM pg_proc p
+    JOIN pg_namespace n ON n.oid = p.pronamespace
+    WHERE n.nspname = 'public'
+      AND p.prokind = 'f'
+      AND p.proname ILIKE '%gambasket%'
+      AND pg_get_function_result(p.oid) <> 'trigger'
+  LOOP
     v_new_name := replace(r.proname, 'gambasket', 'juladirect');
-    select string_agg('$' || g.i::text, ', ' order by g.i)
-      into v_call_args
-      from generate_series(1, r.pronargs) as g(i);
+    SELECT string_agg('$' || g.i::text, ', ' ORDER BY g.i)
+      INTO v_call_args
+      FROM generate_series(1, r.pronargs) AS g(i);
 
     v_sql := format(
-      'create or replace function public.%I(%s) returns %s language sql %s set search_path to %L as %L',
+      'CREATE FUNCTION public.%I(%s) RETURNS %s LANGUAGE sql %s SET search_path TO %L AS %L',
       v_new_name,
       r.function_args,
       r.result_type,
-      case when r.prosecdef then 'security definer' else 'security invoker' end,
+      CASE WHEN r.prosecdef THEN 'SECURITY DEFINER' ELSE 'SECURITY INVOKER' END,
       '',
-      format(
-        'select public.%I(%s)',
-        r.proname,
-        coalesce(v_call_args, '')
-      )
+      format('SELECT public.%I(%s)', r.proname, coalesce(v_call_args, ''))
     );
-    execute v_sql;
+    EXECUTE v_sql;
 
-    execute format(
-      'revoke all on function public.%I(%s) from public',
-      v_new_name,
-      r.identity_args
+    EXECUTE format(
+      'REVOKE ALL ON FUNCTION public.%I(%s) FROM PUBLIC',
+      v_new_name, r.identity_args
     );
 
-    for a in
-      select x.grantee
-      from aclexplode(coalesce(r.proacl, acldefault('f', r.proowner))) as x
-      where x.privilege_type = 'EXECUTE'
-        and x.grantee <> r.proowner
-    loop
-      if a.grantee = 0 then
-        v_role := 'public';
-      else
+    FOR a IN
+      SELECT x.grantee
+      FROM aclexplode(coalesce(r.proacl, acldefault('f', r.proowner))) AS x
+      WHERE x.privilege_type = 'EXECUTE'
+        AND x.grantee <> r.proowner
+    LOOP
+      IF a.grantee = 0 THEN
+        v_role := 'PUBLIC';
+      ELSE
         v_role := quote_ident(pg_get_userbyid(a.grantee));
-      end if;
-      execute format(
-        'grant execute on function public.%I(%s) to %s',
-        v_new_name,
-        r.identity_args,
-        v_role
+      END IF;
+      EXECUTE format(
+        'GRANT EXECUTE ON FUNCTION public.%I(%s) TO %s',
+        v_new_name, r.identity_args, v_role
       );
-    end loop;
-  end loop;
-end
-$migration$;
+    END LOOP;
+  END LOOP;
 
--- 3) Clone trigger functions under JulaDirect names and repoint the existing
--- triggers. The legacy trigger functions remain during the compatibility period.
-do $migration$
-declare
-  r record;
-  v_new_name text;
-  v_definition text;
-  v_trigger_definition text;
-begin
-  for r in
-    select p.oid, p.proname,
-           pg_get_function_identity_arguments(p.oid) as identity_args
-    from pg_proc p
-    join pg_namespace n on n.oid = p.pronamespace
-    where n.nspname = 'public'
-      and p.prokind = 'f'
-      and p.proname ilike '%gambasket%'
-      and pg_get_function_result(p.oid) = 'trigger'
-  loop
+  -- Clone trigger routines under JulaDirect names and repoint their triggers.
+  FOR r IN
+    SELECT p.oid, p.proname
+    FROM pg_proc p
+    JOIN pg_namespace n ON n.oid = p.pronamespace
+    WHERE n.nspname = 'public'
+      AND p.prokind = 'f'
+      AND p.proname ILIKE '%gambasket%'
+      AND pg_get_function_result(p.oid) = 'trigger'
+  LOOP
     v_new_name := replace(r.proname, 'gambasket', 'juladirect');
-    v_definition := pg_get_functiondef(r.oid);
     v_definition := replace(
-      v_definition,
+      pg_get_functiondef(r.oid),
       'FUNCTION public.' || r.proname || '(',
       'FUNCTION public.' || v_new_name || '('
     );
-    execute v_definition;
-  end loop;
+    EXECUTE v_definition;
+  END LOOP;
 
-  for r in
-    select t.oid, t.tgname, t.tgrelid::regclass as relation_name,
-           p.proname as function_name
-    from pg_trigger t
-    join pg_proc p on p.oid = t.tgfoid
-    join pg_namespace n on n.oid = p.pronamespace
-    where not t.tgisinternal
-      and n.nspname = 'public'
-      and p.proname ilike '%gambasket%'
-      and pg_get_function_result(p.oid) = 'trigger'
-  loop
+  FOR r IN
+    SELECT t.oid, t.tgname, t.tgrelid::regclass AS relation_name,
+           p.proname AS function_name
+    FROM pg_trigger t
+    JOIN pg_proc p ON p.oid = t.tgfoid
+    JOIN pg_namespace n ON n.oid = p.pronamespace
+    WHERE NOT t.tgisinternal
+      AND n.nspname = 'public'
+      AND p.proname ILIKE '%gambasket%'
+      AND pg_get_function_result(p.oid) = 'trigger'
+  LOOP
     v_new_name := replace(r.function_name, 'gambasket', 'juladirect');
-    v_trigger_definition := pg_get_triggerdef(r.oid);
     v_trigger_definition := replace(
-      v_trigger_definition,
+      pg_get_triggerdef(r.oid),
       'FUNCTION ' || r.function_name || '(',
       'FUNCTION public.' || v_new_name || '('
     );
-    execute format(
-      'drop trigger %I on %s',
-      r.tgname,
-      r.relation_name
-    );
-    execute v_trigger_definition;
-  end loop;
-end
+    EXECUTE format('DROP TRIGGER %I ON %s', r.tgname, r.relation_name);
+    EXECUTE v_trigger_definition;
+  END LOOP;
+
+  -- Rename policy labels without changing their predicates or access scope.
+  EXECUTE 'ALTER POLICY gambasket_finance_settings_read ON public.gambasket_finance_settings RENAME TO juladirect_finance_settings_read';
+  EXECUTE 'ALTER POLICY gambasket_payment_events_admin_read ON public.gambasket_payment_events RENAME TO juladirect_payment_events_admin_read';
+  EXECUTE 'ALTER POLICY gambasket_payments_party_read ON public.gambasket_payments RENAME TO juladirect_payments_party_read';
+  EXECUTE 'ALTER POLICY gambasket_product_images_owner_delete ON storage.objects RENAME TO juladirect_product_images_owner_delete';
+  EXECUTE 'ALTER POLICY gambasket_product_images_owner_insert ON storage.objects RENAME TO juladirect_product_images_owner_insert';
+  EXECUTE 'ALTER POLICY gambasket_product_images_owner_update ON storage.objects RENAME TO juladirect_product_images_owner_update';
+  EXECUTE 'ALTER POLICY gambasket_product_images_public_read ON storage.objects RENAME TO juladirect_product_images_public_read';
+
+  -- Record the migration in Supabase's migration ledger in this same transaction.
+  INSERT INTO supabase_migrations.schema_migrations
+    (version, statements, name, created_by, idempotency_key)
+  VALUES
+    ('20261222230000',
+     ARRAY['JulaDirect backend compatibility layer: views, RPC wrappers, trigger aliases and policy names'],
+     '20261222230000_juladirect_backend_compatibility',
+     current_user,
+     'juladirect-20261222230000-backend-compatibility');
+END
 $migration$;
-
--- 4) Rename legacy policy labels. Policy behavior and expressions are retained;
--- the old is_gambasket_admin() routine remains as a compatibility target.
-alter policy gambasket_finance_settings_read
-  on public.gambasket_finance_settings
-  rename to juladirect_finance_settings_read;
-
-alter policy gambasket_payment_events_admin_read
-  on public.gambasket_payment_events
-  rename to juladirect_payment_events_admin_read;
-
-alter policy gambasket_payments_party_read
-  on public.gambasket_payments
-  rename to juladirect_payments_party_read;
-
-alter policy gambasket_product_images_owner_delete
-  on storage.objects
-  rename to juladirect_product_images_owner_delete;
-
-alter policy gambasket_product_images_owner_insert
-  on storage.objects
-  rename to juladirect_product_images_owner_insert;
-
-alter policy gambasket_product_images_owner_update
-  on storage.objects
-  rename to juladirect_product_images_owner_update;
-
-alter policy gambasket_product_images_public_read
-  on storage.objects
-  rename to juladirect_product_images_public_read;
-
-commit;
