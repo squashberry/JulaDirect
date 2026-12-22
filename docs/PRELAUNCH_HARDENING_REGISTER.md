@@ -53,6 +53,15 @@ The connected JulaDirect Supabase project was successfully inspected through the
 - [ ] Inventory Supabase Storage buckets and policies, including the legacy `product-images` bucket, and prove no JulaDirect code still depends on them before removal.
 - [ ] Inspect and deliberately rotate/revoke test sessions at the final cutover; do not invalidate sessions until the new Auth URLs, recovery flow and account setup have been tested.
 
+### Additional media privacy finding — 22 December 2026
+
+- [x] Found that the `chat-media` Supabase Storage bucket was configured as public and had a SELECT policy that allowed anyone to read every object in the bucket.
+- [x] Confirmed 14 existing objects. No objects were deleted.
+- [x] Changed the bucket to private, removed the public-read policy, and replaced it with an authenticated owner-folder-only SELECT policy.
+- [x] Disabled new browser chat photo/voice uploads until a conversation-scoped private media delivery service is implemented. The old public-URL flow must not be restored.
+- [x] Added a CI contract preventing the old public chat-media upload flow from returning.
+- [ ] Implement private attachment delivery that authorizes the requesting user against the conversation participants (not merely the sender's folder), then migrate/serve the preserved objects securely. Until then, chat photo and voice attachments are intentionally unavailable.
+
 ## Not yet verified — mandatory before release
 
 ### 1. Live Supabase state
