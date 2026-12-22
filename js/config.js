@@ -6,7 +6,7 @@
 (function () {
     "use strict";
 
-    window.GAMBASKET_CONFIG = {
+    window.JULADIRECT_CONFIG = {
         // Production Supabase Project Configuration
         SUPABASE_URL: "https://iwxcepbwmnnkxocskopx.supabase.co",
         
@@ -49,4 +49,6 @@
             );
         }
     };
+    // Temporary compatibility alias: existing modules still reference this name.
+    window.GAMBASKET_CONFIG = window.JULADIRECT_CONFIG;
 })();
