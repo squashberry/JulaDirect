@@ -7,7 +7,7 @@ on:
         description: HTTPS base URL of the deployed JulaDirect site
         required: false
         type: string
-        default: "https://juladirect.pages.dev/"
+        default: "https://juladirect.com/"
   schedule:
     - cron: "41 9 * * *"
 
@@ -34,5 +34,5 @@ jobs:
           node-version: "22"
       - name: Smoke-test deployed routes and assets
         env:
-          JULADIRECT_SITE_URL: ${{ inputs.site_url || 'https://juladirect.pages.dev/' }}
+          JULADIRECT_SITE_URL: ${{ inputs.site_url || 'https://juladirect.com/' }}
         run: node tests/deployed-site-smoke.mjs
