@@ -5,7 +5,7 @@
     const params = new URLSearchParams(window.location.search);
     const siteSlug = params.get("site") || "my-store";
 
-    const draft = localStorage.getItem("gambasket-business-website-draft");
+    const draft = localStorage.getItem("juladirect-business-website-draft");
     if (draft) {
         try {
             const data = JSON.parse(draft);
