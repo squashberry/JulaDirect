@@ -164,7 +164,7 @@ BEGIN
     END LOOP;
     v_definition := replace(v_definition, 'public.admin_review_gambasket_refund_case(', 'public.juladirect_core_admin_review_refund_case(');
     v_definition := regexp_replace(v_definition, 'gambasket_', 'juladirect_', 'gi');
-    v_definition := regexp_replace(v_definition, 'gambasket', 'JulaDirect', 'gi');
+    v_definition := regexp_replace(v_definition, 'gambasket', 'juladirect', 'gi');
     EXECUTE v_definition;
   END LOOP;
 
