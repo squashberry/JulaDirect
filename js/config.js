@@ -13,13 +13,8 @@
         // Supabase Client Key (CURRENT sb_publishable key from Supabase Settings → API Keys)
         SUPABASE_PUBLISHABLE_KEY: "sb_publishable_LYlQsw2QbUqUTPcrYiTAtg_6hwDQ92Z",
 
-        // Cloudinary signed product uploads. The API key and API secret stay in
-        // Supabase Edge Function secrets; only the public cloud name and preset are here.
-        CLOUDINARY_CLOUD_NAME: "jx9bpjdb",
-        CLOUDINARY_UPLOAD_PRESET: "juladirect_product_images",
-
-        // The site_popups migration is live; the storefront runner checks
-        // the active popup list and displays nothing until an admin publishes one.
+        // Product images are uploaded through the Cloudflare Pages Function to the
+        // JULADIRECT_MEDIA R2 binding. No Cloudinary browser configuration is used.
         SITE_POPUPS_ENABLED: true,
 
         isCloudinaryConfigured: function () {
@@ -49,6 +44,8 @@
             );
         }
     };
-    // Temporary compatibility alias: existing modules still reference this name.
+    // Legacy internal modules still consume this global. Remove only after the
+    // application-wide auth/config namespace migration is complete.
+    window.GamBasketConfig = window.JULADIRECT_CONFIG;
     window.GAMBASKET_CONFIG = window.JULADIRECT_CONFIG;
 })();
