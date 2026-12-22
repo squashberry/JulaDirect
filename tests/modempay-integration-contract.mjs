@@ -8,12 +8,12 @@ const [migration, codMigration, onlineOnlyMigration, pickupRefundMigration, chec
     read("supabase/migrations/20261114170000_gambasket_cod_commission_reserve.sql"),
     read("supabase/migrations/20261123020824_online_payment_only_checkout_20261123001500.sql"),
     read("supabase/migrations/20261123020838_dynamic_pickup_stations_and_24h_refund_20261123003000.sql"),
-    read("supabase/functions/gambasket-modempay-checkout/index.ts"),
-    read("supabase/functions/gambasket-modempay-webhook/index.ts"),
-    read("supabase/functions/gambasket-modempay-payouts/index.ts"),
-    read("supabase/functions/gambasket-delivery-proof/index.ts"),
-    read("supabase/functions/gambasket-modempay-refunds/index.ts"),
-    read("supabase/functions/gambasket-modempay-config/index.ts"),
+    read("supabase/functions/juladirect-modempay-checkout/index.ts"),
+    read("supabase/functions/juladirect-modempay-webhook/index.ts"),
+    read("supabase/functions/juladirect-modempay-payouts/index.ts"),
+    read("supabase/functions/juladirect-delivery-proof/index.ts"),
+    read("supabase/functions/juladirect-modempay-refunds/index.ts"),
+    read("supabase/functions/juladirect-modempay-config/index.ts"),
     read("js/checkout.js"), read("js/delivery.js"), read("orders.html"), read("js/seller-wallet.js"),
     read("js/seller-cod-reserve.js"), read("admin/cod-reserves.html"), read("supplier/earnings.html")
   ]);
@@ -22,13 +22,13 @@ assert.match(migration, /commission_rate/);
 assert.match(migration, /interval '24 hours'/);
 
 assert.match(migration, /gambasket_guard_order_payment_method/);
-assert.match(migration, /gambasket_process_modempay_charge/);
-assert.match(migration, /gambasket_process_modempay_transfer_event/);
+assert.match(migration, /juladirect_process_modempay_charge/);
+assert.match(migration, /juladirect_process_modempay_transfer_event/);
 assert.match(migration, /gambasket_issue_delivery_otp/);
-assert.match(migration, /gambasket_confirm_delivery_with_otp/);
+assert.match(migration, /juladirect_confirm_delivery_with_otp/);
 assert.match(migration, /gambasket_queue_automatic_payouts/);
-assert.match(migration, /gambasket_release_due_seller_funds/);
-assert.match(migration, /gambasket_finalize_modempay_refund/);
+assert.match(migration, /juladirect_release_due_seller_funds/);
+assert.match(migration, /juladirect_finalize_modempay_refund/);
 assert.match(codMigration, /seller_cod_commission_reservations/);
 assert.match(codMigration, /seller_fund_cod_commission_reserve/);
 assert.match(codMigration, /seller_request_cod_reserve_deposit/);
@@ -63,16 +63,16 @@ assert.doesNotMatch(checkoutFn, /callback_url/);
 assert.match(checkoutFn, /payment_link/);
 assert.match(webhookFn, /x-modem-signature/);
 assert.match(webhookFn, /SHA-512/);
-assert.match(webhookFn, /gambasket_process_modempay_charge/);
-assert.match(webhookFn, /gambasket_process_modempay_transfer_event/);
+assert.match(webhookFn, /juladirect_process_modempay_charge/);
+assert.match(webhookFn, /juladirect_process_modempay_transfer_event/);
 assert.ok(payoutFn.includes("/v1/transfers"));
 assert.match(payoutFn, /Idempotency-Key/);
-assert.match(payoutFn, /gambasket_release_due_seller_funds/);
+assert.match(payoutFn, /juladirect_release_due_seller_funds/);
 assert.match(deliveryFn, /GAMBASKET_OTP_PEPPER/);
-assert.match(deliveryFn, /gambasket_confirm_delivery_with_otp/);
+assert.match(deliveryFn, /juladirect_confirm_delivery_with_otp/);
 assert.ok(refundFn.includes("/v1/transactions/refund"));
-assert.match(refundFn, /gambasket_mark_refund_provider_pending/);
-assert.match(refundFn, /gambasket_finalize_modempay_refund/);
+assert.match(refundFn, /juladirect_mark_refund_provider_pending/);
+assert.match(refundFn, /juladirect_finalize_modempay_refund/);
 assert.match(configFn, /MODEMPAY_CHECKOUT_ENABLED/);
 assert.match(configFn, /MODEMPAY_PAYOUTS_ENABLED/);
 for (const source of [checkoutFn, webhookFn, payoutFn, deliveryFn, refundFn, configFn]) {
@@ -99,11 +99,11 @@ assert.match(codWalletUi, /seller_set_cod_checkout_enabled/);
 assert.match(codWalletUi, /seller_request_cod_reserve_deposit/);
 assert.match(codAdminUi, /admin_review_seller_cod_reserve_deposit/);
 assert.match(supplierEarnings, /codReserveAvailable/);
-assert.match(checkoutUi, /gambasket-modempay-checkout/);
-assert.match(deliveryUi, /gambasket-delivery-proof/);
+assert.match(checkoutUi, /juladirect-modempay-checkout/);
+assert.match(deliveryUi, /juladirect-delivery-proof/);
 assert.match(ordersUi, /data-delivery-code/);
-assert.match(ordersUi, /gambasket-modempay-refunds/);
-assert.match(walletUi, /gambasket-modempay-payouts/);
+assert.match(ordersUi, /juladirect-modempay-refunds/);
+assert.match(walletUi, /juladirect-modempay-payouts/);
 for (const source of [checkoutFn, webhookFn, payoutFn, deliveryFn, refundFn, configFn]) {
   assert.doesNotMatch(source, /sk_live_[A-Za-z0-9_-]{8,}|sk_test_[A-Za-z0-9_-]{8,}/);
 }
