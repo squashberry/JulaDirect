@@ -151,7 +151,7 @@ create index if not exists featured_products_active_idx on public.featured_produ
 create index if not exists growth_notifications_user_idx on public.growth_notifications(user_id, created_at desc);
 
 /* Security helpers, policies and safe server-side operations -------------------- */
-create or replace function public.is_gambasket_admin()
+create or replace function public.is_juladirect_admin()
 returns boolean language sql stable security definer set search_path = public
 as $$ select coalesce(public.has_role(auth.uid(), 'admin'), false) $$;
 
@@ -172,39 +172,39 @@ alter table public.growth_notifications enable row level security;
 alter table public.platform_audit_logs enable row level security;
 
 drop policy if exists "business seller public read" on public.seller_profiles;
-create policy "business seller public read" on public.seller_profiles for select to anon, authenticated using (is_active or user_id = auth.uid() or public.is_gambasket_admin());
+create policy "business seller public read" on public.seller_profiles for select to anon, authenticated using (is_active or user_id = auth.uid() or public.is_juladirect_admin());
 drop policy if exists "business seller owner manage" on public.seller_profiles;
-create policy "business seller owner manage" on public.seller_profiles for all to authenticated using (user_id = auth.uid() or public.is_gambasket_admin()) with check (user_id = auth.uid() or public.is_gambasket_admin());
+create policy "business seller owner manage" on public.seller_profiles for all to authenticated using (user_id = auth.uid() or public.is_juladirect_admin()) with check (user_id = auth.uid() or public.is_juladirect_admin());
 drop policy if exists "business supplier public read" on public.supplier_profiles;
-create policy "business supplier public read" on public.supplier_profiles for select to anon, authenticated using (is_active or user_id = auth.uid() or public.is_gambasket_admin());
+create policy "business supplier public read" on public.supplier_profiles for select to anon, authenticated using (is_active or user_id = auth.uid() or public.is_juladirect_admin());
 drop policy if exists "business supplier owner manage" on public.supplier_profiles;
-create policy "business supplier owner manage" on public.supplier_profiles for all to authenticated using (user_id = auth.uid() or public.is_gambasket_admin()) with check (user_id = auth.uid() or public.is_gambasket_admin());
+create policy "business supplier owner manage" on public.supplier_profiles for all to authenticated using (user_id = auth.uid() or public.is_juladirect_admin()) with check (user_id = auth.uid() or public.is_juladirect_admin());
 drop policy if exists "business verification queue" on public.verification_requests;
-create policy "business verification queue" on public.verification_requests for select to authenticated using (user_id = auth.uid() or public.is_gambasket_admin());
+create policy "business verification queue" on public.verification_requests for select to authenticated using (user_id = auth.uid() or public.is_juladirect_admin());
 drop policy if exists "business reports visible to reporter" on public.trust_reports;
-create policy "business reports visible to reporter" on public.trust_reports for select to authenticated using (reporter_id = auth.uid() or public.is_gambasket_admin());
+create policy "business reports visible to reporter" on public.trust_reports for select to authenticated using (reporter_id = auth.uid() or public.is_juladirect_admin());
 drop policy if exists "business reviews public read" on public.marketplace_reviews;
-create policy "business reviews public read" on public.marketplace_reviews for select to anon, authenticated using (status = 'published' or buyer_id = auth.uid() or seller_id = auth.uid() or public.is_gambasket_admin());
+create policy "business reviews public read" on public.marketplace_reviews for select to anon, authenticated using (status = 'published' or buyer_id = auth.uid() or seller_id = auth.uid() or public.is_juladirect_admin());
 drop policy if exists "business disputes participants read" on public.marketplace_disputes;
-create policy "business disputes participants read" on public.marketplace_disputes for select to authenticated using (opened_by = auth.uid() or exists (select 1 from public.orders o where o.id = order_id and o.seller_id = auth.uid()) or public.is_gambasket_admin());
+create policy "business disputes participants read" on public.marketplace_disputes for select to authenticated using (opened_by = auth.uid() or exists (select 1 from public.orders o where o.id = order_id and o.seller_id = auth.uid()) or public.is_juladirect_admin());
 drop policy if exists "business seller promotions public read" on public.seller_promotions;
-create policy "business seller promotions public read" on public.seller_promotions for select to anon, authenticated using (is_active or seller_id = auth.uid() or public.is_gambasket_admin());
+create policy "business seller promotions public read" on public.seller_promotions for select to anon, authenticated using (is_active or seller_id = auth.uid() or public.is_juladirect_admin());
 drop policy if exists "business product promotions public read" on public.product_promotions;
 create policy "business product promotions public read" on public.product_promotions for select to anon, authenticated using (true);
 drop policy if exists "business campaigns public read" on public.marketplace_campaigns;
-create policy "business campaigns public read" on public.marketplace_campaigns for select to anon, authenticated using (is_active or public.is_gambasket_admin());
+create policy "business campaigns public read" on public.marketplace_campaigns for select to anon, authenticated using (is_active or public.is_juladirect_admin());
 drop policy if exists "business campaign products public read" on public.campaign_products;
 create policy "business campaign products public read" on public.campaign_products for select to anon, authenticated using (true);
 drop policy if exists "business featured public read" on public.featured_products;
-create policy "business featured public read" on public.featured_products for select to anon, authenticated using (status = 'active' or public.is_gambasket_admin());
+create policy "business featured public read" on public.featured_products for select to anon, authenticated using (status = 'active' or public.is_juladirect_admin());
 drop policy if exists "business wishlist alerts own read" on public.wishlist_alerts;
-create policy "business wishlist alerts own read" on public.wishlist_alerts for select to authenticated using (user_id = auth.uid() or public.is_gambasket_admin());
+create policy "business wishlist alerts own read" on public.wishlist_alerts for select to authenticated using (user_id = auth.uid() or public.is_juladirect_admin());
 drop policy if exists "business growth notifications own read" on public.growth_notifications;
-create policy "business growth notifications own read" on public.growth_notifications for select to authenticated using (user_id = auth.uid() or public.is_gambasket_admin());
+create policy "business growth notifications own read" on public.growth_notifications for select to authenticated using (user_id = auth.uid() or public.is_juladirect_admin());
 drop policy if exists "business growth notifications own update" on public.growth_notifications;
 create policy "business growth notifications own update" on public.growth_notifications for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
 drop policy if exists "business audit admin read" on public.platform_audit_logs;
-create policy "business audit admin read" on public.platform_audit_logs for select to authenticated using (public.is_gambasket_admin());
+create policy "business audit admin read" on public.platform_audit_logs for select to authenticated using (public.is_juladirect_admin());
 
 drop policy if exists "Suppliers can create wholesale products" on public.products;
 create policy "Suppliers can create wholesale products" on public.products for insert to authenticated
@@ -291,7 +291,7 @@ create or replace function public.admin_set_verification(p_request_id uuid, p_st
 returns public.verification_requests language plpgsql security definer set search_path = public as $$
 declare result public.verification_requests;
 begin
-  if not public.is_gambasket_admin() then raise exception 'Administrator access required'; end if;
+  if not public.is_juladirect_admin() then raise exception 'Administrator access required'; end if;
   if p_status not in ('approved','rejected','needs_information') then raise exception 'Invalid verification status'; end if;
   update public.verification_requests set status=p_status,reviewed_at=now(),reviewed_by=auth.uid(),review_notes=p_notes where id=p_request_id and status in ('pending','needs_information') returning * into result;
   if result.id is null then raise exception 'Verification request is unavailable'; end if;
@@ -315,7 +315,7 @@ create or replace function public.admin_account_action(p_user_id uuid, p_action 
 returns public.account_actions language plpgsql security definer set search_path = public as $$
 declare result public.account_actions;
 begin
-  if not public.is_gambasket_admin() then raise exception 'Administrator access required'; end if;
+  if not public.is_juladirect_admin() then raise exception 'Administrator access required'; end if;
   if p_action not in ('warning','suspend','ban','unsuspend','unban') or nullif(trim(p_reason),'') is null then raise exception 'Valid action and reason required'; end if;
   insert into public.account_actions(user_id,action_type,reason,expires_at,created_by) values(p_user_id,p_action,trim(p_reason),p_expires_at,auth.uid()) returning * into result;
   if p_action in ('suspend','ban') then update public.profiles set is_active=false,updated_at=now() where id=p_user_id; elsif p_action in ('unsuspend','unban') then update public.profiles set is_active=true,updated_at=now() where id=p_user_id; end if;
@@ -327,7 +327,7 @@ create or replace function public.admin_feature_product(p_product_id uuid, p_pla
 returns public.featured_products language plpgsql security definer set search_path = public as $$
 declare result public.featured_products;
 begin
-  if not public.is_gambasket_admin() then raise exception 'Administrator access required'; end if;
+  if not public.is_juladirect_admin() then raise exception 'Administrator access required'; end if;
   insert into public.featured_products(product_id,placement,priority,ends_at,created_by) values(p_product_id,coalesce(nullif(trim(p_placement),''),'home'),coalesce(p_priority,0),p_ends_at,auth.uid()) returning * into result;
   update public.products set is_featured=true,featured_until=p_ends_at,updated_at=now() where id=p_product_id;
   insert into public.platform_audit_logs(actor_id,action,entity_type,entity_id) values(auth.uid(),'product_featured','product',p_product_id);
@@ -338,7 +338,7 @@ create or replace function public.admin_send_growth_notification(p_user_id uuid,
 returns public.growth_notifications language plpgsql security definer set search_path = public as $$
 declare result public.growth_notifications;
 begin
-  if not public.is_gambasket_admin() then raise exception 'Administrator access required'; end if;
+  if not public.is_juladirect_admin() then raise exception 'Administrator access required'; end if;
   insert into public.growth_notifications(user_id,type,title,message,action_url) values(p_user_id,coalesce(nullif(trim(p_type),''),'campaign'),nullif(trim(p_title),''),nullif(trim(p_message),''),p_action_url) returning * into result;
   insert into public.platform_audit_logs(actor_id,action,entity_type,entity_id) values(auth.uid(),'growth_notification_sent','growth_notification',result.id);
   return result;
@@ -348,7 +348,7 @@ create or replace function public.admin_create_campaign(p_name varchar, p_slug v
 returns public.marketplace_campaigns language plpgsql security definer set search_path = public as $$
 declare result public.marketplace_campaigns;
 begin
-  if not public.is_gambasket_admin() then raise exception 'Administrator access required'; end if;
+  if not public.is_juladirect_admin() then raise exception 'Administrator access required'; end if;
   if nullif(trim(p_name),'') is null or p_ends_at <= p_starts_at then raise exception 'A campaign name and valid dates are required'; end if;
   insert into public.marketplace_campaigns(name,slug,description,banner_url,starts_at,ends_at,affiliate_commission_boost,created_by)
   values(trim(p_name),nullif(lower(trim(p_slug)),''),p_description,p_banner_url,p_starts_at,p_ends_at,greatest(coalesce(p_affiliate_commission_boost,0),0),auth.uid()) returning * into result;
@@ -360,7 +360,7 @@ create or replace function public.admin_resolve_trust_report(p_report_id uuid, p
 returns public.trust_reports language plpgsql security definer set search_path = public as $$
 declare result public.trust_reports;
 begin
-  if not public.is_gambasket_admin() then raise exception 'Administrator access required'; end if;
+  if not public.is_juladirect_admin() then raise exception 'Administrator access required'; end if;
   if p_status not in ('resolved','dismissed','in_review') then raise exception 'Invalid report status'; end if;
   update public.trust_reports set status=p_status, assigned_to=auth.uid(), resolution=p_resolution, resolved_at=case when p_status in ('resolved','dismissed') then now() else null end where id=p_report_id returning * into result;
   if result.id is null then raise exception 'Report not found'; end if;
@@ -372,7 +372,7 @@ create or replace function public.admin_resolve_marketplace_dispute(p_dispute_id
 returns public.marketplace_disputes language plpgsql security definer set search_path = public as $$
 declare result public.marketplace_disputes;
 begin
-  if not public.is_gambasket_admin() then raise exception 'Administrator access required'; end if;
+  if not public.is_juladirect_admin() then raise exception 'Administrator access required'; end if;
   if p_status not in ('resolved','dismissed','in_review') then raise exception 'Invalid dispute status'; end if;
   update public.marketplace_disputes set status=p_status, assigned_to=auth.uid(), resolution=p_resolution, updated_at=now(), resolved_at=case when p_status in ('resolved','dismissed') then now() else null end where id=p_dispute_id returning * into result;
   if result.id is null then raise exception 'Dispute not found'; end if;
