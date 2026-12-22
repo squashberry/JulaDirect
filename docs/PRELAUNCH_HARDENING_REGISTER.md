@@ -62,6 +62,12 @@ The connected JulaDirect Supabase project was successfully inspected through the
 - [x] Added a CI contract preventing the old public chat-media upload flow from returning.
 - [ ] Implement private attachment delivery that authorizes the requesting user against the conversation participants (not merely the sender's folder), then migrate/serve the preserved objects securely. Until then, chat photo and voice attachments are intentionally unavailable.
 
+### Cloudflare Pages media route finding — 22 December 2026
+
+- [x] A live preview smoke test showed that `/api/media/*` was missing from the Pages `_routes.json` include list. The R2 upload and image-delivery handlers were therefore not being invoked by the deployed Pages Functions router.
+- [x] Added `/api/media/*` to the route include list and added a CI assertion so the media endpoints cannot silently fall outside Pages Functions routing again.
+- [ ] Re-test the new preview deployment: unauthenticated POST to `/api/media/upload` must reach the handler and return 403; invalid media GET must reach the handler and return its controlled 404 response; a verified seller upload and public retrieval must succeed end-to-end.
+
 ## Not yet verified — mandatory before release
 
 ### 1. Live Supabase state
