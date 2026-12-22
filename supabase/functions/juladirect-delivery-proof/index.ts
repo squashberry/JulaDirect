@@ -1,7 +1,7 @@
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "https://juladirect.com",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-modem-signature, x-gambasket-cron-secret",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-modem-signature, x-juladirect-cron-secret",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
   "Vary": "Origin"
 };
@@ -68,7 +68,7 @@ function safeProviderMessage(value: unknown) {
 
 const hex = (bytes: Uint8Array) => [...bytes].map(b => b.toString(16).padStart(2, "0")).join("");
 async function otpHash(orderId: string, otp: string) {
-  const pepper = env("GAMBASKET_OTP_PEPPER");
+  const pepper = env("JULADIRECT_OTP_PEPPER");
   if (!pepper) throw new Error("Delivery code security is not configured");
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(pepper),
     { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
