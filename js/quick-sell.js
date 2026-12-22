@@ -53,7 +53,12 @@
     try {
       const auth = window.GamBasketAuth;
       if (!auth?.uploadImage) throw new Error("The image service is not available. Reload the page and try again.");
-      selectedImageUrls = [...new Set(await Promise.all(files.map(file => auth.uploadImage(file, "products"))))].slice(0, 8);
+      const uploadedUrls = [];
+      for (let index = 0; index < files.length; index++) {
+        status.textContent = `Optimizing and uploading photo ${index + 1} of ${files.length}…`;
+        uploadedUrls.push(await auth.uploadImage(files[index], "products"));
+      }
+      selectedImageUrls = [...new Set(uploadedUrls)].slice(0, 8);
       imageUrlInput.value = selectedImageUrls[0] || "";
       status.textContent = `${selectedImageUrls.length} photo(s) uploaded. The first photo is the main image.`;
     } catch (error) {
