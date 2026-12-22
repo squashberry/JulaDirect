@@ -114,14 +114,10 @@ BEGIN
     EXECUTE v_trigger_definition;
   END LOOP;
 
-  -- Rename policy labels without changing their predicates or access scope.
+  -- Rename public finance policy labels without changing their predicates or access scope. Storage policy labels are deferred because the connected SQL role does not own storage.objects.
   EXECUTE 'ALTER POLICY gambasket_finance_settings_read ON public.gambasket_finance_settings RENAME TO juladirect_finance_settings_read';
   EXECUTE 'ALTER POLICY gambasket_payment_events_admin_read ON public.gambasket_payment_events RENAME TO juladirect_payment_events_admin_read';
   EXECUTE 'ALTER POLICY gambasket_payments_party_read ON public.gambasket_payments RENAME TO juladirect_payments_party_read';
-  EXECUTE 'ALTER POLICY gambasket_product_images_owner_delete ON storage.objects RENAME TO juladirect_product_images_owner_delete';
-  EXECUTE 'ALTER POLICY gambasket_product_images_owner_insert ON storage.objects RENAME TO juladirect_product_images_owner_insert';
-  EXECUTE 'ALTER POLICY gambasket_product_images_owner_update ON storage.objects RENAME TO juladirect_product_images_owner_update';
-  EXECUTE 'ALTER POLICY gambasket_product_images_public_read ON storage.objects RENAME TO juladirect_product_images_public_read';
 
   -- Record the migration in Supabase's migration ledger in this same transaction.
   INSERT INTO supabase_migrations.schema_migrations
