@@ -1531,37 +1531,7 @@
                 return result.url;
             }
 
-            // Avatars, documents and other non-product uploads remain in the
-            // existing authenticated Supabase Storage bucket.
-            if (isRemoteUrl) {
-                throw new Error("Importing hosted image URLs is available for product photos only.");
-            }
-            const extensions = {
-                "image/jpeg": "jpg",
-                "image/png": "png",
-                "image/webp": "webp",
-                "image/gif": "gif"
-            };
-            const safeFolder = String(folder || "products")
-                .split("/")
-                .map(part => part.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 40))
-                .filter(Boolean)
-                .slice(0, 3)
-                .join("/") || "products";
-            const contentType = String(sourceFile.type || "").toLowerCase();
-            const filename = `${Date.now()}_${crypto.randomUUID()}.${extensions[contentType]}`;
-            const objectPath = `${session.user.id}/${safeFolder}/${filename}`;
-            const { data, error } = await client.storage
-                .from("product-images")
-                .upload(objectPath, sourceFile, {
-                    cacheControl: "31536000",
-                    contentType,
-                    upsert: false
-                });
-            if (error) throw new Error(error.message || "The image could not be uploaded.");
-            const { data: publicData } = client.storage.from("product-images").getPublicUrl(data.path);
-            if (!publicData?.publicUrl) throw new Error("Image uploaded, but its public URL could not be created.");
-            return publicData.publicUrl;
+            throw new Error("Only product photos can be uploaded through the JulaDirect R2 media service.");
         },
 
         /* Chat photos and voice notes -> public bucket `chat-media` (see migration 20261123060000). */
