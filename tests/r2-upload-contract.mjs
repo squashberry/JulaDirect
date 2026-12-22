@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 
 const source = await readFile(new URL("../functions/api/media/upload.js", import.meta.url), "utf8");
 const client = await readFile(new URL("../js/supabase.js", import.meta.url), "utf8");
+const routes = JSON.parse(await readFile(new URL("../_routes.json", import.meta.url), "utf8"));
 
 assert.match(source, /env\.JULADIRECT_MEDIA/);
 assert.match(source, /env\.JULADIRECT_MEDIA\.put/);
