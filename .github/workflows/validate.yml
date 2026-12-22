@@ -57,6 +57,8 @@ jobs:
           node tests/admin-helper-cutover-contract.mjs
           node --check tests/finance-table-rename-contract.mjs
           node tests/finance-table-rename-contract.mjs
+          node --check tests/routine-cutover-contract.mjs
+          node tests/routine-cutover-contract.mjs
           node --check tests/auth-hardening-contract.mjs
           node tests/auth-hardening-contract.mjs
           node --check tests/security-definer-path-contract.mjs
