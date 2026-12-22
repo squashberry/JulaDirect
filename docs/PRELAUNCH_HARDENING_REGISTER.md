@@ -15,6 +15,8 @@ This register is the release gate for the JulaDirect pre-launch rebuild. A sourc
 
 ## Static audit findings — 22 December 2026
 
+- [x] **Refund finalization now requires a terminal provider status.** A generic API `success: true` acknowledgement no longer causes the ledger to reverse seller funds; only `completed`, `succeeded` or `refunded` does. Unknown/pending statuses remain in provider reconciliation.
+
 - [x] **ModemPay webhook deduplication now uses the provider event ID.** The canonical webhook reads `ModemPay-Event-Id` first, then the envelope's top-level `id`, before falling back to payload identifiers or a raw-body hash. The configured `MODEMPAY_WEBHOOK_SECRET` must still be confirmed against the exact webhook endpoint type.
 
 - [ ] **ModemPay webhook secret provenance must be verified.** `MODEMPAY_WEBHOOK_SECRET` must be the signing secret for the exact webhook endpoint configured in ModemPay. If the project uses a platform webhook endpoint, use that platform endpoint's secret; ModemPay documents it as separate from a business webhook secret.
