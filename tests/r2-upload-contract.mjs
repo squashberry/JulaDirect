@@ -19,7 +19,8 @@ assert.match(source, /Only signed-in, approved seller accounts can upload produc
 assert.doesNotMatch(client, /\.from\(["']product-images["']\)/);
 assert.doesNotMatch(client, /product-images/);
 assert.match(retirement, /IF EXISTS \([\s\S]*storage\.objects[\s\S]*bucket_id = 'product-images'[\s\S]*RAISE EXCEPTION/);
-assert.match(retirement, /DELETE FROM storage\.buckets[\s\S]*WHERE id = 'product-images'/);
+assert.match(retirement, /DROP POLICY IF EXISTS "gambasket_product_images_public_read"/);
+assert.doesNotMatch(retirement, /DELETE FROM storage\\.buckets/);
 assert.match(client, /\/api\/media\/upload/);
 
 console.log("JulaDirect R2 upload authorization contracts passed.");
