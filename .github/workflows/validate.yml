@@ -233,8 +233,11 @@ jobs:
               print(("PASS" if passed else "FAIL") + ": " + label)
           assert all(checks.values()), "A required backend security/workflow contract is missing."
           config = Path("js/config.js").read_text(encoding="utf-8")
-          assert "CLOUDINARY_CLOUD_NAME" in config and "CLOUDINARY_UPLOAD_PRESET" in config, (
-              "Optional Cloudinary configuration keys should remain available."
+          assert "CLOUDINARY_CLOUD_NAME" not in config and "CLOUDINARY_UPLOAD_PRESET" not in config, (
+              "JulaDirect must not retain obsolete Cloudinary browser configuration."
+          )
+          assert "JULADIRECT_MEDIA" in config or "JULADIRECT_CONFIG" in config, (
+              "JulaDirect runtime configuration must be present."
           )
           print(f"Validated {len(checks)} backend contracts across {len(migrations)} SQL migration files.")
 
