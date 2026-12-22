@@ -401,7 +401,7 @@
   }
 
   function viewMore(el) {
-    const L = [["Customers", "#/customers"], ["Money & payouts", "#/payouts"], ["Messages", "#/messages"], ["Add a product", "#/add"], ["Store profile", "#/store"], ["Business website", "#/website"], ["Pickup & delivery", "#/delivery"], ["Settings", "#/settings"], ["Seller guide", "#/help"], ["Back to marketplace", "../index.html"]];
+    const L = [["Customers", "#/customers"], ["Money & payouts", "#/payouts"], ["Messages", "#/messages"], ["JulaAI assistant", "#/ai"], ["Add a product", "#/add"], ["Store profile", "#/store"], ["Business website", "#/website"], ["Pickup & delivery", "#/delivery"], ["Settings", "#/settings"], ["Seller guide", "#/help"], ["Back to marketplace", "../index.html"]];
     el.innerHTML = '<section class="sx-card"><div class="sx-card__body"><div class="sx-todo">' + L.map(l => '<a href="' + l[1] + '"><span>' + esc(l[0]) + "</span><b>→</b></a>").join("") + "</div></div></section>";
   }
 

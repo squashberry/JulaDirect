@@ -9,16 +9,18 @@
   const CATS = [["Phones", "Phones & tablets"], ["Electronics", "Electronics & computers"], ["Fashion", "Fashion & clothing"], ["Home", "Home & kitchen"], ["Beauty", "Beauty & personal care"], ["Food", "Food & groceries"], ["Solar", "Solar & energy"], ["Auto", "Vehicles & auto parts"], ["Hardware", "Hardware & tools"], ["Baby", "Baby & kids"], ["Sports", "Sports & fitness"]];
   const CONDS = ["New", "Like New", "Refurbished", "Used - Good", "Used - Fair"];
   const FIELDS = [["title", "Title"], ["description", "Description"], ["category_id", "Category"], ["condition", "Condition"], ["attributes", "Specs"]];
-  const W = { id: null, orig: null, cur: null, listing: null, photos: 0, sugg: {}, busy: {}, aiUsed: false, locked: true, cats: CATS, tone: "clear", note: {}, flags: [], insufficient: null, hist: null };
+  const W = { id: null, orig: null, cur: null, listing: null, photos: 0, sugg: {}, busy: {}, aiUsed: false, locked: true, cats: CATS, tone: "clear", note: {}, flags: [], insufficient: null, hist: null, voice: [], vbusy: {} };
   const clone = o => JSON.parse(JSON.stringify(o == null ? {} : o));
   const same = (a, b) => JSON.stringify(a == null ? "" : a) === JSON.stringify(b == null ? "" : b);
+
+  const waitingVoice = () => (W.voice || []).some(n => n.status !== "transcribed" && n.status !== "needs_rerecord");
 
   /* ---------- completeness ---------- */
   function check() {
     const c = W.cur, L = W.listing, a = c.attributes || {}, attrN = Object.values(a).filter(v => String(v).trim()).length, dl = (c.description || "").trim().length;
     const items = [
       { k: "title", label: "Clear title (8+ characters)", pts: 12, ok: (c.title || "").trim().length >= 8, critical: true, ask: "a clearer product title (brand, model, size)" },
-      { k: "description", label: "Description (40+ characters)", pts: dl >= 120 ? 20 : 12, max: 20, ok: dl >= 40, critical: true, ask: "a proper description of at least a few sentences", great: dl >= 120 },
+      { k: "description", label: "Description (40+ characters)", pts: dl >= 120 ? 20 : 12, max: 20, ok: dl >= 40, critical: true, ask: waitingVoice() && dl < 40 ? "the description (the seller spoke it: listen to the recording first and write it down)" : "a proper description of at least a few sentences", great: dl >= 120 },
       { k: "photos", label: "At least one clear photo", pts: 15, ok: W.photos >= 1, critical: true, ask: "at least one clear photo of the item" },
       { k: "price", label: "Price set", pts: 10, ok: Number(L.price) > 0, critical: true, ask: "a valid price" },
       { k: "category", label: "Category chosen", pts: 8, ok: !!c.category_id, critical: true, ask: "the right category" },
@@ -85,29 +87,87 @@
   function suggHtml(f) {
     const s = W.sugg[f]; if (!s) return "";
     const before = show(f, W.cur[f]), after = show(f, s.value);
-    return '<div class="wb-sugg" data-f="' + f + '"><div class="wb-sugg__h"><span aria-hidden="true">✨</span><b>AI suggestion</b><small>Review every change before you accept</small></div><div class="wb-sugg__d">' + (same(before, after) ? '<span class="fw-muted">No change suggested. It already reads well.</span>' : diff(before, after)) + "</div>" + (s.notes && s.notes.length ? '<ul class="wb-sugg__n">' + s.notes.map(n => "<li>" + esc(n) + "</li>").join("") + "</ul>" : "") +
+    return '<div class="wb-sugg" data-f="' + f + '"><div class="wb-sugg__h"><svg class="wb-ico" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/></svg><b>AI suggestion</b><small>Review every change before you accept</small></div><div class="wb-sugg__d">' + (same(before, after) ? '<span class="fw-muted">No change suggested. It already reads well.</span>' : diff(before, after)) + "</div>" + (s.notes && s.notes.length ? '<ul class="wb-sugg__n">' + s.notes.map(n => "<li>" + esc(n) + "</li>").join("") + "</ul>" : "") +
       '<div class="wb-sugg__b"><button class="fw-btn fw-btn--primary fw-btn--sm" type="button" data-wb="accept" data-f="' + f + '">Accept</button><button class="fw-btn fw-btn--sm" type="button" data-wb="dismiss" data-f="' + f + '">Dismiss</button></div></div>';
   }
   function fieldCard(f, label) {
     const changed = !same(W.orig[f], W.cur[f]), busy = W.busy[f];
-    return '<div class="wb-field' + (changed ? " is-changed" : "") + '" id="wbf-' + f + '" data-f="' + f + '"><div class="wb-field__h"><label>' + esc(label) + (changed ? ' <span class="fw-pill fw-pill--info">Edited</span>' : "") + "</label>" + (W.locked ? "" : '<span class="wb-field__a">' + (changed ? '<button class="fw-btn fw-btn--ghost fw-btn--sm" type="button" data-wb="reset" data-f="' + f + '">Undo</button>' : "") + '<button class="fw-btn fw-btn--sm wb-ai" type="button" data-wb="ai" data-f="' + f + '"' + (busy || W.insufficient || check().insufficient ? " disabled" : "") + ">" + (busy ? '<span class="wb-spin"></span> Working…' : "✨ Improve") + "</button></span>") + "</div>" + fieldInput(f) +
+    return '<div class="wb-field' + (changed ? " is-changed" : "") + '" id="wbf-' + f + '" data-f="' + f + '"><div class="wb-field__h"><label>' + esc(label) + (changed ? ' <span class="fw-pill fw-pill--info">Edited</span>' : "") + "</label>" + (W.locked ? "" : '<span class="wb-field__a">' + (changed ? '<button class="fw-btn fw-btn--ghost fw-btn--sm" type="button" data-wb="reset" data-f="' + f + '">Undo</button>' : "") + '<button class="fw-btn fw-btn--sm wb-ai" type="button" data-wb="ai" data-f="' + f + '"' + (busy || W.insufficient || check().insufficient ? " disabled" : "") + ">" + (busy ? '<span class="wb-spin"></span> Working…' : "Improve") + "</button></span>") + "</div>" + fieldInput(f) +
       (W.note[f] ? '<p class="wb-msg">' + esc(W.note[f]) + "</p>" : "") + suggHtml(f) + (changed ? '<details class="wb-orig"><summary>What the seller wrote</summary><div>' + esc(show(f, W.orig[f]) || "(empty)").replace(/\n/g, "<br>") + "</div></details>" : "") + "</div>";
   }
   function html() {
+    setTimeout(loadVoiceAudio, 0);
     const r = check(), blocked = r.insufficient;
     return '<div class="ops-sec wb"><h3>Listing workbench</h3><div id="wbScore">' + scoreHtml() + "</div>" +
       (W.locked ? '<div class="fw-note fw-note--warn">You can read this listing, but editing is locked while a teammate holds it.</div>' :
-        '<div class="wb-tools"><div class="wb-tools__l"><b>✨ AI helper</b><small>' + (blocked ? "Switched off: the seller didn't give enough to work with." : "Rephrases the seller's own words. It never invents facts, and never touches price, stock or photos.") + '</small></div><label class="wb-tone">Tone <select class="fw-select" id="wbTone"><option value="clear"' + (W.tone === "clear" ? " selected" : "") + '>Clear</option><option value="friendly"' + (W.tone === "friendly" ? " selected" : "") + '>Friendly</option><option value="professional"' + (W.tone === "professional" ? " selected" : "") + '>Professional</option></select></label><button class="fw-btn fw-btn--primary" type="button" data-wb="aiall"' + (blocked || W.busy.all ? " disabled" : "") + ">" + (W.busy.all ? '<span class="wb-spin"></span> Working…' : "✨ Improve everything") + "</button></div>" +
+        '<div class="wb-tools"><div class="wb-tools__l"><b>AI helper</b><small>' + (blocked ? "Switched off: the seller didn't give enough to work with." : "Rephrases the seller's own words. It never invents facts, and never touches price, stock or photos.") + '</small></div><label class="wb-tone">Tone <select class="fw-select" id="wbTone"><option value="clear"' + (W.tone === "clear" ? " selected" : "") + '>Clear</option><option value="friendly"' + (W.tone === "friendly" ? " selected" : "") + '>Friendly</option><option value="professional"' + (W.tone === "professional" ? " selected" : "") + '>Professional</option></select></label><button class="fw-btn fw-btn--primary" type="button" data-wb="aiall"' + (blocked || W.busy.all ? " disabled" : "") + ">" + (W.busy.all ? '<span class="wb-spin"></span> Working…' : "Improve everything") + "</button></div>" +
         (blocked ? "" : '<p class="wb-skip fw-sub">Seller\'s info already good? Skip the AI and approve as it is.</p>')) +
-      '<div class="wb-fields">' + FIELDS.map(f => fieldCard(f[0], f[1])).join("") + "</div>" +
+      voiceHtml() + '<div class="wb-fields">' + FIELDS.map(f => fieldCard(f[0], f[1])).join("") + "</div>" +
       '<details class="wb-hist" id="wbHist"><summary>Edit history</summary><div id="wbHistBody"><span class="fw-muted">Loading…</span></div></details></div>';
+  }
+
+
+  /* ---------- the seller's voice description ---------- */
+  const LANGNAME = { wolof: "Wolof", mandinka: "Mandinka", fula: "Fula" };
+  const VSTATE = { submitted: ["Waiting for you", "warn"], in_review: ["In progress", "warn"], transcribed: ["Written down", "good"], needs_rerecord: ["Seller asked to re-record", "bad"] };
+  function voiceHtml() {
+    const ns = W.voice || []; if (!ns.length) return "";
+    return '<div class="ops-sec wb-voice" id="wbVoice"><h3>Seller\'s voice description</h3><p class="fw-sub">This seller described the product by voice instead of typing. Listen, write down what they say, then put it into the description. After that you can use the AI helper to polish the wording.</p>' + ns.map(n => {
+      const lang = LANGNAME[n.language] || n.language, done = n.status === "transcribed", redo = n.status === "needs_rerecord", st = VSTATE[n.status] || ["", ""], id = esc(n.id), busy = !!W.vbusy[n.id];
+      const dis = W.locked || redo || busy ? " disabled" : "";
+      return '<div class="wb-vn" data-vn="' + id + '"><div class="wb-vn__h"><span class="fw-pill fw-pill--accent">' + esc(lang) + '</span><span class="fw-pill fw-pill--' + st[1] + '">' + esc(st[0]) + "</span>" + (n.audio_seconds ? '<small>' + Math.floor(n.audio_seconds / 60) + ":" + String(n.audio_seconds % 60).padStart(2, "0") + "</small>" : "") + "</div>" +
+        (n.audio_path ? '<audio controls preload="none" class="wb-vn__audio" data-vnaudio="' + id + '"></audio><p class="fw-sub" data-vnmsg="' + id + '">Loading the recording…</p>' : "") +
+        (n.typed_text ? '<div class="fw-note"><b>The seller also typed:</b> ' + esc(n.typed_text) + "</div>" : "") +
+        (redo ? '<div class="fw-note fw-note--warn">You asked the seller to record again' + (n.reviewer_note ? ": " + esc(n.reviewer_note) : "") + ". Nothing to do until they send a new one.</div>" :
+          '<label class="wb-vn__l">What the seller says, written exactly in ' + esc(lang) + '<textarea class="fw-textarea" data-vntr="' + id + '" maxlength="4000" placeholder="Listen and type it here"' + dis + ">" + esc(n.transcript || n.ai_draft || "") + "</textarea></label>" +
+          '<label class="wb-vn__l">The description for buyers, in English <small>(leave empty to use the text above)</small><textarea class="fw-textarea" data-vnen="' + id + '" maxlength="4000" placeholder="Clear English description of the item"' + dis + ">" + esc(n.english_text || "") + "</textarea></label>" +
+          '<div class="wb-vn__b"><button class="fw-btn fw-btn--primary" type="button" data-wb="vn-use" data-id="' + id + '"' + dis + '>Put it in the description</button><button class="fw-btn" type="button" data-wb="vn-save" data-id="' + id + '"' + dis + '>Save draft</button>' +
+          '<button class="fw-btn" type="button" data-wb="vn-ai" data-id="' + id + '"' + dis + '>AI draft (optional)</button><button class="fw-btn fw-btn--danger" type="button" data-wb="vn-redo" data-id="' + id + '"' + dis + '>Ask to re-record</button></div><small class="fw-sub">An AI draft is only a starting point for Wolof, Mandinka and Fula. Always listen and correct it.</small>') + "</div>";
+    }).join("") + "</div>";
+  }
+  async function loadVoiceAudio() {
+    for (const n of W.voice || []) {
+      const a = document.querySelector('[data-vnaudio="' + n.id + '"]'); if (!a || !n.audio_path || a.src) continue;
+      const msg = document.querySelector('[data-vnmsg="' + n.id + '"]');
+      try { const { data, error } = await FW.client().storage.from("voice-notes").createSignedUrl(n.audio_path, 3600); if (error || !data) throw error || new Error("none"); a.src = data.signedUrl; if (msg) msg.remove(); }
+      catch (e) { if (msg) msg.textContent = "Couldn't load the recording. Try again in a moment."; }
+    }
+  }
+  const vnVals = id => ({ tr: (document.querySelector('[data-vntr="' + id + '"]') || {}).value || "", en: (document.querySelector('[data-vnen="' + id + '"]') || {}).value || "" });
+  async function vnAct(a, id) {
+    const n = (W.voice || []).find(x => x.id === id); if (!n || W.vbusy[id]) return; const v = vnVals(id);
+    const review = (st, extra) => FW.rpc("voice_note_review", Object.assign({ p_id: id, p_status: st, p_transcript: v.tr, p_english: v.en }, extra || {}));
+    const keep = () => { n.transcript = v.tr.trim() || n.transcript; n.english_text = v.en.trim() || null; };
+    W.vbusy[id] = true;
+    try {
+      if (a === "vn-save") { await review("in_review"); keep(); n.status = "in_review"; FW.toast("Draft saved", "good"); }
+      else if (a === "vn-use") {
+        if (!v.tr.trim() && !v.en.trim()) throw new Error("Listen to the recording and write what is said first.");
+        await review("transcribed", { p_transcript: v.tr.trim() || v.en.trim() }); keep(); n.transcript = v.tr.trim() || v.en.trim(); n.status = "transcribed";
+        W.cur.description = (v.en.trim() || v.tr.trim()); W.note.description = "Filled in from the seller's voice description. Check it, then use the AI helper to improve the wording if you like.";
+        FW.toast("Added to the description. Review it, then approve.", "good");
+      }
+      else if (a === "vn-ai") {
+        const { data, error } = await FW.client().functions.invoke("juladirect-voice-transcribe", { body: { id } });
+        if (error || !data) throw new Error("AI isn't connected yet. Listen and type it yourself."); if (data.error) throw new Error(data.error);
+        const t = document.querySelector('[data-vntr="' + id + '"]'); if (t) t.value = data.draft || ""; n.ai_draft = data.draft || ""; try { await FW.rpc("voice_note_review", { p_id: id, p_status: "in_review", p_ai_draft: data.draft || "" }); } catch (e) { /* draft still on screen */ }
+        FW.toast("AI draft added. Listen and correct it.", "info");
+      }
+      else if (a === "vn-redo") {
+        const r = await FW.ask({ title: "Ask the seller to re-record", fields: [{ name: "note", label: "What should they fix?", type: "textarea", required: true, placeholder: "e.g. Too noisy, please speak slowly and closer to the phone", max: 400 }], confirm: "Send to seller" });
+        if (!r || !String(r.note || "").trim()) { W.vbusy[id] = false; return; }
+        await FW.rpc("voice_note_review", { p_id: id, p_status: "needs_rerecord", p_note: String(r.note).trim() }); n.status = "needs_rerecord"; n.reviewer_note = String(r.note).trim();
+        FW.toast("The seller has been asked to record again", "good");
+      }
+    } catch (e) { FW.toast(FW.errText(e), "bad"); }
+    W.vbusy[id] = false; repaintAll(); repaintScore();
   }
 
   /* ---------- state helpers ---------- */
   const dirty = () => FIELDS.some(f => !same(W.orig[f[0]], W.cur[f[0]]));
   const repaintScore = () => { const el = $("#wbScore"); if (el) el.innerHTML = scoreHtml(); API.onChange && API.onChange(); };
   function repaintField(f) { const el = $("#wbf-" + f); if (!el) return; const t = document.createElement("div"); t.innerHTML = fieldCard(f, FIELDS.find(x => x[0] === f)[1]); el.replaceWith(t.firstChild); }
-  function repaintAll() { const el = $(".wb"); if (!el) return; const t = document.createElement("div"); t.innerHTML = html(); el.replaceWith(t.firstChild); loadHist(); API.onChange && API.onChange(); }
+  function repaintAll() { const el = $(".wb"); if (!el) return; const t = document.createElement("div"); t.innerHTML = html(); el.replaceWith(t.firstChild); loadHist(); loadVoiceAudio(); API.onChange && API.onChange(); }
 
   async function prepare(d) {
     const it = d.item;
@@ -117,6 +177,8 @@
     W.id = it.id; W.listing = { title: it.title, description: it.description, price: it.price, currency: it.currency, stock: it.stock, location: it.location, seller: { name: (d.seller || {}).name, verified: !!(d.seller || {}).store_verified } };
     W.photos = [it.main_image].concat(d.images || []).filter((x, i, a) => FW.safeUrl(x) && a.indexOf(x) === i).length;
     W.orig = { title: it.title || "", description: it.description || "", category_id: extra.category_id || it.category_id || "", condition: it.condition || "", attributes: clone(attrs) };
+    try { const vn = await FW.rpc("ops_product_voice_notes", { p_product_id: it.id }); W.voice = Array.isArray(vn) ? vn : []; } catch (e) { W.voice = []; }
+    W.vbusy = {};
     W.cur = clone(W.orig); W.sugg = {}; W.busy = {}; W.note = {}; W.aiUsed = false; W.insufficient = null; W.hist = null;
     if (W.orig.category_id && !W.cats.some(c => c[0] === W.orig.category_id)) W.cats = W.cats.concat([[W.orig.category_id, W.orig.category_id]]);
   }
@@ -175,6 +237,7 @@
   document.addEventListener("click", e => {
     const t = e.target.closest("[data-wb]"); if (!t || !W.cur) return;
     const a = t.getAttribute("data-wb"), f = t.getAttribute("data-f");
+    if (/^vn-/.test(a)) return vnAct(a, t.getAttribute("data-id"));
     if (a === "ai") return ai(f);
     if (a === "aiall") return aiAll();
     if (a === "accept") { const s = W.sugg[f]; if (!s) return; W.cur[f] = f === "attributes" ? clone(s.value) : s.value; delete W.sugg[f]; W.aiUsed = true; W.note[f] = ""; repaintField(f); return repaintScore(); }

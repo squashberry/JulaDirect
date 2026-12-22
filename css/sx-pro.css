@@ -151,3 +151,7 @@ html.dark .sxp-submit .sx-btn--primary, html.dark .sxp-tour .sx-btn--primary, ht
 html.dark .sxp-tour__x { background: rgba(0, 0, 0, .35) !important; }
 .sxp-rowact { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
 @media (max-width: 720px) { .sxp-rowact .sx-btn { flex: 1; justify-content: center; } }
+
+.sxv-steps { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 10px; }
+.sxv-steps li { display: flex; gap: 12px; align-items: flex-start; font-size: 14.5px; line-height: 1.45; color: var(--sx-ink, #0b1220); }
+.sxv-steps li b:first-child { flex: 0 0 auto; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--sx-brand, #1f5bff); color: #fff; font-size: 13px; }

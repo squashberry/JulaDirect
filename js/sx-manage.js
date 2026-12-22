@@ -270,10 +270,10 @@
       field("Product name", input("apTitle", p.title, { req: 1, max: 100, ph: "e.g. iPhone 13, 128GB, blue" })) +
       '<div class="sm-two">' + field("Category", '<select class="sx-select" id="apCat">' + opts(CATS, p.attributes && p._cat || p.category_id || "Phones") + "</select>") + field("Condition", '<select class="sx-select" id="apCond">' + opts(CONDS, p.condition || "Used - Good") + "</select>") + "</div>" +
       '<div class="sm-two">' + field("Price (GMD)", input("apPrice", p.price, { type: "number", ph: "0" })) + field("Stock", input("apStock", p.stock == null ? 1 : p.stock, { type: "number", ph: "1" })) + "</div>" +
-      field("Description", '<textarea class="sx-textarea" id="apDesc" rows="5" maxlength="2000" placeholder="Condition, what is included, anything a buyer should know">' + esc(p.description || "") + "</textarea>") +
+      field("Description", '<textarea class="sx-textarea" id="apDesc" rows="5" maxlength="2000" placeholder="Condition, what is included, anything a buyer should know">' + esc(p.description || "") + '</textarea><small class="sx-hint">Not comfortable writing? Leave this empty and describe the item by voice in the box below. We will write it for you.</small>') +
       field("Pickup location", input("apLoc", p.location || (U.state.store && U.state.store.location), { max: 120, ph: "e.g. Serrekunda" })) +
       '<p class="sx-note sx-note--info">Delivery is required for every JulaDirect listing and is included automatically.</p></div></section>' +
-      '<section class="sx-card"><div class="sx-card__body" id="apAttrs"></div></section><section id="apVoice"></section></div>' +
+      '<section id="apVoice"></section><section class="sx-card"><div class="sx-card__body" id="apAttrs"></div></section></div>' +
       '<aside class="sm-stack" style="max-width:none"><section class="sx-card"><div class="sx-card__head"><h2>Photos</h2><span class="sx-hint" style="margin:0">Up to 8 · first is the cover</span></div><div class="sx-card__body"><div class="sm-photos" id="apPhotos"></div><input type="file" id="apFile" accept="image/jpeg,image/png,image/webp,image/gif" multiple class="sx-sr"></div></section>' +
       '<section class="sx-card"><div class="sx-card__body"><dl class="sx-kv" style="grid-template-columns:1fr auto"><dt>Price</dt><dd id="apPv">—</dd><dt>Est. fee (' + FEE + '%)</dt><dd id="apFee">—</dd><dt>You receive</dt><dd id="apNet"><b>—</b></dd></dl><p class="sx-hint">Estimate only. New listings and price changes are reviewed before buyers see them.</p>' +
       '<div class="sm-actions"><button class="sx-btn sx-btn--primary" type="submit" id="apSave">' + (p.id ? "Save changes" : "Submit for review") + '</button>' +
@@ -326,7 +326,7 @@
       const title = val("apTitle").trim(), price = U.num(val("apPrice")), stock = Math.max(0, Math.floor(U.num(val("apStock")))), desc = val("apDesc").trim(), loc = val("apLoc").trim();
       if (!title) { $("#apTitle").focus(); return void toast("Give your product a name.", "bad"); }
       if (!(price > 0)) { $("#apPrice").focus(); return void toast("Enter a price above zero.", "bad"); }
-      if (!desc) { $("#apDesc").focus(); return void toast("Add a short description.", "bad"); }
+      if (!desc && !(window.SXVoice && window.SXVoice.hasAudio())) { $("#apDesc").focus(); return void toast("Add a short description, or record a voice description instead.", "bad"); }
       if (!photos.length) return void toast("Add at least one photo.", "bad");
       if (!loc) { $("#apLoc").focus(); return void toast("Add a pickup location.", "bad"); }
       const btn = $("#apSave"), label = btn.textContent; btn.disabled = true; btn.textContent = "Saving…";

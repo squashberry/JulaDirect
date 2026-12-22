@@ -33,22 +33,18 @@
     const stBadge = ex && STATUS[ex.status] ? '<div class="sxv-status sxv-status--' + STATUS[ex.status][1] + '"><b>' + esc(STATUS[ex.status][0]) + "</b>" + (ex.status === "needs_rerecord" && ex.reviewer_note ? "<span>" + esc(ex.reviewer_note) + "</span>" : "") + (ex.status === "transcribed" && ex.transcript ? '<blockquote>' + esc(ex.transcript) + "</blockquote>" : "") + "</div>" : "";
     const hasAudio = !!(s.blob || (ex && ex.audio_path));
     const recording = !!rec;
-    host.innerHTML = '<div class="sx-card__head"><div><h2>Describe it in your own language</h2><span class="sx-hint" style="margin:0">Speak it instead of typing. Optional.</span></div></div>' +
+    host.innerHTML = '<div class="sx-card__head"><div><h2>Can\'t write it? Describe it with your voice</h2><span class="sx-hint" style="margin:0">Optional. Skip the typed description if you use this.</span></div></div>' +
       '<div class="sx-card__body sxv">' +
-      '<p class="sxv-lead">Buyers across The Gambia can read your product in <b>Wolof</b>, <b>Mandinka</b> or <b>Fula</b>. Record yourself describing it. A JulaDirect reviewer listens, writes it down and checks it before it is shown.</p>' +
+      '<ol class="sxv-steps"><li><b>1</b><span>Pick the language you speak</span></li><li><b>2</b><span>Tap the microphone and tell us about the item: what it is, its size or colour, its condition and what comes with it</span></li><li><b>3</b><span>Press <b>Submit for review</b>. A JulaDirect reviewer listens to you and writes the description for you</span></li></ol>' +
       '<div class="sxv-tabs" role="group" aria-label="Language">' + tabs + "</div>" + stBadge +
       '<div class="sxv-rec' + (recording ? " is-rec" : "") + '">' +
         '<button type="button" class="sxv-mic" data-a="rec" aria-label="' + (recording ? "Stop recording" : "Record in " + meta[1]) + '"><svg viewBox="0 0 24 24">' + (recording ? '<rect x="7" y="7" width="10" height="10" rx="2"/>' : '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21M8.5 21h7"/>') + "</svg></button>" +
-        '<div class="sxv-rec__txt"><b>' + (recording ? "Recording… <span id=\"sxvT\">0:00</span>" : s.blob ? "Recorded " + mmss(s.secs) : ex && ex.audio_path ? "A recording is saved" : "Tap to record in " + esc(meta[1])) + "</b><small>" + (recording ? "Tap the square to stop. Up to 3 minutes." : "Tell buyers what it is, its size or quantity, condition, and anything special.") + '</small>' +
+        '<div class="sxv-rec__txt"><b>' + (recording ? "Recording… <span id=\"sxvT\">0:00</span>" : s.blob ? "Recorded " + mmss(s.secs) : ex && ex.audio_path ? "A recording is saved" : "Tap to describe it in " + esc(meta[1])) + "</b><small>" + (recording ? "Tap the square to stop. Up to 3 minutes." : "Tell buyers what it is, its size or quantity, condition, and anything special.") + '</small>' +
         '<div class="sxv-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div></div>' +
       (s.url ? '<audio class="sxv-audio" controls src="' + esc(s.url) + '"></audio>' : "") +
       '<div class="sxv-row">' + (hasAudio && !recording ? '<button type="button" class="sx-btn sx-btn--sm" data-a="clear">Remove recording</button>' : "") +
         '<label class="sx-btn sx-btn--sm sxv-file">Upload an audio file<input type="file" accept="audio/*" id="sxvFile" hidden></label></div>' +
-      '<label class="sx-field"><span>Or type it in ' + esc(meta[1]) + ' <small class="sx-hint" style="display:inline;margin:0">(optional)</small></span><textarea class="sx-textarea" id="sxvText" rows="3" maxlength="3000" placeholder="Write the description in ' + esc(meta[1]) + '">' + esc(s.text) + "</textarea></label>" +
-      '<div class="sxv-method" role="radiogroup" aria-label="How should we transcribe it?">' +
-        '<label class="' + (s.method === "ai" ? "is-on" : "") + '"><input type="radio" name="sxvM" value="ai"' + (s.method === "ai" ? " checked" : "") + '><span><b>AI draft, then a person checks</b><small>Faster. The reviewer corrects the draft. AI can make mistakes in these languages, so a person always has the last word.</small></span></label>' +
-        '<label class="' + (s.method === "manual" ? "is-on" : "") + '"><input type="radio" name="sxvM" value="manual"' + (s.method === "manual" ? " checked" : "") + '><span><b>A person writes it from scratch</b><small>Slower, no AI involved.</small></span></label></div>' +
-      '<p class="sx-hint sxv-priv">Your recording is private. Only JulaDirect reviewers can hear it. It is sent when you press <b>Submit for review</b>.</p></div>';
+      '<p class="sx-hint sxv-priv">Your recording is private. Only JulaDirect reviewers can hear it. Nothing is sent until you press <b>Submit for review</b>.</p></div>';
   }
 
   function stopTracks() { if (rec && rec.stream) rec.stream.getTracks().forEach(t => t.stop()); }
@@ -122,12 +118,13 @@
           const up = await client().storage.from("voice-notes").upload(path, s.blob, { contentType: (s.blob.type || "audio/webm").split(";")[0], upsert: false });
           if (up.error) throw up.error;
         }
-        const r = await client().rpc("seller_submit_voice_note", { p_product_id: pid, p_language: l[0], p_audio_path: path, p_seconds: path ? s.secs || null : null, p_typed_text: text || null, p_method: s.method });
+        const r = await client().rpc("seller_submit_voice_note", { p_product_id: pid, p_language: l[0], p_audio_path: path, p_seconds: path ? s.secs || null : null, p_typed_text: text || null, p_method: "manual" });
         if (r.error) throw r.error;
       } catch (e) { console.warn("[Seller Studio] voice note:", l[0], e); failed.push(l[1]); }
     }
     return { failed };
   }
+  const hasAudio = () => Object.values(S).some(s => s && (s.blob || (s.existing && s.existing.audio_path && !s.removeAudio)));
   const dirty = () => Object.values(S).some(s => s && s.dirty && (s.blob || (s.text || "").trim()));
-  window.SXVoice = { mount, save, hasNew: dirty };
+  window.SXVoice = { mount, save, hasNew: dirty, hasAudio };
 })();

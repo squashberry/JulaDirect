@@ -15,9 +15,10 @@
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../css/sx.css?v=12">
-<link rel="stylesheet" href="../css/sx-pro.css?v=6">
+<link rel="stylesheet" href="../css/sx-pro.css?v=7">
 <link rel="stylesheet" href="../css/sx-redesign.css?v=5">
 <link rel="stylesheet" href="../css/sx-reports.css?v=1">
+<link rel="stylesheet" href="../css/sx-ai.css?v=2">
 <script>
 (function () {
   try {
@@ -31,6 +32,7 @@
 <body class="sx">
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8zM18.5 15l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z"/></symbol>
   <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V4M4 20h16M8 16v-4M12 16V8M16 16v-7"/></symbol>
   <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/></symbol>
   <symbol id="i-orders" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></symbol>
@@ -66,6 +68,7 @@
       <a href="#/customers" data-route="customers"><svg><use href="#i-people"/></svg>Customers</a>
       <a href="#/reviews" data-route="reviews"><svg><use href="#i-star"/></svg>Reviews<span class="sx-badge" id="sxBadgeReviews" hidden>0</span></a>
       <a href="#/messages" data-route="messages"><svg><use href="#i-chat"/></svg>Messages</a>
+      <a href="#/ai" data-route="ai"><svg><use href="#i-spark"/></svg>JulaAI<span class="sx-badge sx-badge--new">New</span></a>
       <div class="sx-nav__label">Money</div>
       <a href="#/payouts" data-route="payouts"><svg><use href="#i-wallet"/></svg>Money &amp; payouts</a>
       <a href="#/reports" data-route="reports"><svg><use href="#i-chart"/></svg>Reports</a>
@@ -110,6 +113,7 @@
       <section class="sx-view" id="v-add" hidden></section>
       <section class="sx-view" id="v-payouts" hidden></section>
       <section class="sx-view" id="v-reports" hidden></section>
+      <section class="sx-view" id="v-ai" hidden></section>
       <section class="sx-view" id="v-help" hidden></section>
     </main>
   </div>
@@ -139,9 +143,11 @@
 <script src="../js/jd-jelly.js"></script>
 <script src="../js/product-attributes.js"></script>
 <script src="../js/sx-app.js?v=3"></script>
-<script src="../js/sx-manage.js?v=7"></script>
-<script src="../js/sx-voice.js?v=2"></script>
+<script src="../js/sx-manage.js?v=8"></script>
+<script src="../js/sx-voice.js?v=3"></script>
 <script src="../js/sx-pro.js?v=4"></script>
 <script src="../js/sx-reports.js?v=1"></script>
+<script src="../js/jula-ai.js?v=1"></script>
+<script src="../js/sx-ai.js?v=1"></script>
 </body>
 </html>
