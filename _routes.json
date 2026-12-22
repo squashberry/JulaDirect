@@ -12,7 +12,8 @@
     "/api/visual-search",
     "/admin",
     "/admin/",
-    "/admin/index.html"
+    "/admin/index.html",
+    "/api/media/*"
   ],
   "exclude": []
 }
