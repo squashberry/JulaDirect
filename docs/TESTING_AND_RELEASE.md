@@ -1,6 +1,6 @@
 # JulaDirect testing and release checks
 
-JulaDirect is published through Cloudflare Pages at https://juladirect.pages.dev/ and connected to the JulaDirect GitHub repository and Supabase project. Use the automated checks as regression coverage, not as proof that real ModemPay transactions have succeeded.
+JulaDirect's production site is https://juladirect.com/ (Cloudflare Pages custom domain); juladirect.pages.dev is the Pages hostname and should be treated as preview/diagnostic access. Use the automated checks as regression coverage, not as proof that real ModemPay transactions have succeeded.
 
 ## Stage C — live Supabase contract checks
 
@@ -14,7 +14,7 @@ This is an HTTP contract check, not a substitute for authenticated buyer, seller
 
 The **JulaDirect deployed site smoke checks** workflow runs after successful Pages deployments, daily, and on demand. It fetches the actual HTTPS deployment and checks key page routes, content markers, static assets, and public configuration for accidental server-only key patterns.
 
-To test another deployment, manually run the workflow and enter its HTTPS base URL. Include a trailing slash when the site is hosted under a path, such as `https://juladirect.pages.dev/`.
+To test another deployment, manually run the workflow and enter its HTTPS base URL. Include a trailing slash when the site is hosted under a path, such as `https://juladirect.com/`.
 
 ## Before any public launch
 
