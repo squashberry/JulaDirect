@@ -224,7 +224,7 @@ async function mockBackend(page, options = {}) {
       } else await json(rows);
       return;
     }
-    if (path === "/rest/v1/rpc/gambasket_get_pickup_station_config" && method === "POST") {
+    if (path === "/rest/v1/rpc/juladirect_get_pickup_station_config" && method === "POST") {
       await json({
         available: true,
         stations: [{
