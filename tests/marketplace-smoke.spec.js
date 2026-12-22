@@ -625,20 +625,51 @@ test("Pickup station checkout sends the selected station ID and area without a d
   expect(paymentCall.body.payment_method).toBe("wave");
 });
 
-test("Image upload falls back to Supabase Storage when Cloudinary is unset", async ({ page }) => {
+test("Product image upload compresses and posts to the authenticated R2 endpoint", async ({ page }) => {
+  const uploads = [];
   await mockBackend(page, { authenticated: true });
+  await page.route("**/api/media/upload", async route => {
+    const request = route.request();
+    const headers = request.headers();
+    const body = request.postDataBuffer()?.toString("latin1") || "";
+    const key = "products-" + USER_ID + "-aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.webp";
+    const url = new URL("/api/media/" + key, request.url()).href;
+    uploads.push({
+      method: request.method(),
+      authorization: headers.authorization || "",
+      apiKey: headers.apikey || "",
+      contentType: headers["content-type"] || "",
+      body,
+      url
+    });
+    await route.fulfill({
+      status: 201,
+      contentType: "application/json",
+      body: JSON.stringify({ ok: true, url, key, size: 1200, contentType: "image/webp" })
+    });
+  });
   await page.goto("/explore.html");
   const result = await page.evaluate(async () => {
-    // This test covers the Storage fallback specifically; the shipped public
-    // config includes Cloudinary credentials, so disable only its feature flag
-    // in this isolated browser context.
-    window.GAMBASKET_CONFIG.isCloudinaryConfigured = () => false;
-    const file = new File([new Uint8Array([1,2,3])], "test-photo.jpg", { type: "image/jpeg" });
+    const canvas = document.createElement("canvas");
+    canvas.width = 8;
+    canvas.height = 8;
+    const context = canvas.getContext("2d");
+    context.fillStyle = "#2463eb";
+    context.fillRect(0, 0, 8, 8);
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.9));
+    if (!blob) throw new Error("Test image generation failed.");
+    const file = new File([blob], "test-photo.jpg", { type: "image/jpeg" });
     return await window.GamBasketAuth.uploadImage(file, "products");
   });
-  const expected = "/storage/v1/object/public/product-images/" + USER_ID + "/products/.*\\.jpg";
-  expect(result).toMatch(new RegExp(expected));
-  expect(result).toContain("https://iwxcepbwmnnkxocskopx.supabase.co");
+
+  expect(uploads).toHaveLength(1);
+  expect(uploads[0].method).toBe("POST");
+  expect(uploads[0].authorization).toMatch(/^Bearer /);
+  expect(uploads[0].apiKey).toMatch(/^sb_publishable_/);
+  expect(uploads[0].contentType).toContain("multipart/form-data");
+  expect(uploads[0].body).toContain("Content-Type: image/webp");
+  expect(result).toBe(uploads[0].url);
+  expect(result).toContain("/api/media/products-" + USER_ID + "-");
 });
 
 test("Quick Sell category selection renders relevant category fields", async ({ page }) => {

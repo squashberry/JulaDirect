@@ -41,10 +41,10 @@
       status.textContent = "Choose no more than 8 photos.";
       return;
     }
-    const allowed = ["image/jpeg", "image/png", "image/webp", "image/gif"];
-    if (files.some(file => !allowed.includes(file.type) || file.size > 5 * 1024 * 1024)) {
+    const allowed = ["image/jpeg", "image/png", "image/webp"];
+    if (files.some(file => !allowed.includes(file.type) || file.size > 15 * 1024 * 1024)) {
       photoPicker.value = "";
-      status.textContent = "Each photo must be JPG, PNG, WEBP or GIF and no larger than 5MB.";
+      status.textContent = "Each source photo must be JPG, PNG or WEBP and no larger than 15MB. Photos are compressed before upload.";
       return;
     }
 
@@ -53,7 +53,12 @@
     try {
       const auth = window.GamBasketAuth;
       if (!auth?.uploadImage) throw new Error("The image service is not available. Reload the page and try again.");
-      selectedImageUrls = [...new Set(await Promise.all(files.map(file => auth.uploadImage(file, "products"))))].slice(0, 8);
+      const uploadedUrls = [];
+      for (let index = 0; index < files.length; index++) {
+        status.textContent = `Optimizing and uploading photo ${index + 1} of ${files.length}…`;
+        uploadedUrls.push(await auth.uploadImage(files[index], "products"));
+      }
+      selectedImageUrls = [...new Set(uploadedUrls)].slice(0, 8);
       imageUrlInput.value = selectedImageUrls[0] || "";
       status.textContent = `${selectedImageUrls.length} photo(s) uploaded. The first photo is the main image.`;
     } catch (error) {
@@ -98,8 +103,8 @@
     }
 
     const attributes = window.GamBasketProductAttributes?.read(attributesContainer) || {};
-    if (suppliedImage && !/^https?:\/\//i.test(suppliedImage)) {
-      status.textContent = "The main photo URL must begin with https:// or http://.";
+    if (suppliedImage && !/^https:\/\//i.test(suppliedImage)) {
+      status.textContent = "The main photo URL must begin with https://.";
       imageUrlInput.focus();
       return;
     }
@@ -117,6 +122,24 @@
       "Item price: D " + price.toLocaleString() + "\n\n" +
       "This is an estimate only. No fee is charged when you submit a listing.\n\nContinue?"
     )) return;
+
+    if (suppliedImage) {
+      try {
+        const parsedImageUrl = new URL(suppliedImage);
+        const isStoredOnJulaDirect = parsedImageUrl.origin === window.location.origin &&
+          parsedImageUrl.pathname.startsWith("/api/media/");
+        if (!isStoredOnJulaDirect) {
+          if (!auth?.uploadImage) throw new Error("The image service is not available. Reload the page and try again.");
+          status.textContent = "Importing and optimizing the main photo…";
+          const importedUrl = await auth.uploadImage(suppliedImage, "products");
+          selectedImageUrls = [importedUrl, ...selectedImageUrls.filter(url => url !== suppliedImage)].slice(0, 8);
+          imageUrlInput.value = importedUrl;
+        }
+      } catch (error) {
+        status.textContent = error?.message || "The main photo could not be imported.";
+        return;
+      }
+    }
 
     const client = auth?.getClient?.() || window.supabaseClient;
     if (!client) {
