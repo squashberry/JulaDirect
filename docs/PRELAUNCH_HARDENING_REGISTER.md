@@ -53,7 +53,8 @@ The connected JulaDirect Supabase project was successfully inspected through the
 - [x] A source-level dependency query found 78 policies whose expressions or names still contain Gambasket identifiers, including Storage policies and many policies that call `is_gambasket_admin()`.
 - [x] The public function catalog contains 112 definitions whose function body includes Gambasket identifiers. PL/pgSQL body dependencies are not all represented in `pg_depend`; a rename must therefore use source/definition scans, not dependency catalog output alone.
 - [x] All 7 legacy Gambasket payment/delivery Edge Function slugs remain ACTIVE. The 7 JulaDirect payment/delivery slugs are also ACTIVE, so there are duplicate live entry points until cutover.
-- [ ] Revalidate the deployed JulaDirect ModemPay webhook JWT verification setting and confirm the configured signing secret belongs to the exact provider webhook endpoint. Source code verifies the raw request body with HMAC-SHA-512.
+- [x] Revalidated the live JulaDirect and legacy ModemPay webhook deployments: both are ACTIVE with `verify_jwt=false`; both validate the raw body using HMAC-SHA-512 in code. The public webhook must not require Supabase JWT because ModemPay signs the callback.
+- [ ] Confirm the configured `MODEMPAY_WEBHOOK_SECRET` belongs to the exact provider webhook endpoint. If this is a platform endpoint, confirm the platform webhook signing secret rather than assuming the business webhook secret.
 - [x] The deployed `juladirect-cloudinary-signature` endpoint was replaced with a JWT-protected HTTP 410 retirement response. JulaDirect's active media path is R2; this old signing endpoint must not be used.
 - [x] The deployed `juladirect-demo-seed` endpoint already returns HTTP 410 and does not seed demo data.
 
@@ -84,7 +85,7 @@ The connected JulaDirect Supabase project was successfully inspected through the
 ### Live financial lockdown and data baseline — 22 December 2026
 
 - [x] Paused the live five-minute cron job `gambasket-financial-worker` (job ID 1). It remains inactive during the rebuild.
-- [x] Created the ModemPay checkout and payout feature-disable secrets with value `false`. Canonical checkout and payout Edge Functions check these flags and fail closed.
+- [x] Created the ModemPay checkout, payout and refund feature-disable secrets with value `false`. Canonical checkout, payout and refund Edge Functions check these flags and fail closed.
 - [x] Live catalog confirms the finance tables remain physically Gambasket-named. No finance table was renamed or dropped.
 - [x] Baseline counts: 9 orders, 12 payment rows (7 failed, 5 pending), 0 payment-event rows, 0 seller-wallet ledger batches and 0 seller-wallet ledger entries. The pending payment rows date from 23 and 25 November 2026; they must be reconciled before any cleanup. No payment/order/ledger data was changed.
 - [x] Applied and recorded four previously missing tracked migrations: `20261221090000_admin_analytics`, `20261222090000_voice_description_listing_flow`, `20261222240000_juladirect_security_definer_path_hardening` and `20261222241000_juladirect_modempay_metadata_contract`.
@@ -92,6 +93,9 @@ The connected JulaDirect Supabase project was successfully inspected through the
 - [x] Verified the six banner/popup admin RPCs now have an empty `search_path`.
 - [x] Verified the live JulaDirect ModemPay charge and payout adapter definitions translate `juladirect_payment_id` / `juladirect_payout_id` into the historical ledger's expected metadata keys. These remain temporary adapters over legacy finance routines.
 - [ ] Refund/chargeback provider events are not yet fully reconciled by the canonical webhook. Refund processing remains disabled until event-to-refund-case handling is idempotent and tested.
+- [x] Verified all three payment kill-switch secret names exist in the live Edge Function environment; values were not exposed during verification.
+- [x] Verified both canonical and legacy ModemPay webhook slugs remain ACTIVE with JWT verification disabled. Do not retire the legacy webhook until the provider callback URL and pending payment reconciliation are confirmed.
+- [ ] The Cloudflare Pages migration build is preview-only. The Pages project's production branch remains `main`; no migration branch has been merged or promoted to the custom production domain.
 - [ ] The ModemPay webhook secret's provenance still needs confirmation against the exact endpoint configured in the provider dashboard. Do not rename or rotate it until provider-side coordination is complete.
 
 ## Not yet verified — mandatory before release
