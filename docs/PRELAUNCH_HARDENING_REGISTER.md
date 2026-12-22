@@ -44,13 +44,13 @@ These findings combine source-level review and live verification. Any remaining 
 
 The connected JulaDirect Supabase project was successfully inspected through the active Supabase connection. This supersedes the earlier blocker note that said all Supabase inspection was unavailable.
 
-- [x] Fresh live catalog snapshot using the current application-schema filter: 122 relations, 284 routines, 175 RLS policies, 61 non-internal triggers and 74 recorded migrations. Counts differ from the earlier broader inventory because system/extension schemas are excluded in this query.
-- [x] The three physical finance tables are still `public.gambasket_finance_settings`, `public.gambasket_payments` and `public.gambasket_payment_events`. The JulaDirect finance objects are views over them, not physical replacements.
+- [x] Fresh live catalog snapshot using the current application-schema filter: 119 relations, 285 routines, 170 RLS policies, 61 non-internal triggers and 77 recorded migrations. Counts differ from the earlier broader inventory because system/extension schemas are excluded in this query.
+- [x] The three physical finance tables are now `public.juladirect_finance_settings`, `public.juladirect_payments` and `public.juladirect_payment_events`. They are physical tables, not compatibility views.
 - [x] The three JulaDirect finance views have `security_invoker=true`; the underlying finance tables have RLS enabled.
 - [x] The finance-settings table currently exposes only the commission rate, seller release window, refund provider window and timestamps; the all-authenticated read policy does not expose provider credentials in this table.
-- [x] The JulaDirect migration records `20261222230000`, `20261222233000`, `20261222234500`, plus six newly applied migrations for admin analytics, voice-note review, SECURITY DEFINER hardening, ModemPay metadata reconciliation, refund-event manual review and private chat media, are present in the live migration ledger.
-- [x] The live catalog contains both legacy Gambasket and JulaDirect routine names. The new JulaDirect wrappers are still thin forwarding functions for many of the legacy implementations.
-- [x] A source-level dependency query found 78 policies whose expressions or names still contain Gambasket identifiers, including Storage policies and many policies that call `is_gambasket_admin()`.
+- [x] The JulaDirect migration records `20261222230000`, `20261222233000`, `20261222234500`, plus nine newly applied migrations for admin analytics, voice-note review, SECURITY DEFINER hardening, ModemPay metadata reconciliation, refund-event manual review, private chat media, product-image bucket retirement, admin-policy cutover and physical finance-table rename.
+- [x] The live catalog still contains legacy Gambasket-named routine families. After the finance-table rename, 69 public routines still contain some Gambasket identifier; none directly call the old admin helper or reference the old finance-table names. Many JulaDirect wrappers still forward to legacy implementations.
+- [x] The admin-helper cutover rewrote all direct `is_gambasket_admin()` calls in policies and stored routines. Live verification reports zero policy calls and zero routine calls; the old function remains only as a forwarding shim.
 - [x] The public function catalog contains 112 definitions whose function body includes Gambasket identifiers. PL/pgSQL body dependencies are not all represented in `pg_depend`; a rename must therefore use source/definition scans, not dependency catalog output alone.
 - [x] All 7 legacy Gambasket payment/delivery Edge Function slugs and 7 JulaDirect counterparts remain ACTIVE. Both webhook slugs now run the same canonical JulaDirect handler; other legacy slugs remain until their callers and provider URLs are verified.
 - [x] Revalidated the live JulaDirect and legacy ModemPay webhook deployments: both are ACTIVE with `verify_jwt=false`; both validate the raw body using HMAC-SHA-512 in code. The public webhook must not require Supabase JWT because ModemPay signs the callback.
@@ -61,7 +61,7 @@ The connected JulaDirect Supabase project was successfully inspected through the
 ### Remaining live cutover work
 - [ ] Inventory and replace every one of the 78 policies that still references Gambasket admin helpers or legacy storage policy labels.
 - [ ] Replace the 112 function bodies containing Gambasket identifiers with canonical JulaDirect implementations; do not rely on wrapper names that simply forward to old routines.
-- [ ] Rebuild the three physical finance tables under JulaDirect names, including constraints, indexes, policies, triggers, views, grants, function bodies and all references; preserve every row and financial invariant.
+- [x] Rebuilt the physical finance-table names in place. Post-migration checks confirm 1 finance-settings row, 12 payment rows and 0 payment-event rows, with all three foreign keys to payments intact, all 170 RLS policies present, and no remaining stored-routine or policy reference to the old finance-table names.
 - [ ] Reconcile the seven old and seven new deployed Edge Function slugs against provider callback URLs, cron schedules and frontend callers. Remove old slugs only after the new contracts are verified.
 - [ ] Inventory Supabase Storage buckets and policies, including the legacy `product-images` bucket, and prove no JulaDirect code still depends on them before removal.
 - [ ] Inspect and deliberately rotate/revoke test sessions at the final cutover; do not invalidate sessions until the new Auth URLs, recovery flow and account setup have been tested.
@@ -86,8 +86,8 @@ The connected JulaDirect Supabase project was successfully inspected through the
 
 - [x] Paused the live five-minute cron job `gambasket-financial-worker` (job ID 1). It remains inactive during the rebuild.
 - [x] Created the ModemPay checkout, payout and refund feature-disable secrets with value `false`. Canonical checkout, payout and refund Edge Functions check these flags and fail closed.
-- [x] Live catalog confirms the finance tables remain physically Gambasket-named. No finance table was renamed or dropped.
-- [x] Baseline counts: 9 orders, 12 payment rows (7 failed, 5 pending), 0 payment-event rows, 0 seller-wallet ledger batches and 0 seller-wallet ledger entries. The pending payment rows date from 23 and 25 November 2026; they must be reconciled before any cleanup. No payment/order/ledger data was changed.
+- [x] Renamed the three physical finance tables and all table-local constraints/indexes to JulaDirect names. The three compatibility views were removed; the physical tables retained RLS, owner and base-table grants.
+- [x] Baseline counts remain: 9 orders, 12 payment rows (7 failed, 5 pending), 0 payment-event rows, 0 seller-wallet ledger batches and 0 seller-wallet ledger entries. The pending payment rows date from 23 and 25 November 2026; they must be reconciled before any cleanup. No payment/order/ledger data was changed by the physical rename.
 - [x] Applied and recorded four previously missing tracked migrations: `20261221090000_admin_analytics`, `20261222090000_voice_description_listing_flow`, `20261222240000_juladirect_security_definer_path_hardening` and `20261222241000_juladirect_modempay_metadata_contract`.
 - [x] Verified `admin_analytics_report(integer)` and `ops_product_voice_notes(uuid)` now exist in the live catalog.
 - [x] Verified the six banner/popup admin RPCs now have an empty `search_path`.
@@ -104,7 +104,7 @@ The connected JulaDirect Supabase project was successfully inspected through the
 - [ ] **Automated refund reconciliation remains incomplete.** Standard `charge.refunded` notifications are now durably recorded for manual review, but they do not yet map each provider refund to an approved refund case or safely reconcile partial amounts. Refunds remain disabled. If JulaDirect later moves to ModemPay Platforms, implement the separate `refund.created` and `chargeback.created` platform events as a distinct integration.
 
 ### 1. Live Supabase state
-- [ ] Finish migration-ledger reconciliation: 72 live migration rows versus 71 tracked SQL files. One older tracked COD-only checkout migration is intentionally superseded by the later online-payment-only migration; the live ledger also contains a one-off homepage demo seed and a historical financial-worker schedule migration with no corresponding tracked SQL file.
+- [ ] Finish migration-ledger reconciliation: 77 live migration rows versus 76 tracked SQL files. One older tracked COD-only checkout migration is intentionally superseded by the later online-payment-only migration; the live ledger also contains a one-off homepage demo seed and a historical financial-worker schedule migration with no corresponding tracked SQL file.
 - [ ] Inventory all schemas, tables, views, materialized views, sequences, enums, domains, extensions and foreign keys.
 - [ ] Inventory every function/procedure overload, owner, SECURITY DEFINER flag, fixed search path, execute grant and dependency.
 - [ ] Inventory all triggers and verify each trigger still points to the intended routine.
