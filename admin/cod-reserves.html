@@ -33,7 +33,7 @@
    const session=await window.GamBasketAuth.getSession();
    if(!session?.user){statusEl.textContent="Please sign in with an administrator account.";return;}
    const client=window.GamBasketAuth.getClient();
-   const {data:isAdmin,error}=await client.rpc("is_gambasket_admin");
+   const {data:isAdmin,error}=await client.rpc("is_juladirect_admin");
    if(error||!isAdmin){statusEl.textContent="Administrator access is required.";return;}
    await load();
  }
