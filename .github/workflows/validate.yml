@@ -49,6 +49,8 @@ jobs:
           node tests/financial-foundation-contract.mjs
           node --check tests/modempay-integration-contract.mjs
           node tests/modempay-integration-contract.mjs
+          node --check tests/r2-upload-contract.mjs
+          node tests/r2-upload-contract.mjs
           node --check tests/auth-hardening-contract.mjs
           node tests/auth-hardening-contract.mjs
           while IFS= read -r -d '' file; do
@@ -259,7 +261,8 @@ jobs:
               "moderated price-drop alerts": "notify_price_drop_after_approval" in all_sql and "product_price_change_events" in all_sql,
               "private upload ownership": "gambasket_product_images_owner_insert" in all_sql and "(storage.foldername(name))[1]=(SELECT auth.uid())::text" in all_sql,
               "price alerts update is limited": "GRANT UPDATE (is_read) ON TABLE public.wishlist_alerts TO authenticated" in all_sql,
-              "upload fallback works without Cloudinary": "from(\"product-images\")" in Path("js/supabase.js").read_text(encoding="utf-8"),
+              "product images use the JulaDirect R2 upload route without Supabase Storage fallback": "/api/media/upload" in Path("js/supabase.js").read_text(encoding="utf-8") and "JULADIRECT_MEDIA" in Path("functions/api/media/upload.js").read_text(encoding="utf-8") and 'from("product-images")' not in Path("js/supabase.js").read_text(encoding="utf-8"),
+              "R2 uploads require verified seller or supplier profiles": all(token in Path("functions/api/media/upload.js").read_text(encoding="utf-8") for token in ['verification_status === "verified"', "profile.is_verified === true", "profile.is_active === true"]),
               "delivery availability is a product field": "ADD COLUMN IF NOT EXISTS delivery_available boolean NOT NULL DEFAULT false" in all_sql,
               "safe public seller badges": "ADD COLUMN IF NOT EXISTS is_seller_verified boolean NOT NULL DEFAULT false" in all_sql and "ADD COLUMN IF NOT EXISTS has_business_store boolean NOT NULL DEFAULT false" in all_sql,
               "coupon validation is authenticated only": "REVOKE ALL ON FUNCTION public.validate_coupon(character varying,numeric) FROM PUBLIC, anon" in all_sql,
