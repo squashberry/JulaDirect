@@ -33,7 +33,7 @@
    const session=await window.GamBasketAuth.getSession();
    if(!session?.user){statusEl.textContent="Please sign in with an administrator account.";return;}
    const client=window.GamBasketAuth.getClient();
-   const {data:isAdmin,error:adminError}=await client.rpc("is_gambasket_admin");
+   const {data:isAdmin,error:adminError}=await client.rpc("is_juladirect_admin");
    if(adminError||!isAdmin){statusEl.textContent="Administrator access is required.";return;}
    await load();
  }
@@ -80,7 +80,7 @@
    button.disabled=true;const prior=button.textContent;button.textContent="Saving…";
    try{
      const client=window.GamBasketAuth.getClient();
-     const {data,error}=await client.functions.invoke("gambasket-modempay-refunds",{
+     const {data,error}=await client.functions.invoke("juladirect-modempay-refunds",{
        body:{action:"review",refund_case_id:id,status:next}
      });
      if(error)throw new Error(data?.error||error.message||"Refund review failed.");
