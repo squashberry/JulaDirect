@@ -14,7 +14,7 @@
         SUPABASE_PUBLISHABLE_KEY: "sb_publishable_LYlQsw2QbUqUTPcrYiTAtg_6hwDQ92Z",
 
         // Product images are uploaded through the Cloudflare Pages Function to the
-        // JULADIRECT_MEDIA R2 binding. No Cloudinary browser configuration is used.
+        // JULADIRECT_MEDIA R2 binding.
         SITE_POPUPS_ENABLED: true,
 
 
