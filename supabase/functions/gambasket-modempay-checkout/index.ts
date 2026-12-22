@@ -1,5 +1,5 @@
 const corsHeaders = {
-  "Access-Control-Allow-Origin": "https://juladirect.pages.dev",
+  "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-modem-signature, x-gambasket-cron-secret",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
   "Vary": "Origin"
@@ -181,7 +181,7 @@ Deno.serve(async (req: Request) => {
     if (!paymentId) throw new Error("Payment record could not be created.");
 
     const returnUrl =
-      "https://juladirect.pages.dev/orders.html?payment_return=1&order=" +
+      "https://juladirect.com/orders.html?payment_return=1&order=" +
       encodeURIComponent(order.order_number);
 
     const base = (env("MODEMPAY_BASE_URL") || "https://api.modempay.com").replace(/\/$/, "");
