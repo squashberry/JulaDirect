@@ -12,7 +12,7 @@
 (async function(){"use strict";
 const $=s=>document.querySelector(s),esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])),m=n=>"D"+Number(n||0).toLocaleString("en-US",{maximumFractionDigits:2}),dt=d=>new Date(d).toLocaleString();
 await GamBasketAuth.ready();const ses=await GamBasketAuth.getSession(),st=$("#st");if(!ses?.user){st.textContent="Please sign in with an administrator account.";return}
-const c=GamBasketAuth.getClient();const {data:adm}=await c.rpc("is_gambasket_admin");if(!adm){st.textContent="Administrator access is required.";return}
+const c=GamBasketAuth.getClient();const {data:adm}=await c.rpc("is_juladirect_admin");if(!adm){st.textContent="Administrator access is required.";return}
 st.textContent="";$("#app").hidden=false;
 const TABS=[["cards","Cards"],["orders","Physical orders"],["rest","Restaurants"],["set","Settlements"],["ref","Refunds"],["tpl","Designs"],["cfg","Settings"],["audit","Audit log"]];let tab="cards";
 const say=r=>{if(!r||r.error||(r.data&&r.data.ok===false)){alert((r&&r.data&&r.data.error)||(r&&r.error&&r.error.message)||"Failed");return false}return true};
