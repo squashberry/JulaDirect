@@ -1415,12 +1415,12 @@
             }
         },
 
-        uploadImage: async function (file, folder = "product-images") {
+        uploadImage: async function (file, folder = "products") {
             const isRemoteUrl = typeof file === "string";
             let remoteUrl = "";
             let sourceFile = file;
-            const imageFolder = String(folder || "product-images").trim().toLowerCase();
-            const isProductImage = imageFolder === "products" || imageFolder === "product-images";
+            const imageFolder = String(folder || "products").trim().toLowerCase();
+            const isProductImage = imageFolder === "products";
 
             if (isRemoteUrl) {
                 try {
