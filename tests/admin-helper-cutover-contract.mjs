@@ -5,6 +5,8 @@ const migration = await readFile(
   new URL("../supabase/migrations/20261222245000_juladirect_admin_policy_cutover.sql", import.meta.url),
   "utf8"
 );
+const businessBootstrap = await readFile(new URL("../supabase/business_trust_growth.sql", import.meta.url), "utf8");
+const messagingRepair = await readFile(new URL("../supabase/fix_messaging_rls_recursion.sql", import.meta.url), "utf8");
 
 assert.match(migration, /CREATE OR REPLACE FUNCTION public\.is_juladirect_admin/);
 assert.match(migration, /CREATE OR REPLACE FUNCTION public\.has_role/);
