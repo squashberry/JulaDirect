@@ -131,7 +131,7 @@ Deno.serve(async (req: Request) => {
     }
 
     const prior = await rest(
-      "gambasket_payments?select=id,status,metadata,provider_payload,provider_intent_id" +
+      "juladirect_payments?select=id,status,metadata,provider_payload,provider_intent_id" +
       "&order_id=eq." + orderId +
       "&status=in.(created,pending)&limit=1"
     );
@@ -160,7 +160,7 @@ Deno.serve(async (req: Request) => {
       // if the first request timed out after ModemPay may already have created the intent.
       paymentId = p.id;
     } else {
-      const inserted = await rest("gambasket_payments?select=id", {
+      const inserted = await rest("juladirect_payments?select=id", {
         method: "POST",
         headers: { Prefer: "return=representation" },
         body: JSON.stringify({
@@ -219,7 +219,7 @@ Deno.serve(async (req: Request) => {
     const data = providerBody?.data?.data || providerBody?.data || providerBody;
 
     if (!providerResponse.ok) {
-      await rest("gambasket_payments?id=eq." + paymentId, {
+      await rest("juladirect_payments?id=eq." + paymentId, {
         method: "PATCH",
         body: JSON.stringify({
           status: "failed",
@@ -246,7 +246,7 @@ Deno.serve(async (req: Request) => {
 
     const paymentUrl = String(data?.payment_link || data?.checkout_url || "");
     if (!/^https:\/\//i.test(paymentUrl) || !/modempay\.com\//i.test(paymentUrl)) {
-      await rest("gambasket_payments?id=eq." + paymentId, {
+      await rest("juladirect_payments?id=eq." + paymentId, {
         method: "PATCH",
         body: JSON.stringify({
           status: "pending",
@@ -266,7 +266,7 @@ Deno.serve(async (req: Request) => {
 
     const intentId = data?.id || data?.payment_intent_id || data?.intent_id || null;
 
-    await rest("gambasket_payments?id=eq." + paymentId + "&status=eq.created", {
+    await rest("juladirect_payments?id=eq." + paymentId + "&status=eq.created", {
       method: "PATCH",
       body: JSON.stringify({
         status: "pending",
