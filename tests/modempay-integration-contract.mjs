@@ -2,12 +2,13 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const read = (path) => readFile(new URL("../" + path, import.meta.url), "utf8");
-const [migration, codMigration, onlineOnlyMigration, pickupRefundMigration, checkoutFn, webhookFn, payoutFn, deliveryFn, refundFn, configFn, checkoutUi, deliveryUi, ordersUi, walletUi, codWalletUi, codAdminUi, supplierEarnings] =
+const [migration, codMigration, onlineOnlyMigration, pickupRefundMigration, metadataMigration, checkoutFn, webhookFn, payoutFn, deliveryFn, refundFn, configFn, checkoutUi, deliveryUi, ordersUi, walletUi, codWalletUi, codAdminUi, supplierEarnings] =
   await Promise.all([
     read("supabase/migrations/20261114160000_gambasket_modempay_finance_lifecycle.sql"),
     read("supabase/migrations/20261114170000_gambasket_cod_commission_reserve.sql"),
     read("supabase/migrations/20261123020824_online_payment_only_checkout_20261123001500.sql"),
     read("supabase/migrations/20261123020838_dynamic_pickup_stations_and_24h_refund_20261123003000.sql"),
+    read("supabase/migrations/20261222241000_juladirect_modempay_metadata_contract.sql"),
     read("supabase/functions/juladirect-modempay-checkout/index.ts"),
     read("supabase/functions/juladirect-modempay-webhook/index.ts"),
     read("supabase/functions/juladirect-modempay-payouts/index.ts"),
@@ -59,14 +60,22 @@ assert.doesNotMatch(pickupRefundMigration, /interval '48 hours'/);
 assert.match(checkoutFn, /MODEMPAY_API_KEY/);
 assert.ok(checkoutFn.includes("/v1/payments"));
 assert.match(checkoutFn, /payment_methods/);
+assert.match(checkoutFn, /juladirect_payment_id/);
+assert.match(checkoutFn, /juladirect_order_id/);
 assert.doesNotMatch(checkoutFn, /callback_url/);
 assert.match(checkoutFn, /payment_link/);
 assert.match(webhookFn, /x-modem-signature/);
 assert.match(webhookFn, /SHA-512/);
 assert.match(webhookFn, /juladirect_process_modempay_charge/);
 assert.match(webhookFn, /juladirect_process_modempay_transfer_event/);
+assert.ok(metadataMigration.includes("juladirect_payment_id"));
+assert.ok(metadataMigration.includes("gambasket_payment_id"));
+assert.ok(metadataMigration.includes("juladirect_payout_id"));
+assert.ok(metadataMigration.includes("gambasket_payout_id"));
+assert.ok(metadataMigration.includes("SET search_path = ''"));
 assert.ok(payoutFn.includes("/v1/transfers"));
 assert.match(payoutFn, /Idempotency-Key/);
+assert.match(payoutFn, /juladirect_payout_id/);
 assert.match(payoutFn, /juladirect_release_due_seller_funds/);
 assert.match(deliveryFn, /JULADIRECT_OTP_PEPPER/);
 assert.match(deliveryFn, /juladirect_confirm_delivery_with_otp/);
