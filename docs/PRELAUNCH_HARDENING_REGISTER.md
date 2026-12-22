@@ -26,6 +26,31 @@ These are source-level findings, not claims about the live Supabase deployment. 
 - [ ] **Checkout still calls a Gambasket-named affiliate global.** The JulaDirect checkout source calls `window.GamBasketAffiliate?.clearReferral()`. Trace and rename the affiliate module/global and any referral persistence keys as one contract change.
 - [ ] **The function-wrapper migrations have not been exercised against the live catalog.** Validate overloaded routines, defaults, return types, SECURITY DEFINER ownership/search paths, grants, trigger definitions, and dependencies in a disposable database before considering the generated wrappers safe.
 
+## Live backend inventory — read-only inspection completed 22 December 2026
+
+The connected JulaDirect Supabase project was successfully inspected through the active Supabase connection. This supersedes the earlier blocker note that said all Supabase inspection was unavailable.
+
+- [x] Inventory snapshot: 187 relations across non-system schemas, 409 routines, 175 RLS policies, 61 non-internal triggers and 68 recorded migrations.
+- [x] The three physical finance tables are still `public.gambasket_finance_settings`, `public.gambasket_payments` and `public.gambasket_payment_events`. The JulaDirect finance objects are views over them, not physical replacements.
+- [x] The three JulaDirect finance views have `security_invoker=true`; the underlying finance tables have RLS enabled.
+- [x] The finance-settings table currently exposes only the commission rate, seller release window, refund provider window and timestamps; the all-authenticated read policy does not expose provider credentials in this table.
+- [x] The JulaDirect migration versions `20261222230000`, `20261222233000` and `20261222234500` are present in the live migration ledger.
+- [x] The live catalog contains both legacy Gambasket and JulaDirect routine names. The new JulaDirect wrappers are still thin forwarding functions for many of the legacy implementations.
+- [x] A source-level dependency query found 78 policies whose expressions or names still contain Gambasket identifiers, including Storage policies and many policies that call `is_gambasket_admin()`.
+- [x] The public function catalog contains 112 definitions whose function body includes Gambasket identifiers. PL/pgSQL body dependencies are not all represented in `pg_depend`; a rename must therefore use source/definition scans, not dependency catalog output alone.
+- [x] All 7 legacy Gambasket payment/delivery Edge Function slugs remain ACTIVE. The 7 JulaDirect payment/delivery slugs are also ACTIVE, so there are duplicate live entry points until cutover.
+- [x] The JulaDirect ModemPay webhook's deployed JWT verification setting was corrected to `false`. Its code verifies the raw request body with the configured HMAC-SHA-512 ModemPay signature before processing events.
+- [x] The deployed `juladirect-cloudinary-signature` endpoint was replaced with a JWT-protected HTTP 410 retirement response. JulaDirect's active media path is R2; this old signing endpoint must not be used.
+- [x] The deployed `juladirect-demo-seed` endpoint already returns HTTP 410 and does not seed demo data.
+
+### Remaining live cutover work
+- [ ] Inventory and replace every one of the 78 policies that still references Gambasket admin helpers or legacy storage policy labels.
+- [ ] Replace the 112 function bodies containing Gambasket identifiers with canonical JulaDirect implementations; do not rely on wrapper names that simply forward to old routines.
+- [ ] Rebuild the three physical finance tables under JulaDirect names, including constraints, indexes, policies, triggers, views, grants, function bodies and all references; preserve every row and financial invariant.
+- [ ] Reconcile the seven old and seven new deployed Edge Function slugs against provider callback URLs, cron schedules and frontend callers. Remove old slugs only after the new contracts are verified.
+- [ ] Inventory Supabase Storage buckets and policies, including the legacy `product-images` bucket, and prove no JulaDirect code still depends on them before removal.
+- [ ] Inspect and deliberately rotate/revoke test sessions at the final cutover; do not invalidate sessions until the new Auth URLs, recovery flow and account setup have been tested.
+
 ## Not yet verified — mandatory before release
 
 ### 1. Live Supabase state
@@ -100,7 +125,7 @@ These are source-level findings, not claims about the live Supabase deployment. 
 
 ## Current execution blockers
 
-- The connected Supabase database and Edge Function inspection tools returned a permissions error during this audit. Live database changes and verification are therefore blocked until access is restored.
+- The direct Supabase inspection connector initially returned a permissions error. Read-only inspection was subsequently completed through the connected Supabase account; live write/migration access still requires separate verification.
 - The repository branch contains JulaDirect compatibility views and wrapper functions, but the underlying historical Gambasket schema is not yet proven to be fully renamed.
 - The source tree contains historical Gambasket Edge Function directories and legacy identifiers in runtime code. Their deployed status and live consumers must be checked before removal.
 - The branch has not been merged into `main`; a migration pull request must remain unmerged until the live backend, tests and deployment are verified.
