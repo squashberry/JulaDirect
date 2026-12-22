@@ -140,11 +140,6 @@ async function mockBackend(page, options = {}) {
       await json({ error: "invalid_grant", error_description: "No exchange in mocked smoke tests" }, 400);
       return;
     }
-    if (path.startsWith("/storage/v1/object/product-images/") && method === "POST") {
-      const objectPath = path.split("/storage/v1/object/product-images/")[1] || "";
-      await json({ Key: "product-images/" + objectPath, Id: "test-object-id", path: objectPath }, 200);
-      return;
-    }
     if (path === "/rest/v1/products") {
       let matching = [...products];
       const idParam = url.searchParams.get("id") || "";
