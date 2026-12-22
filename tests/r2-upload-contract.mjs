@@ -5,6 +5,7 @@ const source = await readFile(new URL("../functions/api/media/upload.js", import
 const client = await readFile(new URL("../js/supabase.js", import.meta.url), "utf8");
 const routes = JSON.parse(await readFile(new URL("../_routes.json", import.meta.url), "utf8"));
 
+assert.ok(routes.include.includes("/api/media/*"), "Cloudflare Pages must route media paths to Functions.");
 assert.match(source, /env\.JULADIRECT_MEDIA/);
 assert.match(source, /env\.JULADIRECT_MEDIA\.put/);
 assert.match(source, /role_id === "admin"/);
