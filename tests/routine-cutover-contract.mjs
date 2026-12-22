@@ -25,6 +25,8 @@ assert.match(migration, /A Gambasket-named routine or identifier remains/);
 assert.match(migration, /A RLS policy still contains a legacy Gambasket identifier/);
 assert.match(migration, /'juladirect_payment_id'/);
 assert.match(migration, /'juladirect_payout_id'/);
+assert.match(migration, /regexp_replace\(v_definition, 'gambasket', 'JulaDirect', 'gi'\)/);
+assert.match(migration, /regexp_replace\(v_policy\.qual, 'gambasket', 'juladirect', 'gi'\)/);
 assert.doesNotMatch(migration, /DROP TABLE|TRUNCATE|DELETE FROM|CASCADE/i);
 
 const chargeWrapper = migration.slice(
