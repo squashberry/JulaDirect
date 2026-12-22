@@ -16,6 +16,7 @@ assert.match(source, /supplier_profiles/);
 assert.match(source, /profile\.is_verified === true/);
 assert.match(source, /Only signed-in, approved seller accounts can upload product photos/);
 assert.doesNotMatch(client, /\.from\(["']product-images["']\)/);
+assert.doesNotMatch(client, /product-images/);
 assert.match(client, /\/api\/media\/upload/);
 
 console.log("JulaDirect R2 upload authorization contracts passed.");
