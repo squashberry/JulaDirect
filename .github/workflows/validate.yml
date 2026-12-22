@@ -53,6 +53,8 @@ jobs:
           node tests/r2-upload-contract.mjs
           node --check tests/chat-media-privacy-contract.mjs
           node tests/chat-media-privacy-contract.mjs
+          node --check tests/admin-helper-cutover-contract.mjs
+          node tests/admin-helper-cutover-contract.mjs
           node --check tests/auth-hardening-contract.mjs
           node tests/auth-hardening-contract.mjs
           node --check tests/security-definer-path-contract.mjs
