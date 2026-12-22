@@ -74,7 +74,7 @@ jobs:
           set -euo pipefail
           count=0
           while IFS= read -r -d '' file; do
-            deno check "$file"
+            deno check --node-modules-dir=auto "$file"
             count=$((count + 1))
           done < <(find supabase/functions -mindepth 2 -maxdepth 2 -path '*/juladirect-*/index.ts' -print0 | sort -z)
           test "$count" -gt 0
