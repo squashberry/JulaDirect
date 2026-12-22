@@ -17,14 +17,14 @@ DECLARE
   v_event_id text := left(trim(COALESCE(p_event_id, '')), 240);
   v_type text := lower(trim(COALESCE(p_event_type, '')));
   v_local text := COALESCE(
-    p_payload->'metadata'->>'gambasket_payment_id',
-    p_payload->'metadata'->>'juladirect_payment_id'
+    NULLIF(p_payload->'metadata'->>'gambasket_payment_id', ''),
+    NULLIF(p_payload->'metadata'->>'juladirect_payment_id', '')
   );
   v_intent text := NULLIF(p_payload->>'payment_intent_id', '');
-  v_reference text := NULLIF(COALESCE(
-    p_payload->>'transaction_reference',
-    p_payload->>'reference'
-  ), '');
+  v_reference text := COALESCE(
+    NULLIF(p_payload->>'transaction_reference', ''),
+    NULLIF(p_payload->>'reference', '')
+  );
   v_payment public.gambasket_payments%ROWTYPE;
   v_event uuid;
 BEGIN
