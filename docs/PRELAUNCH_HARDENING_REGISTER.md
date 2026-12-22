@@ -15,6 +15,8 @@ This register is the release gate for the JulaDirect pre-launch rebuild. A sourc
 
 ## Static audit findings — 22 December 2026
 
+- [ ] **ModemPay webhook secret provenance must be verified.** `MODEMPAY_WEBHOOK_SECRET` must be the signing secret for the exact webhook endpoint configured in ModemPay. If the project uses a platform webhook endpoint, use that platform endpoint's secret; ModemPay documents it as separate from a business webhook secret.
+
 - [x] **ModemPay metadata contract mismatch corrected (temporary adapter).** Checkout/payout requests now send `juladirect_payment_id` / `juladirect_payout_id`; a JulaDirect RPC adapter maps those fields into the historical ledger routine's expected keys so signed webhooks can still reconcile the correct payment/payout. The adapter still calls the legacy ledger function and must be replaced when the physical finance schema/functions are renamed.
 
 - [x] **JWT metadata authorization review (source-level).** The tracked migrations do not use `raw_user_meta_data` / `user_metadata` claims for authorization; the only match seeds profile fields on signup. Role checks use the `user_roles` / permission tables and security-definer helpers. Live RLS still requires verification.
