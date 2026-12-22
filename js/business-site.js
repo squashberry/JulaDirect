@@ -2,7 +2,7 @@
 (() => {
     const $ = selector => document.querySelector(selector);
     const config = () => { const value = window.GamBasketConfig || window.gambasketConfig || window.AppConfig || {}; return { url: value.SUPABASE_URL || window.SUPABASE_URL || "", key: value.SUPABASE_ANON_KEY || value.SUPABASE_PUBLISHABLE_KEY || window.SUPABASE_ANON_KEY || "" }; };
-    function slugFromHost() { const query = new URLSearchParams(location.search).get("site"); if (query) return query; const parts = location.hostname.split("."); return parts.length >= 3 && parts.at(-2) === "gambasket" ? parts[0] : null; }
+    function slugFromHost() { const query = new URLSearchParams(location.search).get("site"); if (query) return query; const parts = location.hostname.split("."); return parts.length >= 3 && parts.at(-2) === "juladirect" ? parts[0] : null; }
     async function fetchRows(path) { const details = config(); if (!details.url || !details.key) throw new Error("JulaDirect connection unavailable."); const response = await fetch(`${details.url}/rest/v1/${path}`, { headers: { apikey: details.key, Authorization: `Bearer ${details.key}` } }); if (!response.ok) throw new Error("Website could not be loaded."); return response.json(); }
     const text = (selector, value) => { const element = $(selector); if (element) element.textContent = value || ""; };
     const escape = value => String(value ?? "").replace(/[&<>"']/g, character => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" })[character]);
