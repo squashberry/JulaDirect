@@ -85,7 +85,7 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
   try {
-    const secret = env("MODEMPAY_PLATFORM_WEBHOOK_SECRET");
+    const secret = env("MODEMPAY_WEBHOOK_SECRET");
     if (!secret) return json({ error: "Webhook secret is not configured" }, 503);
     const raw = await req.text();
     const signature = (req.headers.get("x-modem-signature") || "").replace(/^sha512=/i, "").trim().toLowerCase();
