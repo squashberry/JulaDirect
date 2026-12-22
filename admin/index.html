@@ -59,7 +59,7 @@
 <link rel="stylesheet" href="../css/jd-boot.css?v=1">
 </head>
 
-<body class="admin-page">
+<body class="admin-page" data-admin-console>
 
     <!-- ======================================================
          ADMIN BOOT SCREEN
@@ -724,6 +724,11 @@
 
                 </section>
 
+
+                <!-- Tools that live on their own page are mounted here without leaving the console -->
+                <section class="admin-section" data-section="embed" aria-live="polite">
+                    <div class="admin-sub-content" style="padding:0"><div class="asc" id="adminEmbed"></div></div>
+                </section>
 
                 <!-- ==========================================
                      USERS
@@ -2411,7 +2416,9 @@
     <script src="../js/auth-errors.js"></script>
     <script src="../js/auth-guard.js"></script>
     <script src="../js/jd-appshell.js?v=1" data-app="admin" data-name="Admin Space" data-scope="/admin/" data-accent="#0f1a2b" data-tag="Run JulaDirect." data-features="Review queue in one place|Search any order, user or product|Same JulaDirect admin login"></script>
-    <script src="../js/admin-nav.js?v=1"></script>
+    <script src="../js/admin-nav.js?v=2"></script>
+    <script src="../js/admin-shell.js?v=2"></script>
+    <script src="../js/admin-embed.js?v=1"></script>
     <script>AdminNav.render(document.getElementById("adminNav"), "overview", "console");</script>
     <script src="../js/admin.js"></script>
     <script src="../js/admin-affiliate.js"></script>

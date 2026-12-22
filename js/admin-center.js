@@ -18,7 +18,7 @@
     ["finance.html", "Finance & profits", "link"], ["affiliates.html", "Affiliates", "link"], ["catalogue.html", "Catalogue editor", "link"], ["refunds.html", "Refund review", "link"], ["cod-reserves.html", "COD reserves", "link"], ["voice-notes.html", "Voice descriptions", "link"], ["restaurants.html", "Restaurants", "link"], ["giftcards.html", "Gift cards", "link"],
     ["home-sections.html", "Homepage sections", "link"], ["banners.html", "Banners", "link"], ["popups.html", "Popups", "link"], ["announcement.html", "Announcement", "link"]
   ];
-  const go = (key, kind) => { if (kind === "link") { location.href = key; return; } const b = $('.admin-nav-item[data-page="' + key + '"]'); if (b) { b.click(); window.scrollTo({ top: 0 }); } };
+  const go = (key, kind) => { if (kind === "link") { const bare = key.split("?")[0], tool = window.AdminNav && AdminNav.GROUPS.reduce((f, g) => f || g.items.find(x => x.href === bare), null); if (tool && !tool.full) { const b0 = $('.admin-nav-item[data-page="embed:' + tool.k + '"]'); if (b0) { b0.click(); window.scrollTo({ top: 0 }); return; } } location.href = key; return; } const b = $('.admin-nav-item[data-page="' + key + '"]'); if (b) { b.click(); window.scrollTo({ top: 0 }); } };
   const goSearch = (key, text) => { go(key, "page"); setTimeout(() => { const sec = $('.admin-section[data-section="' + key + '"]'); const i = sec && $('input[type="search"],input[placeholder*="earch"]', sec); if (i) { i.value = text; i.dispatchEvent(new Event("input", { bubbles: true })); i.focus(); } }, 120); };
 
   /* ---- attention queue ---- */

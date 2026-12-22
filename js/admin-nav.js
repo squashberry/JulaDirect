@@ -71,9 +71,9 @@
     { t: "Growth", items: [
       { k: "promotions", t: "Promotions", i: "percent", page: "promotions" },
       { k: "home-sections", t: "Homepage sections", i: "layout", href: "home-sections.html" },
-      { k: "banners", t: "Banners", i: "image", href: "banners.html" },
-      { k: "announcement", t: "Announcement strip", i: "mega", href: "announcement.html" },
-      { k: "popups", t: "Popups & promos", i: "popup", href: "popups.html" },
+      { k: "banners", t: "Banners", i: "image", href: "banners.html", full: true },
+      { k: "announcement", t: "Announcement strip", i: "mega", href: "announcement.html", full: true },
+      { k: "popups", t: "Popups & promos", i: "popup", href: "popups.html", full: true },
       { k: "websites", t: "Business websites", i: "globe", page: "websites" },
       { k: "affiliates", t: "Affiliate programme", i: "link", href: "affiliates.html" }
     ] },
@@ -96,7 +96,9 @@
       return '<div class="admin-nav-label">' + esc(g.t) + '</div>' + g.items.map(function (x) {
         var on = x.k === active, cls = "admin-nav-item" + (on ? " active" : "");
         if (x.page && ctx === "console") return '<button class="' + cls + '" data-page="' + x.page + '" type="button">' + icon(x.i) + '<span>' + esc(x.t) + '</span></button>';
-        var href = x.page ? "index.html?page=" + x.page : x.href;
+        /* tools that live on their own page are mounted inside the console (no reload); the three that need the storefront scripts stay full pages */
+        if (x.href && !x.full && ctx === "console") return '<button class="' + cls + '" data-page="embed:' + x.k + '" type="button">' + icon(x.i) + '<span>' + esc(x.t) + '</span></button>';
+        var href = x.page || (x.href && !x.full) ? "index.html?page=" + (x.page || x.k) : x.href;
         return '<a class="' + cls + ' admin-nav-link" href="' + href + '"' + (on ? ' aria-current="page"' : "") + '>' + icon(x.i) + '<span>' + esc(x.t) + '</span></a>';
       }).join("");
     }).join("");

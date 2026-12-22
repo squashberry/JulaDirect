@@ -9,7 +9,7 @@
   var key = body.getAttribute("data-admin-key") || "";
   var item = window.AdminNav && AdminNav.find(key);
   var title = body.getAttribute("data-admin-title") || (item && item.t) || "Admin";
-  document.documentElement.classList.add("admin-sub");
+  if (!document.body.hasAttribute("data-admin-console")) document.documentElement.classList.add("admin-sub");
 
   function h(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   var svg = function (p) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>'; };
@@ -17,43 +17,48 @@
   var OUT = svg('<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>');
   var MENU = svg('<path d="M4 7h16M4 12h16M4 17h16"/>');
 
-  var app = h("div", "admin-application");
-  app.innerHTML =
-    '<header class="admin-mobile-header"><button id="adminMenuBtn" class="admin-icon-button" type="button" aria-label="Open navigation">' + MENU + '</button>' +
-    '<div class="admin-mobile-brand"><strong>JulaDirect</strong><span>' + title + '</span></div>' +
-    '<button id="apThemeMobile" class="admin-icon-button" type="button" aria-label="Toggle dark mode">' + MOON + '</button></header>' +
-    '<aside id="adminSidebar" class="admin-sidebar">' +
-      '<div class="admin-brand"><a href="../index.html" class="admin-brand-mark" aria-label="JulaDirect"><img src="../assets/logo-mark.png" alt="" width="39" height="39"></a><div><strong>JulaDirect</strong><span>ADMINISTRATION</span></div></div>' +
-      '<div class="admin-current-user"><div id="adminAvatar" class="admin-avatar">A</div><div class="admin-current-user-copy"><strong id="adminName">Administrator</strong><span>Full platform access</span></div><i class="admin-online-dot"></i></div>' +
-      '<nav id="adminNav" class="admin-nav" aria-label="Administration"></nav>' +
-      '<div class="admin-sidebar-bottom"><button id="apTheme" class="admin-sidebar-action" type="button">' + MOON + '<span id="themeLabel">Dark mode</span></button>' +
-      '<a href="../me.html" class="admin-sidebar-action">' + OUT + '<span>Return to JulaDirect</span></a></div>' +
-    '</aside>' +
-    '<div id="adminMobileBackdrop" class="admin-mobile-backdrop" hidden></div>' +
-    '<main class="admin-main"><header class="admin-topbar"><div class="admin-breadcrumb"><span>JulaDirect</span><b>/</b><a href="index.html" style="color:inherit;text-decoration:none">Admin</a><b>/</b><strong>' + title + '</strong></div>' +
-    '<div class="admin-top-actions"><a class="admin-top-action" href="index.html" aria-label="Back to the console" title="Back to the console" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none">' + svg('<path d="M15 18l-6-6 6-6"/>') + '</a>' +
-    '<div class="admin-top-user"><div id="adminTopAvatar" class="admin-avatar">A</div><div><strong id="adminTopName">Administrator</strong><span>Control center</span></div></div></div></header>' +
-    '<div class="admin-page-content"><div class="admin-sub-content"><div class="asc" id="adminSub"></div></div></div></main>';
-  body.insertBefore(app, body.firstChild);
-  AdminNav.render(document.getElementById("adminNav"), key, "page");
+  var CONSOLE = body.hasAttribute("data-admin-console");   /* inside the console the page is mounted by AdminEmbed; only the state helpers are needed */
+  var app = null;
+  if (!CONSOLE) {
+    var app = h("div", "admin-application");
+    app.innerHTML =
+      '<header class="admin-mobile-header"><button id="adminMenuBtn" class="admin-icon-button" type="button" aria-label="Open navigation">' + MENU + '</button>' +
+      '<div class="admin-mobile-brand"><strong>JulaDirect</strong><span>' + title + '</span></div>' +
+      '<button id="apThemeMobile" class="admin-icon-button" type="button" aria-label="Toggle dark mode">' + MOON + '</button></header>' +
+      '<aside id="adminSidebar" class="admin-sidebar">' +
+        '<div class="admin-brand"><a href="../index.html" class="admin-brand-mark" aria-label="JulaDirect"><img src="../assets/logo-mark.png" alt="" width="39" height="39"></a><div><strong>JulaDirect</strong><span>ADMINISTRATION</span></div></div>' +
+        '<div class="admin-current-user"><div id="adminAvatar" class="admin-avatar">A</div><div class="admin-current-user-copy"><strong id="adminName">Administrator</strong><span>Full platform access</span></div><i class="admin-online-dot"></i></div>' +
+        '<nav id="adminNav" class="admin-nav" aria-label="Administration"></nav>' +
+        '<div class="admin-sidebar-bottom"><button id="apTheme" class="admin-sidebar-action" type="button">' + MOON + '<span id="themeLabel">Dark mode</span></button>' +
+        '<a href="../me.html" class="admin-sidebar-action">' + OUT + '<span>Return to JulaDirect</span></a></div>' +
+      '</aside>' +
+      '<div id="adminMobileBackdrop" class="admin-mobile-backdrop" hidden></div>' +
+      '<main class="admin-main"><header class="admin-topbar"><div class="admin-breadcrumb"><span>JulaDirect</span><b>/</b><a href="index.html" style="color:inherit;text-decoration:none">Admin</a><b>/</b><strong>' + title + '</strong></div>' +
+      '<div class="admin-top-actions"><a class="admin-top-action" href="index.html" aria-label="Back to the console" title="Back to the console" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none">' + svg('<path d="M15 18l-6-6 6-6"/>') + '</a>' +
+      '<div class="admin-top-user"><div id="adminTopAvatar" class="admin-avatar">A</div><div><strong id="adminTopName">Administrator</strong><span>Control center</span></div></div></div></header>' +
+      '<div class="admin-page-content"><div class="admin-sub-content"><div class="asc" id="adminSub"></div></div></div></main>';
+    body.insertBefore(app, body.firstChild);
+    AdminNav.render(document.getElementById("adminNav"), key, "page");
 
-  var sidebar = document.getElementById("adminSidebar"), backdrop = document.getElementById("adminMobileBackdrop");
-  document.getElementById("adminMenuBtn").addEventListener("click", function () { sidebar.classList.toggle("open"); backdrop.hidden = !sidebar.classList.contains("open"); });
-  backdrop.addEventListener("click", function () { sidebar.classList.remove("open"); backdrop.hidden = true; });
-  document.getElementById("apThemeMobile").addEventListener("click", function () { if (window.JDTheme) JDTheme.toggle(); });
-  function syncLabel() { var l = document.getElementById("themeLabel"); if (l) l.textContent = document.documentElement.classList.contains("dark") ? "Light mode" : "Dark mode"; }
-  new MutationObserver(syncLabel).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] }); syncLabel();
-  var active = sidebar.querySelector(".admin-nav-item.active"); if (active && active.scrollIntoView) setTimeout(function () { try { active.scrollIntoView({ block: "center" }); } catch (e) {} }, 50);
+    var sidebar = document.getElementById("adminSidebar"), backdrop = document.getElementById("adminMobileBackdrop");
+    document.getElementById("adminMenuBtn").addEventListener("click", function () { sidebar.classList.toggle("open"); backdrop.hidden = !sidebar.classList.contains("open"); });
+    backdrop.addEventListener("click", function () { sidebar.classList.remove("open"); backdrop.hidden = true; });
+    document.getElementById("apThemeMobile").addEventListener("click", function () { if (window.JDTheme) JDTheme.toggle(); });
+    function syncLabel() { var l = document.getElementById("themeLabel"); if (l) l.textContent = document.documentElement.classList.contains("dark") ? "Light mode" : "Dark mode"; }
+    new MutationObserver(syncLabel).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] }); syncLabel();
+    var active = sidebar.querySelector(".admin-nav-item.active"); if (active && active.scrollIntoView) setTimeout(function () { try { active.scrollIntoView({ block: "center" }); } catch (e) {} }, 50);
 
-  /* the signed-in admin's name (best effort, never blocks the page) */
-  try {
-    if (window.GamBasketAuth && GamBasketAuth.ready) GamBasketAuth.ready().then(function () { return GamBasketAuth.getSession(); }).then(function (r) {
-      var s = r && (r.session || r), u = s && s.user; if (!u) return;
-      var n = (u.user_metadata && (u.user_metadata.full_name || u.user_metadata.name)) || (u.email || "").split("@")[0] || "Administrator";
-      ["adminName", "adminTopName"].forEach(function (id) { var e = document.getElementById(id); if (e) e.textContent = n; });
-      ["adminAvatar", "adminTopAvatar"].forEach(function (id) { var e = document.getElementById(id); if (e) e.textContent = (n[0] || "A").toUpperCase(); });
-    }).catch(function () {});
-  } catch (e) {}
+    /* the signed-in admin's name (best effort, never blocks the page) */
+    try {
+      if (window.GamBasketAuth && GamBasketAuth.ready) GamBasketAuth.ready().then(function () { return GamBasketAuth.getSession(); }).then(function (r) {
+        var s = r && (r.session || r), u = s && s.user; if (!u) return;
+        var n = (u.user_metadata && (u.user_metadata.full_name || u.user_metadata.name)) || (u.email || "").split("@")[0] || "Administrator";
+        ["adminName", "adminTopName"].forEach(function (id) { var e = document.getElementById(id); if (e) e.textContent = n; });
+        ["adminAvatar", "adminTopAvatar"].forEach(function (id) { var e = document.getElementById(id); if (e) e.textContent = (n[0] || "A").toUpperCase(); });
+      }).catch(function () {});
+    } catch (e) {}
+
+  }
 
   /* ---------- loading / empty / error states ---------- */
   var ICON = {
@@ -93,7 +98,7 @@
     Array.prototype.forEach.call(document.querySelectorAll("#st, #status, #jd-announcement-status"), function (st) {
       if (st.__wired) return; st.__wired = true;
       new MutationObserver(function () { paintState(st); }).observe(st, { childList: true, characterData: true, subtree: true });
-      st.addEventListener("click", function (e) { if (e.target.closest("[data-adm-retry]")) location.reload(); });
+      st.addEventListener("click", function (e) { if (e.target.closest("[data-adm-retry]")) { if (window.AdminEmbed && AdminEmbed.reload) AdminEmbed.reload(); else location.reload(); } });
       paintState(st);
     });
   }
@@ -111,6 +116,7 @@
 
   /* move the page's own content into the shell once the document is parsed (scripts stay where they are) */
   function adopt() {
+    if (CONSOLE) { wireStates(); return; }
     var host = document.getElementById("adminSub"), keep = { SCRIPT: 1, STYLE: 1, LINK: 1, NOSCRIPT: 1 };
     Array.prototype.slice.call(body.childNodes).forEach(function (n) {
       if (n === app) return;
@@ -124,7 +130,7 @@
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", adopt); else adopt();
   /* toasts, drawers and scrims that a page appends straight to <body> still get the admin look */
-  new MutationObserver(function (list) {
+  if (!CONSOLE) new MutationObserver(function (list) {
     var host = document.getElementById("adminSub"); if (!host) return;
     list.forEach(function (m) { Array.prototype.forEach.call(m.addedNodes, function (n) {
       if (n.nodeType !== 1 || n === app || n.parentNode !== body) return;

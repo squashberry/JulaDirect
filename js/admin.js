@@ -609,6 +609,8 @@
     };
 
 
+    const MOVED = { analytics: "embed:analytics", affiliate: "embed:affiliates" };
+
     function getInitialAdminPage() {
         const params = new URLSearchParams(window.location.search);
         const requested = (
@@ -627,6 +629,9 @@
             quotes: "messages"
         };
         const page = aliases[requested] || requested;
+        if (MOVED[page]) return MOVED[page];
+        const tool = window.AdminNav && AdminNav.find(page);
+        if (tool && tool.href && !tool.full) return "embed:" + tool.k;
         const exists = Object.prototype.hasOwnProperty.call(pageTitles, page) &&
             $$(".admin-section").some(section => section.dataset.section === page);
 
@@ -635,22 +640,28 @@
 
 
     /* pages that became standalone: any old link or tile that asks for them goes to the real page */
-    const STANDALONE = { analytics: "analytics.html", affiliate: "affiliates.html" };
+    /* the old in-console Analytics / Affiliate sections were replaced by the full tools */
 
     function openPage(
-        page
+        page,
+        query
     ) {
 
-        if (STANDALONE[page]) { window.location.href = STANDALONE[page]; return; }
+        if (MOVED[page]) page = MOVED[page];
+        const isEmbed = window.AdminEmbed && AdminEmbed.isEmbed(page);
+        const embedItem = isEmbed ? AdminNav.find(AdminEmbed.key(page)) : null;
+        if (isEmbed && !embedItem) page = "overview";
 
         $$(".admin-section")
             .forEach(
                 section =>
                     section.classList.toggle(
                         "active",
-                        section.dataset.section === page
+                        section.dataset.section === (isEmbed && embedItem ? "embed" : page)
                     )
             );
+
+        if (!isEmbed && window.AdminEmbed) AdminEmbed.close();
 
 
         $$(".admin-nav-item")
@@ -665,6 +676,7 @@
 
         $("#pageTitle")
             .textContent =
+            (embedItem && embedItem.t) ||
             pageTitles[page] ||
             "Overview";
 
@@ -688,6 +700,9 @@
             behavior:"smooth"
         });
 
+
+        if (embedItem) { AdminEmbed.open(embedItem.k, query); return; }
+        try { if (!isEmbed) history.replaceState(null, "", page === "overview" ? location.pathname : "?page=" + page); } catch (e) {}
 
         switch (page) {
 
