@@ -62,6 +62,11 @@ export async function onRequestPost({ request, env }) {
     const user = await authenticateApprovedSeller(request);
     if (!user) return json({ error: "Only signed-in, approved seller accounts can upload product photos." }, 403);
 
+    const requestSize = Number(request.headers.get("Content-Length") || 0);
+    if (requestSize > MAX_IMAGE_BYTES + 64 * 1024) {
+      return json({ error: "The optimized image must be smaller than 2 MB." }, 413);
+    }
+
     const contentType = request.headers.get("Content-Type") || "";
     if (!contentType.toLowerCase().includes("multipart/form-data")) {
       return json({ error: "Send the optimized image as a file upload." }, 415);
@@ -77,6 +82,24 @@ export async function onRequestPost({ request, env }) {
     }
     if (!file.size || file.size > MAX_IMAGE_BYTES) {
       return json({ error: "The optimized image must be smaller than 2 MB. Please choose another photo." }, 413);
+    }
+
+    const signature = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+    const isWebp = mime === "image/webp" &&
+      signature.length >= 12 &&
+      String.fromCharCode(...signature.slice(0, 4)) === "RIFF" &&
+      String.fromCharCode(...signature.slice(8, 12)) === "WEBP";
+    const isPng = mime === "image/png" &&
+      signature.length >= 8 &&
+      signature[0] === 0x89 && signature[1] === 0x50 &&
+      signature[2] === 0x4e && signature[3] === 0x47 &&
+      signature[4] === 0x0d && signature[5] === 0x0a &&
+      signature[6] === 0x1a && signature[7] === 0x0a;
+    const isJpeg = mime === "image/jpeg" &&
+      signature.length >= 3 &&
+      signature[0] === 0xff && signature[1] === 0xd8 && signature[2] === 0xff;
+    if (!(isWebp || isPng || isJpeg)) {
+      return json({ error: "The uploaded file does not match its image format." }, 415);
     }
 
     const extension = mime === "image/webp" ? "webp" : mime === "image/png" ? "png" : "jpg";
