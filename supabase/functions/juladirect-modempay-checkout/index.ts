@@ -1,6 +1,6 @@
 const corsHeaders = {
   "Access-Control-Allow-Origin": "https://juladirect.com",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-modem-signature, x-gambasket-cron-secret",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-modem-signature, x-juladirect-cron-secret",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
   "Vary": "Origin"
 };
@@ -171,7 +171,7 @@ Deno.serve(async (req: Request) => {
           amount: Number(order.total),
           currency: "GMD",
           status: "created",
-          metadata: { payment_method: method, source: "gambasket_checkout" }
+          metadata: { payment_method: method, source: "juladirect_checkout" }
         })
       });
 
@@ -191,7 +191,7 @@ Deno.serve(async (req: Request) => {
       headers: {
         Authorization: "Bearer " + env("MODEMPAY_API_KEY"),
         "Content-Type": "application/json",
-        "Idempotency-Key": "gambasket-payment-" + paymentId
+        "Idempotency-Key": "juladirect-payment-" + paymentId
       },
       body: JSON.stringify({
         data: {
@@ -204,8 +204,8 @@ Deno.serve(async (req: Request) => {
           // Wallet selection and number entry happen on ModemPay's hosted page.
           payment_methods: ["wallet"],
           metadata: {
-            gambasket_payment_id: paymentId,
-            gambasket_order_id: order.id,
+            juladirect_payment_id: paymentId,
+            juladirect_order_id: order.id,
             requested_wallet: method
           },
           return_url: returnUrl,
