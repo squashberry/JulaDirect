@@ -28,19 +28,18 @@ function paint(){$("#list").innerHTML=rows.map(r=>`<article class="card" data-id
  ${r.audio_path?`<audio controls preload="none" data-audio="${esc(r.audio_path)}"></audio>`:'<div class="m">No recording, text only.</div>'}
  ${r.typed_text?`<div class="seller"><b>Seller typed:</b> ${esc(r.typed_text)}</div>`:""}
  ${r.reviewer_note?`<div class="m">Note to seller: ${esc(r.reviewer_note)}</div>`:""}
- <label>Text in ${esc(LN[r.language]||r.language)} (shown to buyers)<textarea data-f="tr">${esc(r.transcript||r.ai_draft||r.typed_text||"")}</textarea></label>
- <label>English meaning (optional, helps other buyers)<textarea data-f="en" style="min-height:60px">${esc(r.english_text||"")}</textarea></label>
+ <label>Listen to the ${esc(LN[r.language]||r.language)} recording and write what the seller says, in English<textarea data-f="en">${esc(r.english_text||r.ai_draft||"")}</textarea></label>
  <div class="acts">${r.audio_path?'<button class="b g" data-a="ai">AI draft</button>':""}<button class="b g" data-a="save">Save for later</button><button class="b" data-a="ok">Approve and publish</button><button class="b r" data-a="redo">Ask seller to re-record</button></div>
  <div class="m" data-msg></div></article>`).join("");
  document.querySelectorAll("audio[data-audio]").forEach(async a=>{const {data}=await c.storage.from("voice-notes").createSignedUrl(a.dataset.audio,3600);if(data?.signedUrl)a.src=data.signedUrl});}
-$("#list").onclick=async e=>{const b=e.target.closest("[data-a]");if(!b)return;const card=b.closest(".card"),id=card.dataset.id,msg=card.querySelector("[data-msg]"),tr=card.querySelector('[data-f="tr"]'),en=card.querySelector('[data-f="en"]');
+$("#list").onclick=async e=>{const b=e.target.closest("[data-a]");if(!b)return;const card=b.closest(".card"),id=card.dataset.id,msg=card.querySelector("[data-msg]"),en=card.querySelector('[data-f="en"]');
  const say=t=>msg.textContent=t;b.disabled=true;const done=()=>b.disabled=false;
  try{
   if(b.dataset.a==="ai"){say("Asking the AI for a draft…");const {data,error}=await c.functions.invoke("juladirect-voice-transcribe",{body:{id}});
-   if(error||!data?.draft){say(data?.error==="AI_NOT_CONFIGURED"||/501|not.*configured/i.test(String(error?.message||""))?"AI drafting isn't set up. Type the text yourself.":"The AI couldn't make a draft. Type the text yourself.");done();return}
-   tr.value=data.draft;await c.rpc("voice_note_review",{p_id:id,p_status:"in_review",p_ai_draft:data.draft});say("Draft added. Listen and correct it before approving.");done();return}
-  if(b.dataset.a==="save"){const {error}=await c.rpc("voice_note_review",{p_id:id,p_status:"in_review",p_transcript:tr.value,p_english:en.value});if(error)throw error;say("Saved.");done();return}
-  if(b.dataset.a==="ok"){if(!tr.value.trim()){say("Write the text first.");done();return}const {error}=await c.rpc("voice_note_review",{p_id:id,p_status:"transcribed",p_transcript:tr.value,p_english:en.value});if(error)throw error;say("Approved. It will show on the product page once the product is live.");setTimeout(load,900);return}
+   if(error||!data?.draft){say(data?.error==="AI_NOT_CONFIGURED"||/501|not.*configured/i.test(String(error?.message||""))?"AI drafting isn't set up. Write the English yourself.":"The AI couldn't make a draft. Write the English yourself.");done();return}
+   en.value=data.draft;await c.rpc("voice_note_review",{p_id:id,p_status:"in_review",p_ai_draft:data.draft});say("Draft added. Listen and correct it before approving.");done();return}
+  if(b.dataset.a==="save"){const {error}=await c.rpc("voice_note_review",{p_id:id,p_status:"in_review",p_transcript:en.value,p_english:en.value});if(error)throw error;say("Saved.");done();return}
+  if(b.dataset.a==="ok"){if(!en.value.trim()){say("Write the English text first.");done();return}const {error}=await c.rpc("voice_note_review",{p_id:id,p_status:"transcribed",p_transcript:en.value,p_english:en.value});if(error)throw error;say("Approved. It will show on the product page once the product is live.");setTimeout(load,900);return}
   if(b.dataset.a==="redo"){const note=prompt("Tell the seller what to fix (e.g. too noisy, too quiet, please speak slowly):");if(!note||!note.trim()){done();return}const {error}=await c.rpc("voice_note_review",{p_id:id,p_status:"needs_rerecord",p_note:note});if(error)throw error;say("Seller will see your note.");setTimeout(load,900);return}
  }catch(err){say(err.message||"Something went wrong.");done()}};
 load();

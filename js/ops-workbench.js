@@ -119,10 +119,9 @@
         (n.audio_path ? '<audio controls preload="none" class="wb-vn__audio" data-vnaudio="' + id + '"></audio><p class="fw-sub" data-vnmsg="' + id + '">Loading the recording…</p>' : "") +
         (n.typed_text ? '<div class="fw-note"><b>The seller also typed:</b> ' + esc(n.typed_text) + "</div>" : "") +
         (redo ? '<div class="fw-note fw-note--warn">You asked the seller to record again' + (n.reviewer_note ? ": " + esc(n.reviewer_note) : "") + ". Nothing to do until they send a new one.</div>" :
-          '<label class="wb-vn__l">What the seller says, written exactly in ' + esc(lang) + '<textarea class="fw-textarea" data-vntr="' + id + '" maxlength="4000" placeholder="Listen and type it here"' + dis + ">" + esc(n.transcript || n.ai_draft || "") + "</textarea></label>" +
-          '<label class="wb-vn__l">The description for buyers, in English <small>(leave empty to use the text above)</small><textarea class="fw-textarea" data-vnen="' + id + '" maxlength="4000" placeholder="Clear English description of the item"' + dis + ">" + esc(n.english_text || "") + "</textarea></label>" +
+          '<label class="wb-vn__l">Listen to the ' + esc(lang) + ' recording and write what the seller says, in English<textarea class="fw-textarea" data-vnen="' + id + '" maxlength="4000" placeholder="Describe the item in clear English, as the seller said it"' + dis + ">" + esc(n.english_text || n.ai_draft || "") + "</textarea></label>" +
           '<div class="wb-vn__b"><button class="fw-btn fw-btn--primary" type="button" data-wb="vn-use" data-id="' + id + '"' + dis + '>Put it in the description</button><button class="fw-btn" type="button" data-wb="vn-save" data-id="' + id + '"' + dis + '>Save draft</button>' +
-          '<button class="fw-btn" type="button" data-wb="vn-ai" data-id="' + id + '"' + dis + '>AI draft (optional)</button><button class="fw-btn fw-btn--danger" type="button" data-wb="vn-redo" data-id="' + id + '"' + dis + '>Ask to re-record</button></div><small class="fw-sub">An AI draft is only a starting point for Wolof, Mandinka and Fula. Always listen and correct it.</small>') + "</div>";
+          '<button class="fw-btn" type="button" data-wb="vn-ai" data-id="' + id + '"' + dis + '>AI draft (optional)</button><button class="fw-btn fw-btn--danger" type="button" data-wb="vn-redo" data-id="' + id + '"' + dis + '>Ask to re-record</button></div><small class="fw-sub">An AI draft is only a starting point for Wolof, Mandinka and Fula. Always listen and correct the English.</small>') + "</div>";
     }).join("") + "</div>";
   }
   async function loadVoiceAudio() {
@@ -133,7 +132,7 @@
       catch (e) { if (msg) msg.textContent = "Couldn't load the recording. Try again in a moment."; }
     }
   }
-  const vnVals = id => ({ tr: (document.querySelector('[data-vntr="' + id + '"]') || {}).value || "", en: (document.querySelector('[data-vnen="' + id + '"]') || {}).value || "" });
+  const vnVals = id => { const en = ((document.querySelector('[data-vnen="' + id + '"]') || {}).value || ""); return { tr: en, en }; };
   async function vnAct(a, id) {
     const n = (W.voice || []).find(x => x.id === id); if (!n || W.vbusy[id]) return; const v = vnVals(id);
     const review = (st, extra) => FW.rpc("voice_note_review", Object.assign({ p_id: id, p_status: st, p_transcript: v.tr, p_english: v.en }, extra || {}));
@@ -142,7 +141,7 @@
     try {
       if (a === "vn-save") { await review("in_review"); keep(); n.status = "in_review"; FW.toast("Draft saved", "good"); }
       else if (a === "vn-use") {
-        if (!v.tr.trim() && !v.en.trim()) throw new Error("Listen to the recording and write what is said first.");
+        if (!v.tr.trim() && !v.en.trim()) throw new Error("Listen to the recording and write what is said, in English, first.");
         await review("transcribed", { p_transcript: v.tr.trim() || v.en.trim() }); keep(); n.transcript = v.tr.trim() || v.en.trim(); n.status = "transcribed";
         W.cur.description = (v.en.trim() || v.tr.trim()); W.note.description = "Filled in from the seller's voice description. Check it, then use the AI helper to improve the wording if you like.";
         FW.toast("Added to the description. Review it, then approve.", "good");
@@ -150,7 +149,7 @@
       else if (a === "vn-ai") {
         const { data, error } = await FW.client().functions.invoke("juladirect-voice-transcribe", { body: { id } });
         if (error || !data) throw new Error("AI isn't connected yet. Listen and type it yourself."); if (data.error) throw new Error(data.error);
-        const t = document.querySelector('[data-vntr="' + id + '"]'); if (t) t.value = data.draft || ""; n.ai_draft = data.draft || ""; try { await FW.rpc("voice_note_review", { p_id: id, p_status: "in_review", p_ai_draft: data.draft || "" }); } catch (e) { /* draft still on screen */ }
+        const t = document.querySelector('[data-vnen="' + id + '"]'); if (t) t.value = data.draft || ""; n.ai_draft = data.draft || ""; try { await FW.rpc("voice_note_review", { p_id: id, p_status: "in_review", p_ai_draft: data.draft || "" }); } catch (e) { /* draft still on screen */ }
         FW.toast("AI draft added. Listen and correct it.", "info");
       }
       else if (a === "vn-redo") {
