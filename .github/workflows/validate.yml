@@ -92,6 +92,25 @@ jobs:
           print(f"Validated clean JulaDirect identity in {len(files)} Edge Function sources.")
           PY
 
+      - name: Reject Cloudinary and legacy Edge Function calls in browser/runtime sources
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          files = [*Path("js").rglob("*.js"), *Path("functions").rglob("*.js"), *Path(".").rglob("*.html")]
+          cloudinary = []
+          old_functions = []
+          for path in files:
+              source = path.read_text(encoding="utf-8")
+              if re.search(r"cloudinary|res\\.cloudinary\\.com", source, re.IGNORECASE):
+                  cloudinary.append(str(path))
+              if re.search(r"gambasket-(?:modempay|delivery-proof)", source, re.IGNORECASE):
+                  old_functions.append(str(path))
+          assert not cloudinary, "Cloudinary references remain in runtime/browser sources: " + ", ".join(cloudinary)
+          assert not old_functions, "Legacy Gambasket Edge Function calls remain: " + ", ".join(old_functions)
+          print(f"Validated no Cloudinary dependencies or Gambasket payment/delivery Edge Function calls in {len(files)} runtime files.")
+          PY
+
       - name: Check inline scripts on changed workflow pages
         run: |
           python3 - <<'PY'
