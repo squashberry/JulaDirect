@@ -93,13 +93,6 @@ BEGIN
   END IF;
 
   IF EXISTS (
-    SELECT 1 FROM pg_policies
-    WHERE (COALESCE(qual, '') || ' ' || COALESCE(with_check, '')) ILIKE '%gambasket_%'
-  ) THEN
-    RAISE EXCEPTION 'A RLS policy still contains a legacy Gambasket identifier';
-  END IF;
-
-  IF EXISTS (
     SELECT 1
     FROM pg_proc p
     JOIN pg_namespace n ON n.oid = p.pronamespace
@@ -222,6 +215,13 @@ BEGIN
       AND (p.proname ILIKE '%gambasket%' OR pg_get_functiondef(p.oid) ILIKE '%gambasket_%')
   ) THEN
     RAISE EXCEPTION 'A Gambasket-named routine or identifier remains after routine cutover';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE (COALESCE(qual, '') || ' ' || COALESCE(with_check, '')) ILIKE '%gambasket_%'
+  ) THEN
+    RAISE EXCEPTION 'A RLS policy still contains a legacy Gambasket identifier';
   END IF;
 END;
 $$;
