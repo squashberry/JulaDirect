@@ -407,21 +407,17 @@
                 if (selectedImageUrls.length && payload.main_image !== selectedImageUrls[0]) selectedImageUrls = [payload.main_image, ...selectedImageUrls.filter(url => url !== payload.main_image)].slice(0, 8);
                 else if (!selectedImageUrls.length) selectedImageUrls = [payload.main_image];
 
-                const cloudinaryConfig = window.GAMBASKET_CONFIG || {};
-                if (!cloudinaryConfig.isCloudinaryConfigured?.()) throw new Error("Product photo hosting is not configured. Please contact JulaDirect support.");
-                const cloudinaryPrefix = `https://res.cloudinary.com/${cloudinaryConfig.CLOUDINARY_CLOUD_NAME}/image/upload/`;
                 const imageStatus = document.getElementById("pImageStatus");
-                if (imageStatus) imageStatus.textContent = "Optimizing and securing your product photos…";
+                if (imageStatus) imageStatus.textContent = "Optimizing and securely storing your product photos…";
                 const imageCandidates = [...new Set([payload.main_image, ...selectedImageUrls])].slice(0, 8);
-                selectedImageUrls = (await Promise.all(imageCandidates.map(imageUrl => {
-                    if (imageUrl.startsWith(cloudinaryPrefix)) return imageUrl;
-                    return window.GamBasketAuth.uploadImage(imageUrl, "products");
-                }))).filter(Boolean);
+                selectedImageUrls = (await Promise.all(imageCandidates.map(imageUrl =>
+                    window.GamBasketAuth.uploadImage(imageUrl, "products")
+                ))).filter(Boolean);
                 if (!selectedImageUrls.length) throw new Error("At least one product photo is required.");
                 payload.main_image = selectedImageUrls[0];
                 document.getElementById("pImageUrl").value = payload.main_image;
                 document.getElementById("prevImg").src = payload.main_image;
-                if (imageStatus) imageStatus.textContent = `${selectedImageUrls.length} Cloudinary photo(s) ready. Saving your listing…`;
+                if (imageStatus) imageStatus.textContent = `${selectedImageUrls.length} JulaDirect photos ready. Saving your listing…`;
 
                 const savedProduct = await window.GamBasketSellerProducts.save(payload);
                 const client = window.GamBasketAuth?.getClient?.();
