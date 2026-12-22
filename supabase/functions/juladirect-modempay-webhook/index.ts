@@ -95,8 +95,11 @@ Deno.serve(async (req: Request) => {
     const eventType = String(envelope?.event || envelope?.type || "").toLowerCase();
     const payload = envelope?.payload || envelope?.data || {};
     if (!eventType || !payload || typeof payload !== "object") return json({ error: "Invalid webhook event" }, 400);
-    const baseId = req.headers.get("ModemPay-Event-Id") || envelope?.id || payload.event_id || payload.id || payload.transfer_id || payload.transaction_reference
-      || payload.payment_intent_id || await sha256(raw);
+    // Standard account webhooks do not expose a separate event ID. The
+    // payload.id identifies the charge and is reused across charge.created,
+    // charge.succeeded and charge.refunded, so hash the exact signed body to
+    // deduplicate retries without collapsing distinct events for one charge.
+    const baseId = req.headers.get("ModemPay-Event-Id") || envelope?.id || await sha256(raw);
     const eventId = String(baseId).slice(0, 240);
     let result: any;
     if ((eventType.startsWith("charge.") || eventType.startsWith("payment.")) && payload?.metadata?.gift_order_id) {
