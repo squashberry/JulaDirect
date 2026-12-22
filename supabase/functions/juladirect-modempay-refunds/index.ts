@@ -106,8 +106,9 @@ Deno.serve(async (req: Request) => {
         message: "Provider response is uncertain. Do not retry this refund until reconciled." }, 202);
     }
     const status = String(data?.status || "").toLowerCase();
-    const succeeded = providerBody?.success === true || data?.success === true
-      || ["completed", "succeeded", "refunded"].includes(status);
+    // A successful HTTP/API acknowledgement is not proof that the refund settled.
+    // Only a terminal provider status may trigger the ledger reversal.
+    const succeeded = ["completed", "succeeded", "refunded"].includes(status);
     if (!succeeded) return json({ success: true, pending_reconciliation: true,
       message: "ModemPay has not confirmed the final refund status." }, 202);
     const result = await rpc("juladirect_finalize_modempay_refund",
