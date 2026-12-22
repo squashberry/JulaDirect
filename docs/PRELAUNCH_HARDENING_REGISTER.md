@@ -53,7 +53,7 @@ The connected JulaDirect Supabase project was successfully inspected through the
 - [x] A source-level dependency query found 78 policies whose expressions or names still contain Gambasket identifiers, including Storage policies and many policies that call `is_gambasket_admin()`.
 - [x] The public function catalog contains 112 definitions whose function body includes Gambasket identifiers. PL/pgSQL body dependencies are not all represented in `pg_depend`; a rename must therefore use source/definition scans, not dependency catalog output alone.
 - [x] All 7 legacy Gambasket payment/delivery Edge Function slugs remain ACTIVE. The 7 JulaDirect payment/delivery slugs are also ACTIVE, so there are duplicate live entry points until cutover.
-- [x] The JulaDirect ModemPay webhook's deployed JWT verification setting was corrected to `false`. Its code verifies the raw request body with the configured HMAC-SHA-512 ModemPay signature before processing events.
+- [x] A prior live inspection recorded the JulaDirect ModemPay webhook JWT verification setting as `false`; this setting has not been revalidated in the current session. Source code verifies the raw request body with the configured HMAC-SHA-512 ModemPay signature before processing events.
 - [x] The deployed `juladirect-cloudinary-signature` endpoint was replaced with a JWT-protected HTTP 410 retirement response. JulaDirect's active media path is R2; this old signing endpoint must not be used.
 - [x] The deployed `juladirect-demo-seed` endpoint already returns HTTP 410 and does not seed demo data.
 
@@ -81,6 +81,8 @@ The connected JulaDirect Supabase project was successfully inspected through the
 - [ ] Re-test the new preview deployment: unauthenticated POST to `/api/media/upload` must reach the handler and return 403; invalid media GET must reach the handler and return its controlled 404 response; a verified seller upload and public retrieval must succeed end-to-end.
 
 ## Not yet verified — mandatory before release
+
+- [ ] **Refund and dispute webhook processing is incomplete.** The canonical webhook acknowledges but ignores `refund.created` and `chargeback.created`; a refund can remain in `provider_pending` until manually reconciled. Implement an authenticated, idempotent provider-event-to-refund-case workflow before enabling automated refunds.
 
 ### 1. Live Supabase state
 - [ ] Reconcile every repository migration filename with `supabase_migrations.schema_migrations`.
@@ -153,6 +155,8 @@ The connected JulaDirect Supabase project was successfully inspected through the
 - [ ] Require all release gates above to pass before opening registration or enabling live money movement.
 
 ## Current execution blockers
+
+- [ ] **Prior live inventory is not freshly revalidated in this session.** This register records a previous read-only snapshot (187 relations, 409 routines, 175 policies, 61 triggers and 68 migrations), plus prior live Edge Function/Storage/Pages changes. The current Supabase inspection attempt returned a permissions error, so those live-state claims must be rechecked before any cutover or destructive migration.
 
 - The direct Supabase inspection connector initially returned a permissions error. Read-only inspection was subsequently completed through the connected Supabase account; live write/migration access still requires separate verification.
 - The repository branch contains JulaDirect compatibility views and wrapper functions, but the underlying historical Gambasket schema is not yet proven to be fully renamed.
