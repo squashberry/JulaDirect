@@ -130,7 +130,7 @@
             return;
         }
         try {
-            const { data, error } = await client.functions.invoke("gambasket-modempay-config", { method: "GET" });
+            const { data, error } = await client.functions.invoke("juladirect-modempay-config", { method: "GET" });
             if (error || !data?.checkout_enabled) {
                 if (note) note.textContent = "Secure online payment is temporarily unavailable. Please try again later.";
                 return;
@@ -220,7 +220,7 @@
         try {
             const client = window.GamBasketAuth?.getClient?.() || window.supabaseClient;
             if (!client) throw new Error("Pickup station configuration is unavailable.");
-            const { data, error } = await client.rpc("gambasket_get_pickup_station_config");
+            const { data, error } = await client.rpc("juladirect_get_pickup_station_config");
             if (error) throw error;
 
             const stations = Array.isArray(data?.stations) ? data.stations.filter(station =>
@@ -622,7 +622,7 @@
             }
             $("placeOrderBtn").textContent = "Opening secure payment…";
             $("ck-dock-btn").textContent = "Opening secure payment…";
-            const { data: paymentIntent, error: paymentError } = await client.functions.invoke("gambasket-modempay-checkout", {
+            const { data: paymentIntent, error: paymentError } = await client.functions.invoke("juladirect-modempay-checkout", {
                 body: {
                     order_id: order.id,
                     payment_method: payment,
