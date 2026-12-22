@@ -1,7 +1,7 @@
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "https://juladirect.com",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-modem-signature, x-gambasket-cron-secret",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-modem-signature, x-juladirect-cron-secret",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
   "Vary": "Origin"
 };
@@ -88,11 +88,11 @@ async function processPayout(payoutId: string) {
   const response = await fetch(base + "/v1/transfers", {
     method: "POST",
     headers: { Authorization: "Bearer " + env("MODEMPAY_API_KEY"), "Content-Type": "application/json",
-      "Idempotency-Key": "gambasket-payout-" + payout.id },
+      "Idempotency-Key": "juladirect-payout-" + payout.id },
     body: JSON.stringify({ amount: Number(payout.amount), currency: "GMD", network: method.network,
       account_number: method.account_number, beneficiary_name: method.beneficiary_name,
       narration: "JulaDirect seller withdrawal",
-      metadata: { gambasket_payout_id: payout.id, gambasket_seller_id: payout.seller_id } })
+      metadata: { juladirect_payout_id: payout.id, juladirect_seller_id: payout.seller_id } })
   });
   const providerBody = await readJson(response);
   const data = providerBody?.data?.data || providerBody?.data || providerBody;
@@ -100,7 +100,7 @@ async function processPayout(payoutId: string) {
     if (response.status >= 400 && response.status < 500) {
       const failed = { ...data, id: data?.id || payout.provider_reference, status: "failed",
         message: safeProviderMessage(providerBody?.message || providerBody?.error),
-        metadata: { gambasket_payout_id: payout.id } };
+        metadata: { juladirect_payout_id: payout.id } };
       await transferEvent("submit-failed:" + payout.id, "transfer.failed", failed);
       return { payout_id: payout.id, status: "failed" };
     }
@@ -109,7 +109,7 @@ async function processPayout(payoutId: string) {
   const transferId = data?.id || data?.transfer_id || data?.transfer_reference || null;
   const status = String(data?.status || "").toLowerCase();
   const payload = { ...data, id: data?.id || transferId, status: status === "completed" ? "succeeded" : status,
-    metadata: { ...(data?.metadata || {}), gambasket_payout_id: payout.id } };
+    metadata: { ...(data?.metadata || {}), juladirect_payout_id: payout.id } };
   if (["completed", "succeeded"].includes(status)) {
     await transferEvent("submit-succeeded:" + payout.id, "transfer.succeeded", payload);
     return { payout_id: payout.id, status: "succeeded", provider_reference: transferId };
@@ -131,8 +131,8 @@ Deno.serve(async (req: Request) => {
     const action = String(body.action || "process");
     if (action === "run") {
       const supplied = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "")
-        || req.headers.get("x-gambasket-cron-secret") || "";
-      if (!env("GAMBASKET_CRON_SECRET") || supplied !== env("GAMBASKET_CRON_SECRET")) {
+        || req.headers.get("x-juladirect-cron-secret") || "";
+      if (!env("JULADIRECT_CRON_SECRET") || supplied !== env("JULADIRECT_CRON_SECRET")) {
         return json({ error: "Unauthorized worker" }, 401);
       }
       const released = await rpc("juladirect_release_due_seller_funds", {});
