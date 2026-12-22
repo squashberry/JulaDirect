@@ -1,0 +1,19 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const source = await readFile(new URL("../functions/api/media/upload.js", import.meta.url), "utf8");
+const client = await readFile(new URL("../js/supabase.js", import.meta.url), "utf8");
+
+assert.match(source, /env\.JULADIRECT_MEDIA/);
+assert.match(source, /env\.JULADIRECT_MEDIA\.put/);
+assert.match(source, /role_id === "admin"/);
+assert.match(source, /seller_profiles/);
+assert.match(source, /verification_status === "verified"/);
+assert.match(source, /profile\.is_active === true/);
+assert.match(source, /supplier_profiles/);
+assert.match(source, /profile\.is_verified === true/);
+assert.match(source, /Only signed-in, approved seller accounts can upload product photos/);
+assert.doesNotMatch(client, /\.from\(["']product-images["']\)/);
+assert.match(client, /\/api\/media\/upload/);
+
+console.log("JulaDirect R2 upload authorization contracts passed.");
