@@ -41,10 +41,10 @@
       status.textContent = "Choose no more than 8 photos.";
       return;
     }
-    const allowed = ["image/jpeg", "image/png", "image/webp", "image/gif"];
-    if (files.some(file => !allowed.includes(file.type) || file.size > 5 * 1024 * 1024)) {
+    const allowed = ["image/jpeg", "image/png", "image/webp"];
+    if (files.some(file => !allowed.includes(file.type) || file.size > 15 * 1024 * 1024)) {
       photoPicker.value = "";
-      status.textContent = "Each photo must be JPG, PNG, WEBP or GIF and no larger than 5MB.";
+      status.textContent = "Each source photo must be JPG, PNG or WEBP and no larger than 15MB. Photos are compressed before upload.";
       return;
     }
 
@@ -109,6 +109,24 @@
       status.textContent = "Add at least one product photo before submitting.";
       photoPicker.focus();
       return;
+    }
+
+    if (suppliedImage) {
+      try {
+        const parsedImageUrl = new URL(suppliedImage);
+        const isStoredOnJulaDirect = parsedImageUrl.origin === window.location.origin &&
+          parsedImageUrl.pathname.startsWith("/api/media/");
+        if (!isStoredOnJulaDirect) {
+          if (!auth?.uploadImage) throw new Error("The image service is not available. Reload the page and try again.");
+          status.textContent = "Importing and optimizing the main photo…";
+          const importedUrl = await auth.uploadImage(suppliedImage, "products");
+          selectedImageUrls = [importedUrl, ...selectedImageUrls.filter(url => url !== suppliedImage)].slice(0, 8);
+          imageUrlInput.value = importedUrl;
+        }
+      } catch (error) {
+        status.textContent = error?.message || "The main photo could not be imported.";
+        return;
+      }
     }
 
     const estimate = price * FEE_ESTIMATE_PERCENT / 100;
