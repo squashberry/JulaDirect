@@ -97,7 +97,7 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           import re
-          files = [*Path("js").rglob("*.js"), *Path("functions").rglob("*.js"), *Path(".").rglob("*.html")]
+          files = [*Path("js").rglob("*.js"), *Path("functions").rglob("*.js"), *Path("business-site").rglob("*.js"), *Path(".").rglob("*.html")]
           cloudinary = []
           old_functions = []
           for path in files:
