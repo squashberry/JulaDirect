@@ -87,6 +87,15 @@ The connected JulaDirect Supabase project was successfully inspected through the
 - [x] Added a CI contract preventing the old public chat-media upload flow from returning.
 - [ ] Implement private attachment delivery that authorizes the requesting user against the conversation participants (not merely the sender's folder), then migrate/serve the preserved objects securely. Until then, chat photo and voice attachments are intentionally unavailable.
 
+### Cloudflare production/preview inventory — 23 December 2026
+
+- [x] Confirmed the Pages project `juladirect` is connected to `squashberry/JulaDirect`; its configured production branch is `main`.
+- [x] Confirmed the custom domain `juladirect.com` is active and verified in Pages.
+- [x] Confirmed both production and preview deployment configurations bind `JULADIRECT_MEDIA` to the same R2 bucket `juladirect-media`.
+- [x] Confirmed the latest hardening branch commit `b6016b1` deployed successfully to a preview deployment. Production remains on the existing `main` deployment; the pre-launch branch has not been promoted to the custom domain.
+- [ ] Production `/api/media/*` upload/retrieval must still be tested with an authorized verified seller; the existing successful route smoke test was against preview only.
+- [ ] Independently verify production/preview security-header, cache, rate-limit and abuse-control parity before launch.
+
 ### Cloudflare Pages media route finding — 22 December 2026
 
 - [x] A live preview smoke test showed that `/api/media/*` was missing from the Pages `_routes.json` include list. The R2 upload and image-delivery handlers were therefore not being invoked by the deployed Pages Functions router.
