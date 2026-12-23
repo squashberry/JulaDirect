@@ -89,6 +89,7 @@ assert.match(payoutFn, /Idempotency-Key/);
 assert.match(payoutFn, /juladirect_payout_id/);
 assert.match(payoutFn, /juladirect_release_due_seller_funds/);
 assert.match(deliveryFn, /JULADIRECT_OTP_PEPPER/);
+assert.match(deliveryFn, /GAMBASKET_OTP_PEPPER/);
 assert.match(deliveryFn, /juladirect_confirm_delivery_with_otp/);
 assert.ok(refundFn.includes("/v1/transactions/refund"));
 assert.match(refundFn, /juladirect_mark_refund_provider_pending/);
@@ -97,6 +98,9 @@ assert.match(refundFn, /\["completed", "succeeded", "refunded"\]\.includes\(stat
 assert.doesNotMatch(refundFn, /providerBody\?\.success === true|data\?\.success === true/);
 assert.match(configFn, /MODEMPAY_CHECKOUT_ENABLED/);
 assert.match(configFn, /MODEMPAY_PAYOUTS_ENABLED/);
+assert.match(configFn, /providerReady = Boolean\(env\("MODEMPAY_API_KEY"\) && env\("MODEMPAY_WEBHOOK_SECRET"\)\)/);
+assert.doesNotMatch(configFn, /JULADIRECT_OTP_PEPPER/,
+  "Payment-provider readiness must not depend on the delivery OTP pepper.");
 for (const source of [checkoutFn, webhookFn, payoutFn, deliveryFn, refundFn, configFn]) {
   assert.match(source, /x-client-info/);
 }
