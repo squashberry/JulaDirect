@@ -35,13 +35,13 @@ export async function onRequestGet({ request, env, next }) {
         .on("head", { element(el) { el.append('<meta name="robots" content="noindex, nofollow">', { html: true }); } }).transform(base);
       return new Response(missing.body, { status:404, headers:base.headers });
     }
-    const s=rows[0], products=await rest(c,"products?supplier_id=eq."+s.id+"&status=eq.approved&select=id,title,price,currency,main_image&order=created_at.desc&limit=12").catch(()=>[]);
+    const s=rows[0], products=await rest(c,"products?supplier_id=eq."+s.id+"&status=eq.approved&select=id,title,price,currency,main_image,created_at,updated_at&order=created_at.desc&limit=12").catch(()=>[]);
     const prof=await rest(c,"public_profiles?id=eq."+s.user_id+"&select=avatar_url&limit=1").catch(()=>[]);
     const name=s.business_name||"JulaDirect supplier";
     const description=String(s.description||(name+" supplies products through JulaDirect in The Gambia. Explore its wholesale catalogue and contact the supplier.")).replace(/\s+/g," ").trim().slice(0,155);
     const canonical=url.origin+"/supplier-profile?id="+s.id;
     const profileImage=httpsUrl(s.banner_url)||httpsUrl(s.logo_url)||httpsUrl(prof[0]?.avatar_url)||httpsUrl(products.find(x=>x.main_image)?.main_image)||("https://juladirect.com/JulaDirect%20Latest%20Fashion%20Styles-2.png");
-    const previewVersion=s.updated_at||s.created_at||s.id;
+    const previewVersion=s.updated_at||s.created_at||products[0]?.updated_at||products[0]?.created_at||s.id;
     const socialImage=url.origin+"/api/share-preview/supplier/"+s.id+"?v="+encodeURIComponent(previewVersion);
     const jsonld={"@context":"https://schema.org","@type":"ProfilePage","name":name+" — JulaDirect Supplier","url":canonical,"description":description,"mainEntity":{"@type":"Organization","name":name,"description":description,"url":canonical,"image":profileImage}};
     const head='<meta name="robots" content="index, follow, max-image-preview:large"><link rel="canonical" href="'+esc(canonical)+'">'+
