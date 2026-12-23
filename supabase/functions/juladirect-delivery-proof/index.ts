@@ -68,10 +68,7 @@ function safeProviderMessage(value: unknown) {
 
 const hex = (bytes: Uint8Array) => [...bytes].map(b => b.toString(16).padStart(2, "0")).join("");
 async function otpHash(orderId: string, otp: string) {
-  // Prefer the canonical JulaDirect secret. Keep the legacy pepper as a
-  // temporary compatibility fallback until all older delivery-code paths
-  // have been retired and the project secret migration is complete.
-  const pepper = env("JULADIRECT_OTP_PEPPER") || env("GAMBASKET_OTP_PEPPER");
+  const pepper = env("JULADIRECT_OTP_PEPPER");
   if (!pepper) throw new Error("Delivery code security is not configured");
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(pepper),
     { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
