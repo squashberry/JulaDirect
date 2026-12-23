@@ -22,7 +22,7 @@ function authorized(request, env) {
   return expected.length >= 40 && supplied.length === expected.length && supplied === expected;
 }
 
-function sourceAllowed(value, productId, allowedHosts) {
+function sourceAllowed(value, allowedHosts) {
   try {
     const url = new URL(String(value || ""));
     if (url.protocol !== "https:" || url.username || url.password || !allowedHosts.has(url.hostname.toLowerCase())) return null;
@@ -30,10 +30,8 @@ function sourceAllowed(value, productId, allowedHosts) {
     if (url.hostname.toLowerCase() === "images.unsplash.com") {
       if (!/^\/photo-[^/]+$/i.test(url.pathname)) return null;
     } else {
-      const path = url.pathname.toLowerCase();
-      const filename = "item-" + productId.toLowerCase();
-      if (!path.startsWith("/jx9bpjdb/image/upload/") ||
-          !new RegExp("^/jx9bpjdb/image/upload/(?:v[0-9]+/)?juladirect/products/" + filename + "\\.(?:jpg|jpeg|png|webp)$", "i").test(path)) return null;
+      const path = url.pathname;
+      if (!/^\\/jx9bpjdb\\/image\\/upload\\/(?:v[0-9]+\\/)?juladirect\\/products\\/item-[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\.(?:jpg|jpeg|png|webp)$/i.test(path)) return null;
     }
     return url;
   } catch {
@@ -100,7 +98,7 @@ export async function onRequestPost({ request, env }) {
         continue;
       }
 
-      const source = sourceAllowed(current, product.id, hosts);
+      const source = sourceAllowed(current, hosts);
       if (!source) {
         results.push({ id: product.id, ok: false, error: "Source URL is outside the migration allowlist." });
         continue;
