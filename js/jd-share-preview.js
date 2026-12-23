@@ -169,7 +169,8 @@
         method: "HEAD",
         cache: "no-store"
       });
-      if (existing.headers.get("X-JulaDirect-Preview-Generated") === "1") return true;
+      if (existing.headers.get("X-JulaDirect-Preview-Generated") === "1" &&
+          existing.headers.get("X-JulaDirect-Preview-Version") === String(options.version || "")) return true;
     } catch { /* continue with generation */ }
 
     try {
@@ -177,6 +178,7 @@
       const form = new FormData();
       form.append("kind", kind);
       form.append("id", id);
+      form.append("version", String(options.version || ""));
       form.append("file", blob, "juladirect-share-preview.jpg");
       const response = await fetch("/api/share-preview/upload", {
         method: "POST",
