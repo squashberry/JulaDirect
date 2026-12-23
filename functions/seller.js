@@ -44,7 +44,7 @@ export async function onRequestGet({ request, env, next }) {
       .replace(/\s+/g, " ").trim().slice(0, 155);
     const canonical = url.origin + "/seller?id=" + id;
     const profileImage = httpsUrl(store.banner_url) || httpsUrl(store.logo_url) || httpsUrl(p.avatar_url) || httpsUrl(products.find(x => x.main_image)?.main_image) || ("https://juladirect.com/JulaDirect%20Latest%20Fashion%20Styles-2.png");
-    const previewVersion = store.updated_at || store.created_at || products[0]?.updated_at || products[0]?.created_at || id;
+    const previewVersion = "branded-og-v1-" + (store.updated_at || store.created_at || products[0]?.updated_at || products[0]?.created_at || id);
     const socialImage = url.origin + "/api/share-preview/seller/" + id + "?v=" + encodeURIComponent(previewVersion);
     const entity = { "@type": (store.name || p.seller_type === "business") ? "Organization" : "Person", "@id":canonical+"#profile", "name":name, "description":description, "url":canonical, "image":profileImage,
       "address": (store.location || p.region || p.area) ? {"@type":"PostalAddress","addressLocality":store.location || [p.area,p.region].filter(Boolean).join(", "),"addressCountry":"GM"} : undefined };
