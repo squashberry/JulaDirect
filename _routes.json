@@ -13,7 +13,8 @@
     "/admin",
     "/admin/",
     "/admin/index.html",
-    "/api/media/*"
+    "/api/media/*",
+    "/api/share-preview/*"
   ],
   "exclude": []
 }
