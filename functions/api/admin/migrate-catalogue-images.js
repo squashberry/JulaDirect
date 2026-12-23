@@ -30,8 +30,18 @@ function sourceAllowed(value, allowedHosts) {
     if (url.hostname.toLowerCase() === "images.unsplash.com") {
       if (!/^\/photo-[^/]+$/i.test(url.pathname)) return null;
     } else {
-      const path = url.pathname;
-      if (!/^\\/jx9bpjdb\\/image\\/upload\\/(?:v[0-9]+\\/)?juladirect\\/products\\/item-[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\.(?:jpg|jpeg|png|webp)$/i.test(path)) return null;
+      const segments = url.pathname.split("/").filter(Boolean);
+      const hasVersion = segments.length === 7 && /^v[0-9]+$/i.test(segments[3] || "");
+      const folderMatches = segments[0] === "jx9bpjdb" && segments[1] === "image" &&
+        segments[2] === "upload" && (
+          (segments.length === 6 && segments[3] === "juladirect" && segments[4] === "products") ||
+          (hasVersion && segments[4] === "juladirect" && segments[5] === "products")
+        );
+      const filename = segments[segments.length - 1] || "";
+      const dot = filename.lastIndexOf(".");
+      const sourceId = filename.startsWith("item-") ? filename.slice(5, dot) : "";
+      const extension = filename.slice(dot + 1).toLowerCase();
+      if (!folderMatches || !UUID.test(sourceId) || !["jpg", "jpeg", "png", "webp"].includes(extension)) return null;
     }
     return url;
   } catch {
