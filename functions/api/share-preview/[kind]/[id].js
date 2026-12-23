@@ -194,8 +194,10 @@ export async function onRequest({ request, env, params }) {
       const currentVersion = String(object?.customMetadata?.version || "");
       const matches = !!object && !!requestedVersion && currentVersion === requestedVersion;
       return new Response(null, {
-        status: matches ? 200 : 204,
+        status: 200,
         headers: {
+          "Content-Type": "image/jpeg",
+          ...(object?.size ? { "Content-Length": String(object.size) } : {}),
           "X-JulaDirect-Preview-Generated": matches ? "1" : "0",
           "X-JulaDirect-Preview-Version": currentVersion,
           "Cache-Control": "no-store"
