@@ -10,7 +10,8 @@ function json(body, status = 200) {
     headers: {
       "Content-Type": "application/json; charset=utf-8",
       "Cache-Control": "no-store",
-      "X-Content-Type-Options": "nosniff"
+      "X-Content-Type-Options": "nosniff",
+      "X-JD-Migration-Release": "20261223-r2-2"
     }
   });
 }
