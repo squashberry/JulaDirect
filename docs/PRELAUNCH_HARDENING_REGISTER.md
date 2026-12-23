@@ -13,6 +13,15 @@ This register is the release gate for the JulaDirect pre-launch rebuild. A sourc
 - [x] Obsolete Cloudinary browser configuration, signing-function source, and remaining static Open Graph/profile fallback URLs were removed from the JulaDirect runtime. Social previews now use a JulaDirect-owned repository asset; the product upload path uses Cloudflare R2.
 - [x] The README now describes the R2 architecture, separates SquashberryPro builder identity from JulaDirect marketplace identity, and labels remaining legacy backend names as migration debt.
 
+## Live authorization hardening — 23 December 2026
+
+- [x] **Product creation and seller-owned edits now require a verified, active business profile at the database layer.** The tracked migration `20261223000000_juladirect_verified_seller_product_writes` creates a current-user-only approval helper and updates both the `products` INSERT/UPDATE RLS policies and the `guard_product_write()` trigger. Seller accounts require an active `seller` role plus `seller_profiles.verification_status='verified'` and `is_active=true`; supplier accounts require an active `supplier` role plus `supplier_profiles.is_verified=true` and `is_active=true`.
+- [x] The migration preserves administrator and marketplace-worker update paths, listing moderation defaults, stock invariants, product ownership protections and existing product data. The live policy and trigger definitions were read back after migration; the helper is not executable by `anon` and is executable by `authenticated`.
+- [x] Live profile/role inspection found two active seller-role assignments without a verified, active seller profile. This was a real policy gap, not merely a UI concern. No seller accounts or product rows were changed by the migration.
+- [x] The only remaining SQL Advisor finding for an unpinned function path was removed by setting `public.gift_block_mutation()` to an empty `search_path` in the same migration.
+- [x] Added `tests/seller-profile-approval-contract.mjs` and wired it into the validation workflow. The updated workflow has not yet produced a confirmed successful GitHub Actions run.
+- [ ] A controlled authenticated buyer/seller/supplier/admin runtime test is still required; the Composio read-only SQL role cannot execute the authenticated-only approval helper, so the live check verified catalog definitions, grants and policies rather than impersonating an application session.
+
 ## Static audit findings — 22 December 2026
 
 - [x] **Refund finalization now requires a terminal provider status.** A generic API `success: true` acknowledgement no longer causes the ledger to reverse seller funds; only `completed`, `succeeded` or `refunded` does. Unknown/pending statuses remain in provider reconciliation.
