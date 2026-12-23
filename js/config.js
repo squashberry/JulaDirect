@@ -6,30 +6,17 @@
 (function () {
     "use strict";
 
-    window.GAMBASKET_CONFIG = {
+    window.JULADIRECT_CONFIG = {
         // Production Supabase Project Configuration
         SUPABASE_URL: "https://iwxcepbwmnnkxocskopx.supabase.co",
         
         // Supabase Client Key (CURRENT sb_publishable key from Supabase Settings → API Keys)
         SUPABASE_PUBLISHABLE_KEY: "sb_publishable_LYlQsw2QbUqUTPcrYiTAtg_6hwDQ92Z",
 
-        // Cloudinary signed product uploads. The API key and API secret stay in
-        // Supabase Edge Function secrets; only the public cloud name and preset are here.
-        CLOUDINARY_CLOUD_NAME: "jx9bpjdb",
-        CLOUDINARY_UPLOAD_PRESET: "juladirect_product_images",
-
-        // The site_popups migration is live; the storefront runner checks
-        // the active popup list and displays nothing until an admin publishes one.
+        // Product images are uploaded through the Cloudflare Pages Function to the
+        // JULADIRECT_MEDIA R2 binding.
         SITE_POPUPS_ENABLED: true,
 
-        isCloudinaryConfigured: function () {
-            return Boolean(
-                this.CLOUDINARY_CLOUD_NAME &&
-                /^[a-zA-Z0-9_-]+$/.test(this.CLOUDINARY_CLOUD_NAME) &&
-                this.CLOUDINARY_UPLOAD_PRESET &&
-                /^[a-zA-Z0-9_-]+$/.test(this.CLOUDINARY_UPLOAD_PRESET)
-            );
-        },
 
         // App Metadata
         APP_NAME: "JulaDirect",
@@ -49,4 +36,8 @@
             );
         }
     };
+    // Legacy internal modules still consume this global. Remove only after the
+    // application-wide auth/config namespace migration is complete.
+    window.GamBasketConfig = window.JULADIRECT_CONFIG;
+    window.GAMBASKET_CONFIG = window.JULADIRECT_CONFIG;
 })();

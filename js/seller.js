@@ -110,12 +110,9 @@
                 return window.GamBasketAuthContext.profile;
             }
 
-            return {
-                id: userId,
-                seller_plan: "starter",
-                seller_plan_status: "active",
-                seller_status: "approved"
-            };
+            // Never manufacture an approved seller profile when the database
+            // lookup fails. Fail closed and let the seller complete verification.
+            return null;
         },
 
         getPlan(planId) {
@@ -127,7 +124,7 @@
         },
 
         hasActivePlan(seller = this.currentSeller) {
-            if (!seller) return true; // In development mode, allow active access
+            if (!seller) return false;
 
             return Boolean(
                 (seller.seller_plan && seller.seller_plan_status === "active") ||
@@ -146,8 +143,8 @@
             return this.hasActivePlan(seller);
         },
 
-        canUseQuickSell() {
-            return true;
+        canUseQuickSell(seller = this.currentSeller) {
+            return this.hasActivePlan(seller);
         },
 
         getCommissionRate(seller = this.currentSeller) {

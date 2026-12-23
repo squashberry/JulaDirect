@@ -15,7 +15,7 @@
 (async function(){"use strict";
  const st=document.getElementById("st"),tog=document.getElementById("tog"),list=document.getElementById("list"),esc=JDFood.esc;let on=false;
  await GamBasketAuth.ready();const s=await GamBasketAuth.getSession();if(!s?.user){st.textContent="Please sign in with an administrator account.";return;}
- const {data:ok,error}=await GamBasketAuth.getClient().rpc("is_gambasket_admin");if(error||!ok){st.textContent="Administrator access is required.";return;}
+ const {data:ok,error}=await GamBasketAuth.getClient().rpc("is_juladirect_admin");if(error||!ok){st.textContent="Administrator access is required.";return;}
  st.textContent="";document.getElementById("flag").hidden=false;list.hidden=false;
  function paintFlag(){tog.setAttribute("aria-checked",String(on));document.getElementById("flag-d").textContent=on?"ON: restaurants and meals are visible across the website.":"OFF: no restaurants or meals appear anywhere. The site looks exactly as before.";}
  try{on=await JDFood.adminFlag();}catch(e){st.textContent="Run the restaurants migration first ("+(e.message||e)+")";}paintFlag();

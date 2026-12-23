@@ -37,8 +37,7 @@ async function authenticateApprovedSeller(request) {
     select: "role_id",
     user_id: `eq.${user.id}`,
     is_active: "eq.true",
-    role_id: "in.(seller,supplier,admin)",
-    limit: "1",
+    role_id: "in.(admin,seller,supplier)",
   }).toString();
   const roleResponse = await fetch(roleUrl, {
     headers,
@@ -47,7 +46,46 @@ async function authenticateApprovedSeller(request) {
   if (!roleResponse.ok) throw new Error("Seller permission lookup failed.");
   const roles = await roleResponse.json();
   if (!Array.isArray(roles) || !roles.length) return null;
-  return user;
+
+  if (roles.some((role) => role.role_id === "admin")) return user;
+
+  if (roles.some((role) => role.role_id === "seller")) {
+    const sellerUrl = new URL(`${SUPABASE_URL}/rest/v1/seller_profiles`);
+    sellerUrl.search = new URLSearchParams({
+      select: "verification_status,is_active",
+      user_id: `eq.${user.id}`,
+      limit: "1",
+    }).toString();
+    const sellerResponse = await fetch(sellerUrl, {
+      headers,
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!sellerResponse.ok) throw new Error("Seller verification lookup failed.");
+    const profiles = await sellerResponse.json();
+    if (Array.isArray(profiles) && profiles.some((profile) =>
+      profile.verification_status === "verified" && profile.is_active === true
+    )) return user;
+  }
+
+  if (roles.some((role) => role.role_id === "supplier")) {
+    const supplierUrl = new URL(`${SUPABASE_URL}/rest/v1/supplier_profiles`);
+    supplierUrl.search = new URLSearchParams({
+      select: "is_verified,is_active",
+      user_id: `eq.${user.id}`,
+      limit: "1",
+    }).toString();
+    const supplierResponse = await fetch(supplierUrl, {
+      headers,
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!supplierResponse.ok) throw new Error("Supplier verification lookup failed.");
+    const profiles = await supplierResponse.json();
+    if (Array.isArray(profiles) && profiles.some((profile) =>
+      profile.is_verified === true && profile.is_active === true
+    )) return user;
+  }
+
+  return null;
 }
 
 export async function onRequestPost({ request, env }) {

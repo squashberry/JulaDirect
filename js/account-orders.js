@@ -1,7 +1,7 @@
 /* Orders (v2 design). Same data and actions as the previous page:
    - GamBasketAuth.getOrders() / cancelOrder(orderNumber)
-   - edge functions gambasket-delivery-proof {action:"issue"}, gambasket-modempay-refunds
-     {action:"request"} and gambasket-modempay-checkout, called with the same payloads
+   - edge functions juladirect-delivery-proof {action:"issue"}, juladirect-modempay-refunds
+     {action:"request"} and juladirect-modempay-checkout, called with the same payloads
    - GamBasketTrust.submitReview (js/trust-engine.js) for verified reviews
    Browser prompt()/alert()/confirm() boxes are replaced by dialogs. Payment state,
    refund eligibility and cancellation rules stay server-side. */
@@ -147,7 +147,7 @@
     btn.disabled = true; var old = btn.textContent; btn.textContent = "Opening ModemPay\u2026";
     try {
       var key = window.crypto && window.crypto.randomUUID ? window.crypto.randomUUID() : String(Date.now()) + Math.random();
-      var r = await fn("gambasket-modempay-checkout", { order_id: btn.getAttribute("data-order"), payment_method: btn.getAttribute("data-method"), idempotency_key: key });
+      var r = await fn("juladirect-modempay-checkout", { order_id: btn.getAttribute("data-order"), payment_method: btn.getAttribute("data-method"), idempotency_key: key });
       if (r.error || !r.data || !r.data.payment_url) throw new Error(msg(r, "Unable to reopen secure checkout."));
       window.location.assign(r.data.payment_url);
     } catch (e) { btn.disabled = false; btn.textContent = old; JD.toast(e.message || "Unable to open ModemPay checkout.", "error"); }

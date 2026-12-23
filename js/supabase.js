@@ -1415,12 +1415,12 @@
             }
         },
 
-        uploadImage: async function (file, folder = "product-images") {
+        uploadImage: async function (file, folder = "products") {
             const isRemoteUrl = typeof file === "string";
             let remoteUrl = "";
             let sourceFile = file;
-            const imageFolder = String(folder || "product-images").trim().toLowerCase();
-            const isProductImage = imageFolder === "products" || imageFolder === "product-images";
+            const imageFolder = String(folder || "products").trim().toLowerCase();
+            const isProductImage = imageFolder === "products";
 
             if (isRemoteUrl) {
                 try {
@@ -1531,57 +1531,12 @@
                 return result.url;
             }
 
-            // Avatars, documents and other non-product uploads remain in the
-            // existing authenticated Supabase Storage bucket.
-            if (isRemoteUrl) {
-                throw new Error("Importing hosted image URLs is available for product photos only.");
-            }
-            const extensions = {
-                "image/jpeg": "jpg",
-                "image/png": "png",
-                "image/webp": "webp",
-                "image/gif": "gif"
-            };
-            const safeFolder = String(folder || "products")
-                .split("/")
-                .map(part => part.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 40))
-                .filter(Boolean)
-                .slice(0, 3)
-                .join("/") || "products";
-            const contentType = String(sourceFile.type || "").toLowerCase();
-            const filename = `${Date.now()}_${crypto.randomUUID()}.${extensions[contentType]}`;
-            const objectPath = `${session.user.id}/${safeFolder}/${filename}`;
-            const { data, error } = await client.storage
-                .from("product-images")
-                .upload(objectPath, sourceFile, {
-                    cacheControl: "31536000",
-                    contentType,
-                    upsert: false
-                });
-            if (error) throw new Error(error.message || "The image could not be uploaded.");
-            const { data: publicData } = client.storage.from("product-images").getPublicUrl(data.path);
-            if (!publicData?.publicUrl) throw new Error("Image uploaded, but its public URL could not be created.");
-            return publicData.publicUrl;
+            throw new Error("Only product photos can be uploaded through the JulaDirect R2 media service.");
         },
 
-        /* Chat photos and voice notes -> public bucket `chat-media` (see migration 20261123060000). */
-        uploadChatMedia: async function (blob, kind) {
-            await this.ready();
-            const session = await this.getSession(), client = this.getClient();
-            if (!session?.user || !client) throw new Error("Sign in to send media.");
-            const type = String(blob.type || "").toLowerCase().split(";")[0];
-            const isVoice = kind === "voice";
-            const ok = isVoice ? ["audio/webm", "audio/mp4", "audio/ogg", "audio/mpeg", "audio/aac", "audio/x-m4a"] : ["image/jpeg", "image/png", "image/webp", "image/gif"];
-            if (!ok.includes(type)) throw new Error(isVoice ? "Unsupported audio format." : "Please choose a JPG, PNG, WEBP or GIF image.");
-            if (blob.size > (isVoice ? 6 : 8) * 1024 * 1024) throw new Error(isVoice ? "Voice note is too long." : "Image is too large (8MB max).");
-            const ext = { "audio/webm": "webm", "audio/mp4": "m4a", "audio/x-m4a": "m4a", "audio/aac": "aac", "audio/ogg": "ogg", "audio/mpeg": "mp3", "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif" }[type];
-            const rand = (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2)).replace(/[^a-z0-9-]/gi, "");
-            const path = `${session.user.id}/${isVoice ? "voice" : "img"}-${Date.now()}-${rand}.${ext}`;
-            const { data, error } = await client.storage.from("chat-media").upload(path, blob, { cacheControl: "31536000", contentType: type, upsert: false });
-            if (error) throw new Error(error.message || "Upload failed.");
-            const { data: pub } = client.storage.from("chat-media").getPublicUrl(data.path);
-            if (!pub?.publicUrl) throw new Error("Upload finished but no link was created.");
-            return pub.publicUrl;
+        /* Chat attachments are disabled until private conversation-scoped R2 delivery is implemented. */
+        uploadChatMedia: async function () {
+            throw new Error("Photo and voice attachments are temporarily unavailable while JulaDirect completes private chat-media security.");
         }
     };
 

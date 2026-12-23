@@ -2,7 +2,7 @@
    JulaDirect Courier: a map-first delivery app.
    Routes: #/home, #/jobs, #/run, #/earnings, #/history, #/profile.
    Data: courier_* RPCs (20261119100000_field_workforce_v2.sql), claim_delivery_job, update_delivery_job_status,
-   the gambasket-delivery-proof edge function. Maps: js/jd-map.js (offline SVG map, road-snapped routes, ETA).
+   the juladirect-delivery-proof edge function. Maps: js/jd-map.js (offline SVG map, road-snapped routes, ETA).
    ========================================================= */
 (function () {
   "use strict";
@@ -325,7 +325,7 @@
       if (to === "delivered") {
         const otp = ($("#cwOtp").value || "").trim();
         if (!/^\d{6}$/.test(otp)) { $("#cwOtpErr").textContent = "Enter the six-digit code the customer gives you."; $("#cwOtp").focus(); resetSlide(); return; }
-        const { data, error } = await FW.client().functions.invoke("gambasket-delivery-proof", { body: { action: "confirm", order_id: a.order_id, otp } });
+        const { data, error } = await FW.client().functions.invoke("juladirect-delivery-proof", { body: { action: "confirm", order_id: a.order_id, otp } });
         if (error || !data || !data.success) throw new Error((data && data.error) || (error && error.message) || "That code wasn't accepted.");
         buzz([80, 60, 160]); FW.toast("Delivered. Your earnings are on the way.", "good"); S.active = null; keepAwake(false); await loadDash(); location.hash = "#/earnings"; return;
       }

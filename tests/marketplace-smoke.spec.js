@@ -109,14 +109,14 @@ async function mockBackend(page, options = {}) {
       body: JSON.stringify(body)
     });
 
-    if (path === "/functions/v1/gambasket-modempay-config" && method === "GET") {
+    if (path === "/functions/v1/juladirect-modempay-config" && method === "GET") {
       await json({ checkout_enabled: true, payment_methods: ["wave", "qmoney", "afrimoney"], currency: "GMD", provider: "ModemPay" });
       return;
     }
-    if (path === "/functions/v1/gambasket-modempay-checkout" && method === "POST") {
+    if (path === "/functions/v1/juladirect-modempay-checkout" && method === "POST") {
       let body = null;
       try { body = request.postDataJSON(); } catch {}
-      writes.push({ table: "functions/gambasket-modempay-checkout", body });
+      writes.push({ table: "functions/juladirect-modempay-checkout", body });
       await json({ success: true, payment_url: "https://checkout.modempay.com/test-payment", payment_id: "77777777-7777-4777-8777-777777777777" });
       return;
     }
@@ -138,11 +138,6 @@ async function mockBackend(page, options = {}) {
     }
     if (path.startsWith("/auth/v1/token")) {
       await json({ error: "invalid_grant", error_description: "No exchange in mocked smoke tests" }, 400);
-      return;
-    }
-    if (path.startsWith("/storage/v1/object/product-images/") && method === "POST") {
-      const objectPath = path.split("/storage/v1/object/product-images/")[1] || "";
-      await json({ Key: "product-images/" + objectPath, Id: "test-object-id", path: objectPath }, 200);
       return;
     }
     if (path === "/rest/v1/products") {
@@ -229,7 +224,7 @@ async function mockBackend(page, options = {}) {
       } else await json(rows);
       return;
     }
-    if (path === "/rest/v1/rpc/gambasket_get_pickup_station_config" && method === "POST") {
+    if (path === "/rest/v1/rpc/juladirect_get_pickup_station_config" && method === "POST") {
       await json({
         available: true,
         stations: [{
@@ -576,7 +571,7 @@ test("Checkout creates an online-only order and opens ModemPay", async ({ page }
   expect(orderCall.body.p_delivery_area).toBe("Brikama");
   expect(orderCall.body.p_fulfillment_type).toBe("delivery");
   expect(orderCall.body.p_payment_method).toBe("wave");
-  const paymentCall = writes.find(row => row.table === "functions/gambasket-modempay-checkout");
+  const paymentCall = writes.find(row => row.table === "functions/juladirect-modempay-checkout");
   expect(paymentCall.body.payment_method).toBe("wave");
 });
 
@@ -621,7 +616,7 @@ test("Pickup station checkout sends the selected station ID and area without a d
   expect(orderCall.body.p_delivery_address).toBeNull();
   expect(orderCall.body.p_delivery_instructions).toBeNull();
 
-  const paymentCall = writes.find(row => row.table === "functions/gambasket-modempay-checkout");
+  const paymentCall = writes.find(row => row.table === "functions/juladirect-modempay-checkout");
   expect(paymentCall.body.payment_method).toBe("wave");
 });
 

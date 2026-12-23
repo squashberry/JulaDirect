@@ -44,7 +44,7 @@ A full-screen, animated, typography-led banner. While one is live the homepage h
 - Storage: `public.site_banners` (migration `20261115100000_homepage_takeover_banners.sql`).
 - One live banner: partial unique index; the toggle RPC switches the others off.
 - Visitors read only the live banner inside its optional schedule (RLS); admins read all.
-- Writes only via `admin_save_site_banner`, `admin_set_site_banner_active`, `admin_delete_site_banner` (SECURITY DEFINER, each re-checks `public.is_gambasket_admin()`); direct writes are revoked.
+- Writes only via `admin_save_site_banner`, `admin_set_site_banner_active`, `admin_delete_site_banner` (SECURITY DEFINER, each re-checks `public.is_juladirect_admin()`); direct writes are revoked.
 - Image links must be `https`; button links must be a relative path or `https` (no colon in the relative pattern, so `javascript:` and `data:` cannot match). The frontend re-validates and escapes everything.
 - Manager UI: `admin/banners.html` (also linked from the admin account menu). Preview: `index.html?preview_banner=<id>` (visible to admins only).
 - Missing table = no banner (frontend degrades silently), so deploying code before the migration is safe. The manager tells the admin when the migration is missing.

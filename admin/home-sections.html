@@ -13,7 +13,7 @@
 (async function(){"use strict";
 const $=s=>document.querySelector(s),esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 await GamBasketAuth.ready();const ses=await GamBasketAuth.getSession(),st=$("#st");if(!ses?.user){st.textContent="Please sign in with an administrator account.";return}
-const c=GamBasketAuth.getClient();const {data:adm}=await c.rpc("is_gambasket_admin");if(!adm){st.textContent="Administrator access is required.";return}
+const c=GamBasketAuth.getClient();const {data:adm}=await c.rpc("is_juladirect_admin");if(!adm){st.textContent="Administrator access is required.";return}
 st.textContent="";
 const {data:rows,error:le}=await c.from("home_sections").select("*");const nt=$("#nt");
 if(le){nt.hidden=false;nt.textContent="The home_sections table is not set up yet ("+le.message+"). You can arrange sections below, but saving needs the table. See docs/home-sections.md."}

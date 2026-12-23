@@ -88,7 +88,7 @@
         if (button) { button.disabled = false; button.textContent = "Confirm delivery"; }
         return toast("Enter the buyer's six-digit handoff code first.");
       }
-      const { data, error } = await state.client.functions.invoke("gambasket-delivery-proof", {
+      const { data, error } = await state.client.functions.invoke("juladirect-delivery-proof", {
         body: { action: "confirm", order_id: state.active.order_id, otp }
       });
       if (error || !data?.success) {

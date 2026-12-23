@@ -17,7 +17,7 @@ with no rows, the defaults in the registry apply (all `auto` sections on, all `a
 | starts_at, ends_at | timestamptz | schedule window; `flash` shows a countdown to `ends_at` |
 | updated_at | timestamptz | |
 
-Read access for everyone (anon + authenticated); write access for admins only (`is_gambasket_admin()`).
+Read access for everyone (anon + authenticated); write access for admins only (`is_juladirect_admin()`).
 `admin/home-sections.html` reads and upserts this table.
 
 ```sql
@@ -28,5 +28,5 @@ create table public.home_sections (
 alter table public.home_sections enable row level security;
 create policy home_sections_read on public.home_sections for select using (true);
 create policy home_sections_admin on public.home_sections for all to authenticated
-  using (public.is_gambasket_admin()) with check (public.is_gambasket_admin());
+  using (public.is_juladirect_admin()) with check (public.is_juladirect_admin());
 ```

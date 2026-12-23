@@ -11,7 +11,7 @@
   const seoDescription = String(r.description || (r.name + " menu, meals, delivery and pickup in The Gambia on JulaDirect."))
     .replace(/\s+/g, " ").trim().slice(0, 155);
   const canonicalUrl = new URL("/restaurant?slug=" + encodeURIComponent(r.slug), location.origin).href;
-  const socialImage = safeUrl(r.cover_url) || safeUrl(r.logo_url) || "https://res.cloudinary.com/jx9bpjdb/image/upload/v1795560311/juladirect-og-fashion.jpg";
+  const socialImage = safeUrl(r.cover_url) || safeUrl(r.logo_url) || "/JulaDirect%20Latest%20Fashion%20Styles-2.png";
   document.title = pageTitle;
   const setSeoMeta = (selector, attr, key, value) => {
     let node = document.querySelector(selector);

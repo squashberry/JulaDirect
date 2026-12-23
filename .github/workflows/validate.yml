@@ -6,6 +6,7 @@ on:
       - main
       - fix/security-and-backend-hardening
       - stage-a-b-product-quality
+      - migration/juladirect-brand-backend
   pull_request:
     branches:
       - main
@@ -15,7 +16,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: gambasket-validation-${{ github.ref }}
+  group: juladirect-validation-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -48,7 +49,83 @@ jobs:
           node tests/financial-foundation-contract.mjs
           node --check tests/modempay-integration-contract.mjs
           node tests/modempay-integration-contract.mjs
+          node --check tests/r2-upload-contract.mjs
+          node tests/r2-upload-contract.mjs
+          node --check tests/chat-media-privacy-contract.mjs
+          node tests/chat-media-privacy-contract.mjs
+          node --check tests/admin-helper-cutover-contract.mjs
+          node tests/admin-helper-cutover-contract.mjs
+          node --check tests/finance-table-rename-contract.mjs
+          node tests/finance-table-rename-contract.mjs
+          node --check tests/routine-cutover-contract.mjs
+          node tests/routine-cutover-contract.mjs
+          node --check tests/auth-hardening-contract.mjs
+          node tests/auth-hardening-contract.mjs
+          node --check tests/security-definer-path-contract.mjs
+          node tests/security-definer-path-contract.mjs
+          node --check tests/seller-profile-approval-contract.mjs
+          node tests/seller-profile-approval-contract.mjs
+          node --check tests/definer-acl-contract.mjs
+          node tests/definer-acl-contract.mjs
+          node --check tests/product-gallery-approval-contract.mjs
+          node tests/product-gallery-approval-contract.mjs
+          while IFS= read -r -d '' file; do
+            node --check "$file"
+            count=$((count + 1))
+          done < <(find functions -type f -name '*.js' -print0 | sort -z)
           echo "Successfully syntax-checked $count application JavaScript files plus browser test scripts."
+
+      - name: Set up Deno for Supabase Edge Function checks
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Type-check canonical JulaDirect Edge Functions
+        shell: bash
+        run: |
+          set -euo pipefail
+          count=0
+          while IFS= read -r -d '' file; do
+            deno check --node-modules-dir=auto "$file"
+            count=$((count + 1))
+          done < <(find supabase/functions -mindepth 2 -maxdepth 2 -path '*/juladirect-*/index.ts' -print0 | sort -z)
+          test "$count" -gt 0
+          echo "Type-checked $count JulaDirect Edge Function entrypoints."
+
+      - name: Reject legacy identity in canonical JulaDirect Edge Functions
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          files = sorted(Path("supabase/functions").glob("juladirect-*/index.ts"))
+          assert files, "No canonical JulaDirect Edge Functions found."
+          failures = []
+          for path in files:
+              source = path.read_text(encoding="utf-8")
+              if re.search(r"gambasket|cloudinary", source, re.IGNORECASE):
+                  failures.append(str(path))
+          assert not failures, "Legacy backend identifiers remain in canonical functions: " + ", ".join(failures)
+          print(f"Validated clean JulaDirect identity in {len(files)} Edge Function sources.")
+          PY
+
+      - name: Reject Cloudinary and legacy Edge Function calls in browser/runtime sources
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          files = [*Path("js").rglob("*.js"), *Path("functions").rglob("*.js"), *Path("business-site").rglob("*.js"), *Path(".").rglob("*.html")]
+          cloudinary = []
+          old_functions = []
+          for path in files:
+              source = path.read_text(encoding="utf-8")
+              if re.search(r"cloudinary|res\\.cloudinary\\.com", source, re.IGNORECASE):
+                  cloudinary.append(str(path))
+              if re.search(r"gambasket-(?:modempay|delivery-proof)", source, re.IGNORECASE):
+                  old_functions.append(str(path))
+          assert not cloudinary, "Cloudinary references remain in runtime/browser sources: " + ", ".join(cloudinary)
+          assert not old_functions, "Legacy Gambasket Edge Function calls remain: " + ", ".join(old_functions)
+          print(f"Validated no Cloudinary dependencies or Gambasket payment/delivery Edge Function calls in {len(files)} runtime files.")
+          PY
 
       - name: Check inline scripts on changed workflow pages
         run: |
@@ -219,7 +296,8 @@ jobs:
               "moderated price-drop alerts": "notify_price_drop_after_approval" in all_sql and "product_price_change_events" in all_sql,
               "private upload ownership": "gambasket_product_images_owner_insert" in all_sql and "(storage.foldername(name))[1]=(SELECT auth.uid())::text" in all_sql,
               "price alerts update is limited": "GRANT UPDATE (is_read) ON TABLE public.wishlist_alerts TO authenticated" in all_sql,
-              "upload fallback works without Cloudinary": "from(\"product-images\")" in Path("js/supabase.js").read_text(encoding="utf-8"),
+              "product images use the JulaDirect R2 upload route without Supabase Storage fallback": "/api/media/upload" in Path("js/supabase.js").read_text(encoding="utf-8") and "JULADIRECT_MEDIA" in Path("functions/api/media/upload.js").read_text(encoding="utf-8") and 'from("product-images")' not in Path("js/supabase.js").read_text(encoding="utf-8"),
+              "R2 uploads require verified seller or supplier profiles": all(token in Path("functions/api/media/upload.js").read_text(encoding="utf-8") for token in ['verification_status === "verified"', "profile.is_verified === true", "profile.is_active === true"]),
               "delivery availability is a product field": "ADD COLUMN IF NOT EXISTS delivery_available boolean NOT NULL DEFAULT false" in all_sql,
               "safe public seller badges": "ADD COLUMN IF NOT EXISTS is_seller_verified boolean NOT NULL DEFAULT false" in all_sql and "ADD COLUMN IF NOT EXISTS has_business_store boolean NOT NULL DEFAULT false" in all_sql,
               "coupon validation is authenticated only": "REVOKE ALL ON FUNCTION public.validate_coupon(character varying,numeric) FROM PUBLIC, anon" in all_sql,
@@ -233,8 +311,11 @@ jobs:
               print(("PASS" if passed else "FAIL") + ": " + label)
           assert all(checks.values()), "A required backend security/workflow contract is missing."
           config = Path("js/config.js").read_text(encoding="utf-8")
-          assert "CLOUDINARY_CLOUD_NAME" in config and "CLOUDINARY_UPLOAD_PRESET" in config, (
-              "Optional Cloudinary configuration keys should remain available."
+          assert "CLOUDINARY_CLOUD_NAME" not in config and "CLOUDINARY_UPLOAD_PRESET" not in config, (
+              "JulaDirect must not retain obsolete Cloudinary browser configuration."
+          )
+          assert "JULADIRECT_MEDIA" in config or "JULADIRECT_CONFIG" in config, (
+              "JulaDirect runtime configuration must be present."
           )
           print(f"Validated {len(checks)} backend contracts across {len(migrations)} SQL migration files.")
 
