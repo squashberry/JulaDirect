@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg"
+     xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="1200" height="630" viewBox="0 0 1200 630"
+     role="img" aria-labelledby="title desc">
+  <title id="title">JulaDirect — The Gambia's online marketplace</title>
+  <desc id="desc">A closer crop of JulaDirect's fashion marketplace banner.</desc>
+  <image
+    href="https://juladirect.com/JulaDirect%20Latest%20Fashion%20Styles-2.png"
+    xlink:href="https://juladirect.com/JulaDirect%20Latest%20Fashion%20Styles-2.png"
+    x="-20" y="-8" width="1320" height="660"
+    preserveAspectRatio="none"/>
+</svg>
