@@ -22,12 +22,12 @@ assert.match(preview, /banner_url[\s\S]*avatar_url/,
   "Seller previews must prioritize the shop banner/logo and seller avatar.");
 assert.match(preview, /SOURCE_HOSTS/,
   "Image sources must remain restricted to trusted public hosts.");
-assert.ok(preview.includes('"res.cloudinary.com"') && preview.includes('"images.unsplash.com"'),
-  "Existing approved catalogue photos must be accepted from their current image hosts.");
-assert.ok(preview.includes('startsWith("/jx9bpjdb/image/upload/juladirect/products/")'),
-  "Legacy Cloudinary access must be limited to JulaDirect product assets.");
-assert.ok(preview.includes('url.pathname.startsWith("/photo-")'),
-  "Unsplash access must be limited to public photo asset paths.");
+assert.match(preview, /url\.pathname\.startsWith\("\/api\/media\/"\)/,
+  "Product previews must use JulaDirect R2 media URLs after catalogue migration.");
+assert.doesNotMatch(preview, /redirect:\s*"error"/,
+  "Cloudflare Pages fetches must not use its unsupported redirect error mode.");
+assert.equal((preview.match(/redirect:\s*"manual"/g) || []).length, 2,
+  "Both transformed and raw preview fetches must reject redirects explicitly.");
 assert.match(preview, /MAX_SOURCE_BYTES/,
   "Fallback source images must have a strict size limit.");
 assert.match(preview, /request\.method === "HEAD"/,
