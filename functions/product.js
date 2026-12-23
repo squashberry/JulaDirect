@@ -68,6 +68,7 @@ export async function onRequestGet({ request, env, next }) {
     const image = gallery[0] || "";
     const previewVersion = "branded-og-v1-" + (p.updated_at || p.created_at || id);
     const socialImage = url.origin + "/api/share-preview/product/" + id + "?v=" + encodeURIComponent(previewVersion);
+    const socialUrl = url.searchParams.get("jdshare") === "preview-v2" ? url.href : canonical;
     const sellerName = seller && seller.business_name ? seller.business_name : "";
 
     const ld = {
@@ -79,8 +80,8 @@ export async function onRequestGet({ request, env, next }) {
       '<meta name="robots" content="index, follow, max-image-preview:large">' +
       '<link rel="canonical" href="' + esc(canonical) + '">' +
       '<meta property="og:type" content="product"><meta property="og:site_name" content="JulaDirect">' +
-      '<meta property="og:title" content="' + esc(title) + '"><meta property="og:description" content="' + esc(desc) + '"><meta property="og:url" content="' + esc(canonical) + '">' +
-      '<meta property="og:image" content="' + esc(socialImage) + '"><meta property="og:image:secure_url" content="' + esc(socialImage) + '"><meta property="og:image:alt" content="' + esc(p.title) + ' on JulaDirect">' +
+      '<meta property="og:title" content="' + esc(title) + '"><meta property="og:description" content="' + esc(desc) + '"><meta property="og:url" content="' + esc(socialUrl) + '">' +
+      '<meta property="og:image" content="' + esc(socialImage) + '"><meta property="og:image:secure_url" content="' + esc(socialImage) + '"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="' + esc(p.title) + ' on JulaDirect">' +
       '<meta property="product:price:amount" content="' + esc(Number(p.price || 0)) + '"><meta property="product:price:currency" content="' + esc(p.currency || "GMD") + '">' +
       '<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="' + esc(title) + '"><meta name="twitter:description" content="' + esc(desc) + '"><meta name="twitter:image" content="' + esc(socialImage) + '">' +
       '<script type="application/ld+json" id="jd-ld">' + JSON.stringify(ld).replace(/</g, "\\u003c") + "</script>";
