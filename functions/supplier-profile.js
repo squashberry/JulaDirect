@@ -50,7 +50,7 @@ export async function onRequestGet({ request, env, next }) {
       '<meta property="og:image:secure_url" content="'+esc(socialImage)+'"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="'+esc(name+" supplier profile on JulaDirect")+'">'+
       '<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="'+esc(name+" — Supplier on JulaDirect")+'"><meta name="twitter:description" content="'+esc(description)+'"><meta name="twitter:image" content="'+esc(socialImage)+'">'+
       '<script type="application/ld+json" id="jd-profile-ld">'+JSON.stringify(jsonld).replace(/</g,"\\u003c")+"</script>";
-    const ssr='<article class="jd-ssr"><h1>'+esc(name)+'</h1><img src="'+esc(image)+'" alt="'+esc(name)+'" width="640" height="360">'+
+    const ssr='<article class="jd-ssr"><h1>'+esc(name)+'</h1><img src="'+esc(profileImage)+'" alt="'+esc(name)+'" width="640" height="360">'+
       (s.business_category?'<p>'+esc(s.business_category)+'</p>':'')+'<p>'+esc(description)+'</p>'+(s.location?'<p>'+esc(s.location)+', The Gambia</p>':'')+
       '<h2>Supplier catalogue</h2><ul>'+products.map(x=>'<li><a href="/product?id='+encodeURIComponent(x.id)+'">'+esc(x.title)+'</a>'+(x.price!=null?' — '+esc((x.currency==="GMD"||!x.currency?"D":x.currency)+" "+Number(x.price).toLocaleString("en-GB")):"")+'</li>').join("")+'</ul></article>';
     const out=new HTMLRewriter().on("title",{element(el){el.setInnerContent(name+" — Supplier on JulaDirect");}})
