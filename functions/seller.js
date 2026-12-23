@@ -14,7 +14,7 @@ async function credentials(env, request) {
 }
 async function rest(c, path) {
   const res = await fetch(c.url + "/rest/v1/" + path, {
-    headers: { apikey: c.key, Authorization: "Bearer " + c.key, Accept: "application/json" },
+    headers: { apikey: c.key, Accept: "application/json" },
     signal: AbortSignal.timeout(3500)
   });
   if (!res.ok) throw new Error("Supabase " + res.status);
