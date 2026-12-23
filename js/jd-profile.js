@@ -130,7 +130,10 @@
     const canonical = target.href;
     const description = String(d.about || d.tagline || (d.name + " on JulaDirect."))
       .replace(/\\s+/g, " ").trim().slice(0, 155);
-    const image = url(d.cover) || url(d.avatar) || "/JulaDirect%20Latest%20Fashion%20Styles-2.png";
+    const version = d.updatedAt || d.createdAt || "";
+    const image = window.JDSharePreview
+      ? window.JDSharePreview.url(kind, id, version)
+      : new URL("/api/share-preview/" + kind + "/" + encodeURIComponent(id), location.origin).href;
     const title = d.name + (kind === "supplier" ? " — Supplier on JulaDirect" : " — Seller on JulaDirect");
     const setMeta = (type, key, value) => {
       const selector = "meta[" + type + "='" + key + "']";
@@ -174,6 +177,16 @@
     const first = Object.keys(panels)[0];
     root.innerHTML = hero(d, kind) + stats(d, kind) + tabs(kind) + '<div class="pf-panels">' + Object.keys(panels).map(k => '<section class="pf-panel" id="pf-' + k + '" role="tabpanel"' + (k === first ? "" : " hidden") + ">" + panels[k] + "</section>").join("") + "</div>" + (kind === "supplier" ? quoteSheet(d) : "");
     paintGrid(); lookupWebsite(d);
+    if (window.JDSharePreview) {
+      window.JDSharePreview.ensure({
+        kind,
+        id: kind === "supplier" ? d.supplierId : d.sellerId,
+        version: d.updatedAt || d.createdAt || "",
+        photo: d.cover || d.avatar || state.products.find(p => p.image)?.image || "",
+        title: d.name,
+        description: d.about || d.tagline || ""
+      }).catch(() => false);
+    }
     const followButton = $('[data-pf="follow"]');
     if (followButton) {
       followButton.setAttribute("aria-pressed", String(!!d.following));
@@ -223,9 +236,20 @@
       const shareUrl = new URL(path, location.origin);
       if (id) shareUrl.searchParams.set("id", id);
       const u = shareUrl.href;
-      emit("share", { url: u });
-      if (navigator.share) navigator.share({ title: state.data.name, url: u }).catch(() => {});
-      else if (navigator.clipboard) navigator.clipboard.writeText(u).then(() => window.JD && JD.toast && JD.toast("Link copied")).catch(() => {});
+      const finishShare = () => {
+        emit("share", { url: u });
+        if (navigator.share) navigator.share({ title: state.data.name, url: u }).catch(() => {});
+        else if (navigator.clipboard) navigator.clipboard.writeText(u).then(() => window.JD && JD.toast && JD.toast("Link copied")).catch(() => {});
+      };
+      const preview = window.JDSharePreview ? window.JDSharePreview.ensure({
+        kind: state.kind,
+        id,
+        version: state.data.updatedAt || state.data.createdAt || "",
+        photo: state.data.cover || state.data.avatar || state.products.find(p => p.image)?.image || "",
+        title: state.data.name,
+        description: state.data.about || state.data.tagline || ""
+      }) : Promise.resolve(false);
+      preview.catch(() => false).finally(finishShare);
     }
   });
   document.addEventListener("input", e => { if (e.target.id === "pf-q") { state.q = e.target.value.trim().toLowerCase(); paintGrid(); emit("search", { q: state.q }); } });
