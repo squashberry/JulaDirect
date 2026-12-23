@@ -174,7 +174,9 @@
     } catch { /* continue with generation */ }
 
     try {
-      const blob = await makeBlob(options.photo, options.title, options.description, kind);
+      const photoUrl = new URL(previewUrl(kind, id, options.version));
+      photoUrl.searchParams.set("source", "1");
+      const blob = await makeBlob(photoUrl.href, options.title, options.description, kind);
       const form = new FormData();
       form.append("kind", kind);
       form.append("id", id);
