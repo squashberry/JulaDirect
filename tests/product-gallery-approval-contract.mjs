@@ -13,7 +13,7 @@ for (const policy of [
 ]) {
   assert.match(migration, new RegExp("ALTER POLICY " + policy));
 }
-assert.equal((migration.match(/public\.juladirect_is_approved_business_user\(\)/g) || []).length, 3);
+assert.equal((migration.match(/public\.juladirect_is_approved_business_user\(\)/g) || []).length, 4);
 assert.match(migration, /image_url ~ '\^https\?:\/\/'/);
 assert.doesNotMatch(migration, /ALTER POLICY product_images_public_or_owner_read/);
 assert.match(migration, /public\.is_juladirect_admin\(\)/);
