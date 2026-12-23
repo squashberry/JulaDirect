@@ -1,12 +1,14 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const [preview, productSeo, sellerSeo, panel, panelRoute] = await Promise.all([
+const [preview, productSeo, sellerSeo, panel, panelRoute, productShare, sellerShare] = await Promise.all([
   readFile("functions/api/share-preview/[kind]/[id].js", "utf8"),
   readFile("functions/product.js", "utf8"),
   readFile("functions/seller.js", "utf8"),
   readFile("assets/juladirect-share-panel.svg", "utf8"),
-  readFile("functions/api/share-preview/panel.js", "utf8")
+  readFile("functions/api/share-preview/panel.js", "utf8"),
+  readFile("js/jd-product.js", "utf8"),
+  readFile("js/jd-profile.js", "utf8")
 ]);
 
 assert.match(preview, /cf:\s*\{\s*image:\s*\{/,
@@ -56,8 +58,15 @@ assert.match(panel, /Jula/);
 assert.match(panel, /Direct/);
 assert.match(panel, /#4b9bff/i);
 
-assert.doesNotMatch(productSeo, /og:image:type/,
-  "Do not mislabel fallback image formats in metadata.");
-assert.doesNotMatch(sellerSeo, /og:image:type/);
+assert.match(productSeo, /og:image:type" content="image\\/jpeg"/);
+assert.match(productSeo, /og:image:width" content="1200"/);
+assert.match(productSeo, /og:image:height" content="630"/);
+assert.match(sellerSeo, /og:image:type" content="image\\/jpeg"/);
+assert.match(sellerSeo, /og:image:width" content="1200"/);
+assert.match(sellerSeo, /og:image:height" content="630"/);
+assert.match(productSeo, /jdshare[^\\n]*preview-v2/);
+assert.match(sellerSeo, /jdshare[^\\n]*preview-v2/);
+assert.match(productShare, /searchParams\\.set\\("jdshare", "preview-v2"\\)/);
+assert.match(sellerShare, /searchParams\\.set\\("jdshare", "preview-v2"\\)/);
 
 console.log("PASS: branded product and seller social-preview contracts.");
