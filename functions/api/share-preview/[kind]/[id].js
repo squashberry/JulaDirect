@@ -5,7 +5,6 @@ const KINDS = new Set(["product", "seller", "supplier"]);
 const SOURCE_HOSTS = new Set([
   "juladirect.com",
   "www.juladirect.com",
-  "res.cloudinary.com",
   "iwxcepbwmnnkxocskopx.supabase.co",
   "lh3.googleusercontent.com",
   "avatars.githubusercontent.com"
