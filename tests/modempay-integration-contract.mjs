@@ -98,8 +98,13 @@ assert.doesNotMatch(refundFn, /providerBody\?\.success === true|data\?\.success 
 assert.match(configFn, /MODEMPAY_CHECKOUT_ENABLED/);
 assert.match(configFn, /MODEMPAY_PAYOUTS_ENABLED/);
 assert.match(configFn, /providerReady = Boolean\(env\("MODEMPAY_API_KEY"\) && env\("MODEMPAY_WEBHOOK_SECRET"\)\)/);
+assert.match(configFn, /\/v1\/payments\/gateways/);
+assert.match(configFn, /channel\?\.group === "wallet"/);
+assert.match(configFn, /channel\?\.tag/);
 assert.doesNotMatch(configFn, /JULADIRECT_OTP_PEPPER/,
   "Payment-provider readiness must not depend on the delivery OTP pepper.");
+assert.doesNotMatch(configFn, /payment_methods: checkout \? \["wave", "qmoney", "afrimoney"\]/,
+  "Checkout must not advertise hardcoded channels without verifying merchant availability.");
 for (const source of [checkoutFn, webhookFn, payoutFn, deliveryFn, refundFn, configFn]) {
   assert.match(source, /x-client-info/);
 }
