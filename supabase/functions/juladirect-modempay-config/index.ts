@@ -69,10 +69,12 @@ function safeProviderMessage(value: unknown) {
 Deno.serve((req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "GET") return json({ error: "Method not allowed" }, 405);
-  const ready = Boolean(env("MODEMPAY_API_KEY") && env("MODEMPAY_WEBHOOK_SECRET") && env("JULADIRECT_OTP_PEPPER"));
-  const checkout = ready && env("MODEMPAY_CHECKOUT_ENABLED") === "true";
-  const payouts = ready && env("MODEMPAY_PAYOUTS_ENABLED") === "true";
-  const refunds = ready && env("MODEMPAY_REFUNDS_ENABLED") === "true";
+  // Provider readiness is independent of delivery OTP security. The OTP pepper
+  // is checked by the delivery-proof function when a code is issued or verified.
+  const providerReady = Boolean(env("MODEMPAY_API_KEY") && env("MODEMPAY_WEBHOOK_SECRET"));
+  const checkout = providerReady && env("MODEMPAY_CHECKOUT_ENABLED") === "true";
+  const payouts = providerReady && env("MODEMPAY_PAYOUTS_ENABLED") === "true";
+  const refunds = providerReady && env("MODEMPAY_REFUNDS_ENABLED") === "true";
   return json({ checkout_enabled: checkout, payouts_enabled: payouts, refunds_enabled: refunds,
     payment_methods: checkout ? ["wave", "qmoney", "afrimoney"] : [], currency: "GMD", provider: "ModemPay" });
 });
