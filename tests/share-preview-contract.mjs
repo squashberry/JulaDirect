@@ -1,0 +1,47 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const [preview, productSeo, sellerSeo, panel] = await Promise.all([
+  readFile("functions/api/share-preview/[kind]/[id].js", "utf8"),
+  readFile("functions/product.js", "utf8"),
+  readFile("functions/seller.js", "utf8"),
+  readFile("assets/juladirect-share-panel.svg", "utf8")
+]);
+
+assert.match(preview, /cf:\s*\{\s*image:\s*\{/,
+  "Public social previews must use Cloudflare's image transformation pipeline.");
+assert.match(preview, /format:\s*"jpeg"/,
+  "Social preview output must be JPEG for broad crawler compatibility.");
+assert.match(preview, /width:\s*1200[\s\S]*height:\s*630/,
+  "Social preview output must use the 1200x630 Open Graph aspect ratio.");
+assert.match(preview, /assets\/juladirect-share-panel\.svg/,
+  "Every generated preview must include the JulaDirect side panel.");
+assert.match(preview, /product_images\?select=image_url/,
+  "Product previews must fall back to the approved product gallery.");
+assert.match(preview, /banner_url[\s\S]*avatar_url/,
+  "Seller previews must prioritize the shop banner/logo and seller avatar.");
+assert.match(preview, /SOURCE_HOSTS/,
+  "Image sources must remain restricted to trusted public hosts.");
+assert.match(preview, /MAX_SOURCE_BYTES/,
+  "Fallback source images must have a strict size limit.");
+assert.match(preview, /request\.method === "HEAD"/,
+  "Existing preview HEAD checks must remain supported.");
+assert.match(preview, /sourceOnly/,
+  "The browser preview builder must still be able to fetch the original photo.");
+assert.match(preview, /\["GET", "HEAD"\]/,
+  "The public preview endpoint must reject all non-read methods.");
+assert.match(productSeo, /og:description/);
+assert.match(productSeo, /twitter:description/);
+assert.match(productSeo, /api\/share-preview\/product\//);
+assert.match(sellerSeo, /og:description/);
+assert.match(sellerSeo, /twitter:description/);
+assert.match(sellerSeo, /api\/share-preview\/seller\//);
+assert.match(panel, /Jula/);
+assert.match(panel, /Direct/);
+assert.match(panel, /#4b9bff/i);
+
+assert.doesNotMatch(productSeo, /og:image:type/,
+  "Do not mislabel fallback image formats in metadata.");
+assert.doesNotMatch(sellerSeo, /og:image:type/);
+
+console.log("PASS: branded product and seller social-preview contracts.");
