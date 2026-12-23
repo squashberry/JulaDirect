@@ -8,9 +8,6 @@ const SOURCE_HOSTS = new Set([
   "iwxcepbwmnnkxocskopx.supabase.co",
   "lh3.googleusercontent.com",
   "avatars.githubusercontent.com",
-  // Read-only compatibility for existing approved listings. New uploads still go to R2.
-  "res.cloudinary.com",
-  "images.unsplash.com"
 ]);
 const MAX_SOURCE_BYTES = 5 * 1024 * 1024;
 
@@ -50,12 +47,6 @@ function safeImageUrl(value) {
       if (!url.pathname.startsWith("/api/media/")) return "";
     }
     if (url.hostname === "iwxcepbwmnnkxocskopx.supabase.co" && !url.pathname.startsWith("/storage/v1/object/public/")) return "";
-    // Existing catalogue photos are still hosted on this one legacy Cloudinary account.
-    // Restrict the exception to JulaDirect's product folder; do not permit arbitrary Cloudinary URLs.
-    if (url.hostname === "res.cloudinary.com" &&
-        !url.pathname.toLowerCase().startsWith("/jx9bpjdb/image/upload/juladirect/products/")) return "";
-    // Only accept normal public Unsplash photo asset paths used by the current catalogue.
-    if (url.hostname === "images.unsplash.com" && !url.pathname.startsWith("/photo-")) return "";
     return url.href;
   } catch {
     return "";
@@ -132,7 +123,7 @@ async function fallbackImage(kind, id) {
 async function fetchRawImage(sourceUrl) {
   const response = await fetch(sourceUrl, {
     headers: { Accept: "image/jpeg,image/png,image/webp,image/*;q=0.8" },
-    redirect: "error",
+    redirect: "manual",,
     signal: AbortSignal.timeout(8000)
   });
   if (!response.ok) throw new Error("Preview photo could not be loaded.");
@@ -151,7 +142,7 @@ async function renderBrandedPreview(sourceUrl, requestUrl) {
   const panelUrl = new URL("/assets/juladirect-share-panel.svg", requestUrl).href;
   const response = await fetch(sourceUrl, {
     headers: { Accept: "image/jpeg,image/png,image/webp" },
-    redirect: "error",
+    redirect: "manual",,
     signal: AbortSignal.timeout(12000),
     cf: {
       image: {
