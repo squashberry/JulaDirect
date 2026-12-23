@@ -13,10 +13,13 @@
   <meta name="robots" content="index, follow, max-image-preview:large" />
   <link rel="canonical" href="https://juladirect.com/" />
 
-  <!-- Browser, iOS and Android icons -->
-  <link rel="icon" type="image/png" sizes="192x192" href="/android-chrome-192x192.png" />
-  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
-  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+  <!-- Versioned, square JulaDirect icons for Google and browsers -->
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=20261223" />
+  <link rel="icon" type="image/png" sizes="512x512" href="/android-chrome-512x512.png?v=20261223" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/android-chrome-192x192.png?v=20261223" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=20261223" />
+  <link rel="shortcut icon" type="image/x-icon" sizes="16x16 32x32 48x48" href="/favicon.ico?v=20261223" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261223" />
   <link rel="manifest" href="/manifest.webmanifest" />
 
   <!-- Open Graph -->
@@ -26,18 +29,25 @@
   <meta property="og:title" content="JulaDirect | Online Marketplace in The Gambia" />
   <meta property="og:description" content="Shop and sell in The Gambia with JulaDirect. Explore phones, fashion, electronics and home essentials from local sellers." />
   <meta property="og:url" content="https://juladirect.com/" />
-  <meta property="og:image" content="https://juladirect.com/JulaDirect%20Latest%20Fashion%20Styles-2.png" />
-  <meta property="og:image:secure_url" content="https://juladirect.com/JulaDirect%20Latest%20Fashion%20Styles-2.png" />
-  <meta property="og:image:type" content="image/jpeg" />
+  <!-- Cropped 1200x630 SVG preview; the PNG is a fallback for parsers that do not accept SVG. -->
+  <meta property="og:image" content="https://juladirect.com/assets/juladirect-og-fashion.svg?v=20261223" />
+  <meta property="og:image:secure_url" content="https://juladirect.com/assets/juladirect-og-fashion.svg?v=20261223" />
+  <meta property="og:image:type" content="image/svg+xml" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="JulaDirect, The Gambia's online marketplace for shopping and selling." />
+  <meta property="og:image:alt" content="JulaDirect fashion marketplace in The Gambia." />
+  <meta property="og:image" content="https://juladirect.com/JulaDirect%20Latest%20Fashion%20Styles-2.png?v=20261223" />
+  <meta property="og:image:secure_url" content="https://juladirect.com/JulaDirect%20Latest%20Fashion%20Styles-2.png?v=20261223" />
+  <meta property="og:image:type" content="image/png" />
+  <meta property="og:image:width" content="1774" />
+  <meta property="og:image:height" content="887" />
+  <meta property="og:image:alt" content="JulaDirect fashion marketplace in The Gambia." />
 
   <!-- X / Twitter Cards -->
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="JulaDirect | Online Marketplace in The Gambia" />
   <meta name="twitter:description" content="Shop and sell in The Gambia with JulaDirect. Explore phones, fashion, electronics and home essentials from local sellers." />
-  <meta name="twitter:image" content="https://juladirect.com/JulaDirect%20Latest%20Fashion%20Styles-2.png" />
+  <meta name="twitter:image" content="https://juladirect.com/JulaDirect%20Latest%20Fashion%20Styles-2.png?v=20261223" />
   <meta name="twitter:image:alt" content="JulaDirect, The Gambia's online marketplace for shopping and selling." />
 
   <link rel="stylesheet" href="css/jd.css" />
@@ -46,7 +56,7 @@
   <link rel="stylesheet" href="css/jd-food.css" />
   <script src="js/jd-splash-boot.js"></script>
 
-  <script type="application/ld+json" id="jd-site-jsonld">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://juladirect.com/#organization","name":"JulaDirect","url":"https://juladirect.com/","description":"Buy and sell in The Gambia with JulaDirect. Browse phones, fashion, electronics and home essentials from local sellers, compare prices and arrange delivery or pickup.","logo":"https://juladirect.com/assets/logo-mark.png","areaServed":{"@type":"Country","name":"The Gambia"}},{"@type":"WebSite","@id":"https://juladirect.com/#website","url":"https://juladirect.com/","name":"JulaDirect","publisher":{"@id":"https://juladirect.com/#organization"},"inLanguage":"en-GM","potentialAction":{"@type":"SearchAction","target":"https://juladirect.com/explore?q={search_term_string}","query-input":"required name=search_term_string"}}]}</script>
+  <script type="application/ld+json" id="jd-site-jsonld">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://juladirect.com/#organization","name":"JulaDirect","url":"https://juladirect.com/","description":"Buy and sell in The Gambia with JulaDirect. Browse phones, fashion, electronics and home essentials from local sellers, compare prices and arrange delivery or pickup.","logo":"https://juladirect.com/assets/logo-mark.png","areaServed":{"@type":"Country","name":"The Gambia"}},{"@type":"WebSite","@id":"https://juladirect.com/#website","url":"https://juladirect.com/","name":"JulaDirect","publisher":{"@id":"https://juladirect.com/#organization"},"inLanguage":"en-GM","image":{"@id":"https://juladirect.com/#primaryimage"},"potentialAction":{"@type":"SearchAction","target":"https://juladirect.com/explore?q={search_term_string}","query-input":"required name=search_term_string"}},{"@type":"WebPage","@id":"https://juladirect.com/#webpage","url":"https://juladirect.com/","name":"JulaDirect | Online Marketplace in The Gambia","isPartOf":{"@id":"https://juladirect.com/#website"},"primaryImageOfPage":{"@id":"https://juladirect.com/#primaryimage"}},{"@type":"ImageObject","@id":"https://juladirect.com/#primaryimage","contentUrl":"https://juladirect.com/assets/juladirect-og-fashion.svg?v=20261223","url":"https://juladirect.com/assets/juladirect-og-fashion.svg?v=20261223","width":1200,"height":630,"caption":"JulaDirect fashion marketplace in The Gambia."}]}</script>
 </head>
 <body class="jd is-homepage">
     <div id="jd-header"></div>
