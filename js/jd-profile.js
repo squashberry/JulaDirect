@@ -235,6 +235,7 @@
       const path = state.kind === "supplier" ? "/supplier-profile" : "/seller";
       const shareUrl = new URL(path, location.origin);
       if (id) shareUrl.searchParams.set("id", id);
+      shareUrl.searchParams.set("jdshare", "preview-v2");
       const u = shareUrl.href;
       const finishShare = () => {
         emit("share", { url: u });
