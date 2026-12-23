@@ -31,7 +31,7 @@ export async function onRequestGet({ request, env, next }) {
     const [profiles, stores, products] = await Promise.all([
       rest(c, "public_profiles?id=eq." + id + "&select=id,first_name,last_name,avatar_url,region,area,business_name,seller_type,is_seller_verified&limit=1"),
       rest(c, "stores?seller_id=eq." + id + "&is_active=eq.true&select=name,description,category,logo_url,banner_url,location,is_verified,created_at,updated_at&limit=1").catch(() => []),
-      rest(c, "products?seller_id=eq." + id + "&status=eq.approved&select=id,title,price,currency,main_image,category_id,stock&order=created_at.desc&limit=12").catch(() => [])
+      rest(c, "products?seller_id=eq." + id + "&status=eq.approved&select=id,title,price,currency,main_image,category_id,stock,created_at,updated_at&order=created_at.desc&limit=12").catch(() => [])
     ]);
     if (!profiles.length || (!stores.length && !products.length)) {
       const missing = new HTMLRewriter().on("title", { element(el) { el.setInnerContent("Seller profile not found — JulaDirect"); } })
@@ -44,7 +44,7 @@ export async function onRequestGet({ request, env, next }) {
       .replace(/\s+/g, " ").trim().slice(0, 155);
     const canonical = url.origin + "/seller?id=" + id;
     const profileImage = httpsUrl(store.banner_url) || httpsUrl(store.logo_url) || httpsUrl(p.avatar_url) || httpsUrl(products.find(x => x.main_image)?.main_image) || ("https://juladirect.com/JulaDirect%20Latest%20Fashion%20Styles-2.png");
-    const previewVersion = store.updated_at || store.created_at || id;
+    const previewVersion = store.updated_at || store.created_at || products[0]?.updated_at || products[0]?.created_at || id;
     const socialImage = url.origin + "/api/share-preview/seller/" + id + "?v=" + encodeURIComponent(previewVersion);
     const entity = { "@type": (store.name || p.seller_type === "business") ? "Organization" : "Person", "@id":canonical+"#profile", "name":name, "description":description, "url":canonical, "image":profileImage,
       "address": (store.location || p.region || p.area) ? {"@type":"PostalAddress","addressLocality":store.location || [p.area,p.region].filter(Boolean).join(", "),"addressCountry":"GM"} : undefined };
