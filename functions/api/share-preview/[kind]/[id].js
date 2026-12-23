@@ -82,16 +82,23 @@ export async function onRequest({ request, env, params }) {
 
   const key = `share-previews/${kind}/${id}.jpg`;
   try {
+    const requestedVersion = String(new URL(request.url).searchParams.get("v") || "");
     if (request.method === "HEAD") {
       const object = await env.JULADIRECT_MEDIA.head(key);
+      const currentVersion = String(object?.customMetadata?.version || "");
+      const matches = !!object && !!requestedVersion && currentVersion === requestedVersion;
       return new Response(null, {
-        status: object ? 200 : 204,
-        headers: { "X-JulaDirect-Preview-Generated": object ? "1" : "0", "Cache-Control": "no-store" }
+        status: matches ? 200 : 204,
+        headers: {
+          "X-JulaDirect-Preview-Generated": matches ? "1" : "0",
+          "X-JulaDirect-Preview-Version": currentVersion,
+          "Cache-Control": "no-store"
+        }
       });
     }
 
     const object = await env.JULADIRECT_MEDIA.get(key);
-    if (object) {
+    if (object && requestedVersion && String(object.customMetadata?.version || "") === requestedVersion) {
       const headers = new Headers();
       object.writeHttpMetadata(headers);
       headers.set("ETag", object.httpEtag);
