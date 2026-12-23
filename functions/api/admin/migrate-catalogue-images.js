@@ -109,7 +109,7 @@ export async function onRequestPost({ request, env }) {
       try {
         const response = await fetch(source.href, {
           headers: { Accept: "image/jpeg,image/png,image/webp" },
-          redirect: "error",
+          redirect: "manual",
           signal: AbortSignal.timeout(15000)
         });
         if (!response.ok) throw new Error("Source returned HTTP " + response.status + ".");
