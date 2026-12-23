@@ -5,7 +5,8 @@ const [preview, productSeo, sellerSeo, panel] = await Promise.all([
   readFile("functions/api/share-preview/[kind]/[id].js", "utf8"),
   readFile("functions/product.js", "utf8"),
   readFile("functions/seller.js", "utf8"),
-  readFile("assets/juladirect-share-panel.svg", "utf8")
+  readFile("assets/juladirect-share-panel.svg", "utf8"),
+  readFile("functions/api/share-preview/panel.js", "utf8")
 ]);
 
 assert.match(preview, /cf:\s*\{\s*image:\s*\{/,
