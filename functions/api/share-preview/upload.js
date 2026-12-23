@@ -21,7 +21,7 @@ async function rest(path, headers) {
 
 async function authenticate(request) {
   const authorization = request.headers.get("Authorization") || "";
-  const token = authorization.match(/^Bearer\\s+(.+)$/i)?.[1];
+  const token = authorization.match(/^Bearer\s+(.+)$/i)?.[1];
   const apiKey = request.headers.get("apikey") || "";
   if (!token || !apiKey.startsWith("sb_publishable_")) return null;
   const headers = { apikey: apiKey, Authorization: "Bearer " + token };
@@ -79,8 +79,9 @@ export async function onRequestPost({ request, env }) {
     const form = await request.formData();
     const kind = String(form.get("kind") || "");
     const id = String(form.get("id") || "");
+    const version = String(form.get("version") || "").slice(0, 160);
     const file = form.get("file");
-    if (!KINDS.has(kind) || !UUID.test(id)) return json({ error: "Invalid preview target." }, 400);
+    if (!KINDS.has(kind) || !UUID.test(id) || !version) return json({ error: "Invalid preview target or version." }, 400);
     if (!file || typeof file.arrayBuffer !== "function" || String(file.type || "").toLowerCase() !== "image/jpeg") {
       return json({ error: "The branded preview must be a JPEG image." }, 415);
     }
@@ -97,7 +98,7 @@ export async function onRequestPost({ request, env }) {
     const key = `share-previews/${kind}/${id}.jpg`;
     await env.JULADIRECT_MEDIA.put(key, file.stream(), {
       httpMetadata: { contentType: "image/jpeg", cacheControl: "public, max-age=31536000, immutable" },
-      customMetadata: { kind, entityId: id, ownerId: auth.user.id, purpose: "juladirect-branded-share-preview" }
+      customMetadata: { kind, entityId: id, ownerId: auth.user.id, version, purpose: "juladirect-branded-share-preview" }
     });
     return json({ ok: true, url: `/api/share-preview/${kind}/${id}` }, 201);
   } catch (error) {
