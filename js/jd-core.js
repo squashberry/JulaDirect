@@ -348,7 +348,7 @@
       const id = cardId(card);
       if (!JD.isUuid(id)) return;
       e.preventDefault();
-      JD.loadQuickView().then(q => q.open(id, card.querySelector(".jd-pcard__title, .jd-rrow__title") || card)).catch(() => { location.href = JD.root + "product.html?id=" + encodeURIComponent(id); });
+      JD.loadQuickView().then(q => q.open(id, card.querySelector(".jd-pcard__title, .jd-rrow__title") || card)).catch(() => { location.href = JD.root + "product?id=" + encodeURIComponent(id) + "&jdshare=preview-v2"; });
     }, true);
     let hoverT = 0; const warmed = new Set();
     rawOn(document, "mouseover", e => {
