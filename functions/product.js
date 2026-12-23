@@ -66,7 +66,7 @@ export async function onRequestGet({ request, env, next }) {
     const canonical = url.origin + "/product?id=" + id;
     const gallery = [p.main_image].concat((images || []).map(i => i.image_url)).map(httpsUrl).filter(Boolean);
     const image = gallery[0] || "";
-    const previewVersion = p.updated_at || p.created_at || id;
+    const previewVersion = "branded-og-v1-" + (p.updated_at || p.created_at || id);
     const socialImage = url.origin + "/api/share-preview/product/" + id + "?v=" + encodeURIComponent(previewVersion);
     const sellerName = seller && seller.business_name ? seller.business_name : "";
 
