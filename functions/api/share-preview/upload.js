@@ -53,9 +53,12 @@ async function mayCreatePreview(kind, id, auth) {
     return Array.isArray(rows) && rows.length > 0;
   }
   if (kind === "seller") {
-    const rows = await rest("stores?select=id&seller_id=eq." + userId +
-      "&is_active=eq.true&limit=1", auth.headers);
-    return Array.isArray(rows) && rows.length > 0 && id === userId;
+    if (id !== userId) return false;
+    const [stores, products] = await Promise.all([
+      rest("stores?select=id&seller_id=eq." + userId + "&is_active=eq.true&limit=1", auth.headers),
+      rest("products?select=id&seller_id=eq." + userId + "&status=eq.approved&limit=1", auth.headers)
+    ]);
+    return (Array.isArray(stores) && stores.length > 0) || (Array.isArray(products) && products.length > 0);
   }
   const rows = await rest("supplier_profiles?select=id&id=eq." + id +
     "&user_id=eq." + userId + "&is_active=eq.true&limit=1", auth.headers);
