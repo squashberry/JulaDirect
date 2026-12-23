@@ -84,7 +84,8 @@ Deno.serve(async (req: Request) => {
   // because it is supported in general; require it to be returned by this
   // merchant's live/test key in GET /v1/payments/gateways.
   const apiKey = env("MODEMPAY_API_KEY");
-  const base = (env("MODEMPAY_BASE_URL") || "https://api.modempay.com").replace(/\\/$/, "");
+  const configuredBase = env("MODEMPAY_BASE_URL") || "https://api.modempay.com";
+  const base = configuredBase.endsWith("/") ? configuredBase.slice(0, -1) : configuredBase;
   try {
     const response = await fetch(base + "/v1/payments/gateways", {
       method: "GET",
