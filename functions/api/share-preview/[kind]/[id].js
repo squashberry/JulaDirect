@@ -123,7 +123,7 @@ async function fallbackImage(kind, id) {
 async function fetchRawImage(sourceUrl) {
   const response = await fetch(sourceUrl, {
     headers: { Accept: "image/jpeg,image/png,image/webp,image/*;q=0.8" },
-    redirect: "manual",,
+    redirect: "manual",
     signal: AbortSignal.timeout(8000)
   });
   if (!response.ok) throw new Error("Preview photo could not be loaded.");
@@ -142,7 +142,7 @@ async function renderBrandedPreview(sourceUrl, requestUrl) {
   const panelUrl = new URL("/assets/juladirect-share-panel.svg", requestUrl).href;
   const response = await fetch(sourceUrl, {
     headers: { Accept: "image/jpeg,image/png,image/webp" },
-    redirect: "manual",,
+    redirect: "manual",
     signal: AbortSignal.timeout(12000),
     cf: {
       image: {
