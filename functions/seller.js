@@ -30,7 +30,7 @@ export async function onRequestGet({ request, env, next }) {
     if (!c) return base;
     const [profiles, stores, products] = await Promise.all([
       rest(c, "public_profiles?id=eq." + id + "&select=id,first_name,last_name,avatar_url,region,area,business_name,seller_type,is_seller_verified&limit=1"),
-      rest(c, "stores?seller_id=eq." + id + "&is_active=eq.true&select=name,description,category,logo_url,banner_url,location,is_verified,created_at&limit=1").catch(() => []),
+      rest(c, "stores?seller_id=eq." + id + "&is_active=eq.true&select=name,description,category,logo_url,banner_url,location,is_verified,created_at,updated_at&limit=1").catch(() => []),
       rest(c, "products?seller_id=eq." + id + "&status=eq.approved&select=id,title,price,currency,main_image,category_id,stock&order=created_at.desc&limit=12").catch(() => [])
     ]);
     if (!profiles.length || (!stores.length && !products.length)) {
@@ -43,20 +43,22 @@ export async function onRequestGet({ request, env, next }) {
     const description = String(store.description || (name + " offers products on JulaDirect, The Gambia's online marketplace. Browse listings, compare details and contact the seller."))
       .replace(/\s+/g, " ").trim().slice(0, 155);
     const canonical = url.origin + "/seller?id=" + id;
-    const image = httpsUrl(store.banner_url) || httpsUrl(store.logo_url) || httpsUrl(p.avatar_url) || ("https://juladirect.com/JulaDirect%20Latest%20Fashion%20Styles-2.png");
-    const entity = { "@type": (store.name || p.seller_type === "business") ? "Organization" : "Person", "@id":canonical+"#profile", "name":name, "description":description, "url":canonical, "image":image,
+    const profileImage = httpsUrl(store.banner_url) || httpsUrl(store.logo_url) || httpsUrl(p.avatar_url) || httpsUrl(products.find(x => x.main_image)?.main_image) || ("https://juladirect.com/JulaDirect%20Latest%20Fashion%20Styles-2.png");
+    const previewVersion = store.updated_at || store.created_at || id;
+    const socialImage = url.origin + "/api/share-preview/seller/" + id + "?v=" + encodeURIComponent(previewVersion);
+    const entity = { "@type": (store.name || p.seller_type === "business") ? "Organization" : "Person", "@id":canonical+"#profile", "name":name, "description":description, "url":canonical, "image":profileImage,
       "address": (store.location || p.region || p.area) ? {"@type":"PostalAddress","addressLocality":store.location || [p.area,p.region].filter(Boolean).join(", "),"addressCountry":"GM"} : undefined };
     const jsonld = {"@context":"https://schema.org","@type":"ProfilePage","name":name+" — JulaDirect","url":canonical,"description":description,"mainEntity":entity};
     const head =
       '<meta name="robots" content="index, follow, max-image-preview:large"><link rel="canonical" href="' + esc(canonical) + '">' +
       '<meta property="og:type" content="profile"><meta property="og:site_name" content="JulaDirect">' +
       '<meta property="og:title" content="' + esc(name+" — Seller on JulaDirect") + '"><meta property="og:description" content="' + esc(description) + '">' +
-      '<meta property="og:url" content="' + esc(canonical) + '"><meta property="og:image" content="' + esc(image) + '">' +
-      '<meta property="og:image:secure_url" content="' + esc(image) + '"><meta property="og:image:alt" content="' + esc(name+" seller profile on JulaDirect") + '">' +
+      '<meta property="og:url" content="' + esc(canonical) + '"><meta property="og:image" content="' + esc(socialImage) + '">' +
+      '<meta property="og:image:secure_url" content="' + esc(socialImage) + '"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="' + esc(name+" seller profile on JulaDirect") + '">' +
       '<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="' + esc(name+" — Seller on JulaDirect") + '">' +
-      '<meta name="twitter:description" content="' + esc(description) + '"><meta name="twitter:image" content="' + esc(image) + '">' +
+      '<meta name="twitter:description" content="' + esc(description) + '"><meta name="twitter:image" content="' + esc(socialImage) + '">' +
       '<script type="application/ld+json" id="jd-profile-ld">' + JSON.stringify(jsonld).replace(/</g, "\\u003c") + "</script>";
-    const ssr = '<article class="jd-ssr"><h1>' + esc(name) + '</h1><img src="' + esc(image) + '" alt="' + esc(name) + '" width="640" height="360">' +
+    const ssr = '<article class="jd-ssr"><h1>' + esc(name) + '</h1><img src="' + esc(profileImage) + '" alt="' + esc(name) + '" width="640" height="360">' +
       (store.category ? '<p>' + esc(store.category) + '</p>' : '') + '<p>' + esc(description) + '</p>' +
       (store.location || p.region ? '<p>' + esc(store.location || [p.area,p.region].filter(Boolean).join(", ")) + ', The Gambia</p>' : '') +
       '<h2>Products from ' + esc(name) + '</h2><ul>' + products.map(x => '<li><a href="/product?id=' + encodeURIComponent(x.id) + '">' + esc(x.title) + '</a>' +
