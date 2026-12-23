@@ -15,10 +15,10 @@ assert.match(preview, /format:\s*"jpeg"/,
   "Social preview output must be JPEG for broad crawler compatibility.");
 assert.match(preview, /width:\s*1200[\s\S]*height:\s*630/,
   "Social preview output must use the 1200x630 Open Graph aspect ratio.");
-assert.match(preview, /api\\/share-preview\\/panel/,
+assert.ok(preview.includes("/api/share-preview/panel"),
   "Every generated preview must include the R2-backed JulaDirect side panel.");
-assert.match(panelRoute, /brand\\/juladirect-share-panel\\.png/);
-assert.match(panelRoute, /Content-Type", "image\\/png/);
+assert.ok(panelRoute.includes("brand/juladirect-share-panel.png"));
+assert.ok(panelRoute.includes('headers.set("Content-Type", "image/png")'));
 assert.match(preview, /product_images\?select=image_url/,
   "Product previews must fall back to the approved product gallery.");
 assert.match(preview, /banner_url[\s\S]*avatar_url/,
