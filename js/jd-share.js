@@ -32,7 +32,7 @@
     "html.dark .jdsh__card{background:#121c31;color:#e8edf7}html.dark .jdsh__x{background:#1d2a45;color:#e8edf7}html.dark .jdsh__link input{background:#0c1424;border-color:#25324d;color:#e8edf7}html.dark .jdsh__a{color:#e8edf7}html.dark .jdsh__a:hover{background:#1d2a45}html.dark .jdsh__item{color:#9aa8c2}";
   function openWin(u) { window.open(u, "_blank", "noopener,noreferrer"); }
   function open(o) {
-    o = o || {}; var url = o.url || location.href, title = o.title || document.title, text = o.text || title;
+    o = o || {}; var url = window.JD && window.JD.shareUrl ? window.JD.shareUrl(o.url || location.href) : (o.url || location.href), title = o.title || document.title, text = o.text || title;
     var msg = text + " " + url, enc = encodeURIComponent, last = document.activeElement;
     if (!document.getElementById("jdsh-css")) { var st = document.createElement("style"); st.id = "jdsh-css"; st.textContent = css; document.head.appendChild(st); }
     var old = document.getElementById("jdsh"); if (old) old.remove();

@@ -43,10 +43,11 @@ export async function onRequestGet({ request, env, next }) {
     const profileImage=httpsUrl(s.banner_url)||httpsUrl(s.logo_url)||httpsUrl(prof[0]?.avatar_url)||httpsUrl(products.find(x=>x.main_image)?.main_image)||("https://juladirect.com/JulaDirect%20Latest%20Fashion%20Styles-2.png");
     const previewVersion=s.updated_at||s.created_at||products[0]?.updated_at||products[0]?.created_at||s.id;
     const socialImage=url.origin+"/api/share-preview/supplier/"+s.id+"?v="+encodeURIComponent(previewVersion);
+    const socialUrl=url.searchParams.get("jdshare")==="preview-v2"?url.href:canonical;
     const jsonld={"@context":"https://schema.org","@type":"ProfilePage","name":name+" — JulaDirect Supplier","url":canonical,"description":description,"mainEntity":{"@type":"Organization","name":name,"description":description,"url":canonical,"image":profileImage}};
     const head='<meta name="robots" content="index, follow, max-image-preview:large"><link rel="canonical" href="'+esc(canonical)+'">'+
       '<meta property="og:type" content="profile"><meta property="og:site_name" content="JulaDirect"><meta property="og:title" content="'+esc(name+" — Supplier on JulaDirect")+'">'+
-      '<meta property="og:description" content="'+esc(description)+'"><meta property="og:url" content="'+esc(canonical)+'"><meta property="og:image" content="'+esc(socialImage)+'">'+
+      '<meta property="og:description" content="'+esc(description)+'"><meta property="og:url" content="'+esc(socialUrl)+'"><meta property="og:image" content="'+esc(socialImage)+'">'+
       '<meta property="og:image:secure_url" content="'+esc(socialImage)+'"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="'+esc(name+" supplier profile on JulaDirect")+'">'+
       '<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="'+esc(name+" — Supplier on JulaDirect")+'"><meta name="twitter:description" content="'+esc(description)+'"><meta name="twitter:image" content="'+esc(socialImage)+'">'+
       '<script type="application/ld+json" id="jd-profile-ld">'+JSON.stringify(jsonld).replace(/</g,"\\u003c")+"</script>";

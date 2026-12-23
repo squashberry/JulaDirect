@@ -203,6 +203,17 @@
   const base = () => location.origin + location.pathname.replace(/\/supplier\/.*$/, "/");
   async function share(title, url) {
     const text = title + " on JulaDirect";
+    try {
+      const shareTarget = new URL(url, location.href);
+      const sharePath = shareTarget.pathname.replace(/\\.html$/i, "");
+      if (shareTarget.origin === location.origin &&
+          ["/product", "/seller", "/supplier-profile"].includes(sharePath) &&
+          shareTarget.searchParams.has("id")) {
+        shareTarget.pathname = sharePath;
+        shareTarget.searchParams.set("jdshare", "preview-v2");
+        url = shareTarget.href;
+      }
+    } catch (e) { /* keep existing link */ }
     try { if (navigator.share) { await navigator.share({ title, text, url }); return; } } catch (e) { if (e && e.name === "AbortError") return; }
     window.open("https://wa.me/?text=" + encodeURIComponent(text + "\n" + url), "_blank", "noopener");
   }

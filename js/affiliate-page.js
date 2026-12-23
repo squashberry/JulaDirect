@@ -443,7 +443,7 @@
             "Creating your referral link...";
 
         view.href =
-            `../product.html?id=${encodeURIComponent(product.id)}`;
+            `../product?id=${encodeURIComponent(product.id)}`;
 
         modal.hidden = false;
 
@@ -529,12 +529,12 @@
                     product.main_image ||
                     "../assets/product-placeholder.png";
 
-                const url =
-                    `${window.location.origin}/product.html?id=${encodeURIComponent(link.product_id)}` +
-                    `&ref=${encodeURIComponent(
-                        affiliateProfile.affiliate_code
-                    )}` +
-                    `&link=${encodeURIComponent(link.id)}`;
+                const productShareUrl = new URL("/product", window.location.origin);
+                productShareUrl.searchParams.set("id", link.product_id);
+                productShareUrl.searchParams.set("ref", affiliateProfile.affiliate_code);
+                productShareUrl.searchParams.set("link", link.id);
+                productShareUrl.searchParams.set("jdshare", "preview-v2");
+                const url = productShareUrl.href;
 
                 return `
                     <article class="affiliate-link-card">

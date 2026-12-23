@@ -1,14 +1,23 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const [preview, productSeo, sellerSeo, panel, panelRoute, productShare, sellerShare] = await Promise.all([
+const [preview, productSeo, sellerSeo, panel, panelRoute, productShare, sellerShare, supplierSeo, quickView, coreShare, shareSheet, contextShare, affiliateShare, affiliatePage, supplierProShare, legacyProductShare] = await Promise.all([
   readFile("functions/api/share-preview/[kind]/[id].js", "utf8"),
   readFile("functions/product.js", "utf8"),
   readFile("functions/seller.js", "utf8"),
   readFile("assets/juladirect-share-panel.svg", "utf8"),
   readFile("functions/api/share-preview/panel.js", "utf8"),
   readFile("js/jd-product.js", "utf8"),
-  readFile("js/jd-profile.js", "utf8")
+  readFile("js/jd-profile.js", "utf8"),
+  readFile("functions/supplier-profile.js", "utf8"),
+  readFile("js/jd-quickview.js", "utf8"),
+  readFile("js/jd-core.js", "utf8"),
+  readFile("js/jd-share.js", "utf8"),
+  readFile("js/jd-context.js", "utf8"),
+  readFile("js/affiliate.js", "utf8"),
+  readFile("js/affiliate-page.js", "utf8"),
+  readFile("js/sx-pro.js", "utf8"),
+  readFile("js/product-detail.js", "utf8")
 ]);
 
 assert.match(preview, /cf:\s*\{\s*image:\s*\{/,
@@ -68,5 +77,15 @@ assert.ok(productSeo.includes('url.searchParams.get("jdshare") === "preview-v2"'
 assert.ok(sellerSeo.includes('url.searchParams.get("jdshare") === "preview-v2"'));
 assert.ok(productShare.includes('searchParams.set("jdshare", "preview-v2")'));
 assert.ok(sellerShare.includes('searchParams.set("jdshare", "preview-v2")'));
+assert.ok(supplierSeo.includes('url.searchParams.get("jdshare")==="preview-v2"'));
+assert.ok(quickView.includes('shareTarget.searchParams.set("jdshare", "preview-v2")'));
+assert.ok(coreShare.includes("JD.shareUrl = value"));
+assert.ok(coreShare.includes('jd-quickview.js?v=20261223-share-v2-1'));
+assert.ok(shareSheet.includes("window.JD.shareUrl"));
+assert.ok(contextShare.includes("shareableUrl"));
+assert.ok(affiliateShare.includes('jdshare: "preview-v2"'));
+assert.ok(affiliatePage.includes('productShareUrl.searchParams.set("jdshare", "preview-v2")'));
+assert.ok(supplierProShare.includes('sharePath'));
+assert.ok(legacyProductShare.includes('shareTarget.searchParams.set("jdshare", "preview-v2")'));
 
 console.log("PASS: branded product and seller social-preview contracts.");

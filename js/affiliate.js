@@ -49,9 +49,9 @@
     }
 
     function buildProductLink(productId, affiliateCode, linkId = null) {
-        const params = new URLSearchParams({ id: productId, ref: affiliateCode });
+        const params = new URLSearchParams({ id: productId, ref: affiliateCode, jdshare: "preview-v2" });
         if (linkId) params.set("link", linkId);
-        return `${window.location.origin}/product.html?${params.toString()}`;
+        return `${window.location.origin}/product?${params.toString()}`;
     }
 
     async function createProductLink(productId) {

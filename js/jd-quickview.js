@@ -33,7 +33,7 @@
     const stock = Number(p.stock || 0), imgs = d.images.length ? d.images : [JD.placeholder];
     const reviews = d.reviews || [], avg = reviews.length ? reviews.reduce((t, r) => t + Number(r.rating || 0), 0) / reviews.length : 0;
     const s = d.seller, verified = !!(s && s.is_seller_verified), name = JD.sellerName(s), sold = Number(p.sales_count || 0);
-    const url = JD.root + "product.html?id=" + encodeURIComponent(p.id);
+    const url = new URL("/product", location.origin); url.searchParams.set("id", p.id);
     qty = 1;
     const stockBadge = stock <= 0 ? '<span class="jd-badge jd-badge--bad">Out of stock</span>' : stock <= 3 ? '<span class="jd-badge jd-badge--warn">Only ' + stock + " left</span>" : '<span class="jd-badge jd-badge--ok">' + JD.icon("check", 14) + "In stock</span>";
     el.innerHTML = closeBtn() +
@@ -50,7 +50,7 @@
       '<button type="button" class="qv-tool" data-compare="' + JD.esc(p.id) + '" aria-pressed="false">' + JD.icon("scale", 18) + "<span>Compare</span></button>" +
       '<button type="button" class="qv-tool" data-qv-share>' + JD.icon("arrowUpRight", 18) + "<span>Share</span></button></div></div></div>" +
       '<div class="qv__foot"><div class="qv-buy"><div class="jd-qty" role="group" aria-label="Quantity"><button type="button" data-qv-qty="-1" aria-label="Decrease quantity" disabled>' + JD.icon("minus", 18) + '</button><output aria-live="polite">1</output><button type="button" data-qv-qty="1" aria-label="Increase quantity"' + (stock <= 1 ? " disabled" : "") + ">" + JD.icon("plus", 18) + '</button></div><button type="button" class="jd-btn jd-btn--primary jd-btn--lg" data-qv-add' + (stock <= 0 ? " disabled" : "") + ">" + JD.icon("cart", 19) + (stock <= 0 ? "Out of stock" : "Add to cart") + "</button></div>" +
-      '<div class="qv-links"><button type="button" class="jd-btn jd-btn--soft" data-qv-buy' + (stock <= 0 ? " disabled" : "") + '>Buy now</button><a class="jd-btn jd-btn--secondary" href="' + JD.esc(url) + '" data-qv-details>View full details' + JD.icon("arrowRight", 18) + "</a></div></div>";
+      '<div class="qv-links"><button type="button" class="jd-btn jd-btn--soft" data-qv-buy' + (stock <= 0 ? " disabled" : "") + '>Buy now</button><a class="jd-btn jd-btn--secondary" href="' + JD.esc(url.href) + '" data-qv-details>View full details' + JD.icon("arrowRight", 18) + "</a></div></div>";
     bindGallery();
     JD.syncWishlist(el);
     JD.syncCompare();
@@ -100,8 +100,20 @@
     if (add) { add.disabled = true; await JD.addToCart(data.product.id, qty); add.disabled = false; return; }
     if (buy) { buy.disabled = true; const r = await JD.addToCart(data.product.id, qty); if (r && r.success) { close(true); JD.go(JD.root + "checkout.html"); } else buy.disabled = false; return; }
     if (e.target.closest("[data-qv-share]")) {
-      const url = new URL(JD.root + "product.html?id=" + encodeURIComponent(data.product.id), location.href).href;
-      JD.shareSheet({ title: data.product.title, text: "Take a look at " + data.product.title + " on JulaDirect:", url });
+      const shareTarget = new URL("/product", location.origin);
+      shareTarget.searchParams.set("id", data.product.id);
+      shareTarget.searchParams.set("jdshare", "preview-v2");
+      if (window.JDSharePreview) {
+        await window.JDSharePreview.ensure({
+          kind: "product",
+          id: data.product.id,
+          version: data.product.updated_at || data.product.created_at || "",
+          photo: data.images?.[0] || data.product.main_image || "",
+          title: data.product.title,
+          description: data.product.description || ""
+        }).catch(() => false);
+      }
+      JD.shareSheet({ title: data.product.title, text: "Take a look at " + data.product.title + " on JulaDirect:", url: shareTarget.href });
     }
   }
 

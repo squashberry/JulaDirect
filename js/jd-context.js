@@ -133,6 +133,18 @@
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { toast("Link copied"); }, fb); else fb();
   }
   function buildActions(item, info) {
+    var shareableUrl = info.url;
+    try {
+      var shareTarget = new URL(info.url || "", location.href);
+      var sharePath = shareTarget.pathname.replace(/\\.html$/i, "");
+      if (shareTarget.origin === location.origin &&
+          ["/product", "/seller", "/supplier-profile"].indexOf(sharePath) >= 0 &&
+          shareTarget.searchParams.has("id")) {
+        shareTarget.pathname = sharePath;
+        shareTarget.searchParams.set("jdshare", "preview-v2");
+        shareableUrl = shareTarget.href;
+      }
+    } catch (e) { /* keep the original URL */ }
     var A = [], add = firstEnabled(item, "[data-add],[data-pdp-add],[data-qv-add]"), anyAdd = q1(item, "[data-add],[data-pdp-add],[data-qv-add]");
     if (anyAdd) A.push({ icon: "cart", label: add ? "Add to cart" : "Sold out", disabled: !add, run: function () { press(add); } });
     var buy = firstEnabled(item, "[data-pdp-buy],[data-qv-buy]");
@@ -146,8 +158,8 @@
     var lb = q1(item, "[data-lightbox]"); if (lb) A.push({ icon: "expand", label: "View photos full screen", run: function () { press(lb); } });
     if (info.url && !(item.matches(".pd") && info.url === location.href)) A.push({ icon: "ext", label: "Open product page", run: function () { location.href = info.url; } });
     if (info.url) A.push({ icon: "ext", label: "Open in new tab", run: function () { window.open(info.url, "_blank", "noopener"); } });
-    if (info.url) A.push({ icon: "link", label: "Copy link", run: function () { copy(info.url); } });
-    if (info.url && navigator.share) A.push({ icon: "share", label: "Share", run: function () { navigator.share({ title: info.title, url: info.url }).catch(function () {}); } });
+    if (info.url) A.push({ icon: "link", label: "Copy link", run: function () { copy(shareableUrl); } });
+    if (info.url && navigator.share) A.push({ icon: "share", label: "Share", run: function () { navigator.share({ title: info.title, url: shareableUrl }).catch(function () {}); } });
     while (A.length && A[A.length - 1] === "sep") A.pop();
     return A.filter(function (a, i) { return !(a === "sep" && (i === 0 || A[i - 1] === "sep")); });
   }

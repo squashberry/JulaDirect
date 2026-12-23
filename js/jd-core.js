@@ -39,6 +39,20 @@
       return /^https?:$/.test(x.protocol) ? x.href : "";
     } catch (e) { return ""; }
   };
+
+  /* Normalize every share surface to a crawler-refreshable product/store URL. */
+  JD.shareUrl = value => {
+    try {
+      const u = new URL(String(value || location.href), location.href);
+      if (u.origin !== location.origin) return u.href;
+      const path = u.pathname.replace(/\\.html$/i, "");
+      if (["/product", "/seller", "/supplier-profile"].includes(path) && u.searchParams.has("id")) {
+        u.pathname = path;
+        u.searchParams.set("jdshare", "preview-v2");
+      }
+      return u.href;
+    } catch (e) { return String(value || location.href); }
+  };
   JD.money = (n, cur) => {
     const v = Number(n);
     if (!Number.isFinite(v)) return "";
@@ -310,7 +324,7 @@
   /* The entire product card opens the quick-view sheet, except its own buttons (save, compare,
      add to cart) which keep their own action. Links keep their href, so a modified click
      (new tab, copy link, crawler) still goes straight to the product page. */
-  const QV_SRC = (document.currentScript && document.currentScript.src || "").replace(/jd-core\.js.*$/, "") + "jd-quickview.js";
+  const QV_SRC = (document.currentScript && document.currentScript.src || "").replace(/jd-core\.js.*$/, "") + "jd-quickview.js?v=20261223-share-v2-1";
   let qvPromise = null;
   JD.loadQuickView = () => {
     if (JD.quickView) return Promise.resolve(JD.quickView);
@@ -951,15 +965,18 @@
   var JD = window.JD; if (!JD || JD.shareSheet) return;
   var cur = document.currentScript, base = (cur && cur.src ? cur.src : "").replace(/jd-core\.js.*$/, "");
   JD.shareSheet = function (o) {
+    var input = o || {};
+    var share = Object.assign({}, input);
+    share.url = JD.shareUrl ? JD.shareUrl(input.url || location.href) : (input.url || location.href);
     var fallback = function () {
-      var url = (o && o.url) || location.href;
-      if (navigator.share) return navigator.share({ title: (o && o.title) || document.title, url: url }).catch(function () {});
+      var url = share.url;
+      if (navigator.share) return navigator.share({ title: share.title || document.title, text: share.text, url: url }).catch(function () {});
       return navigator.clipboard ? navigator.clipboard.writeText(url).then(function () { JD.toast("Link copied", "ok"); }, function () {}) : null;
     };
-    if (window.JDShare) return window.JDShare.open(o);
+    if (window.JDShare) return window.JDShare.open(share);
     if (!base) return fallback();
-    var s = document.createElement("script"); s.src = base + "jd-share.js?v=1";
-    s.onload = function () { window.JDShare ? window.JDShare.open(o) : fallback(); }; s.onerror = fallback;
+    var s = document.createElement("script"); s.src = base + "jd-share.js?v=20261223-share-v2-1";
+    s.onload = function () { window.JDShare ? window.JDShare.open(share) : fallback(); }; s.onerror = fallback;
     document.head.appendChild(s);
   };
 })();

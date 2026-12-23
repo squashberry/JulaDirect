@@ -327,17 +327,22 @@
 
     function shareProduct() {
         if (!currentProduct) return;
+        const shareTarget = new URL(window.location.href);
+        shareTarget.pathname = shareTarget.pathname.replace(/\\.html$/i, "");
+        shareTarget.searchParams.set("id", String(currentProduct.id || shareTarget.searchParams.get("id") || ""));
+        shareTarget.searchParams.set("jdshare", "preview-v2");
+        const shareUrl = window.JD && window.JD.shareUrl ? window.JD.shareUrl(shareTarget.href) : shareTarget.href;
 
         const shareData = {
             title: `${currentProduct.name} — JulaDirect`,
             text: `Check out ${currentProduct.name} for D ${formatPrice(currentProduct.price)} on JulaDirect The Gambia:`,
-            url: window.location.href
+            url: shareUrl
         };
 
         if (navigator.share) {
             navigator.share(shareData).catch(() => {});
         } else {
-            navigator.clipboard.writeText(window.location.href);
+            navigator.clipboard.writeText(shareUrl);
             if (window.GamBasketNotifications) {
                 window.GamBasketNotifications.add({
                     type: "system",
