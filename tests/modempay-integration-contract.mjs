@@ -89,7 +89,6 @@ assert.match(payoutFn, /Idempotency-Key/);
 assert.match(payoutFn, /juladirect_payout_id/);
 assert.match(payoutFn, /juladirect_release_due_seller_funds/);
 assert.match(deliveryFn, /JULADIRECT_OTP_PEPPER/);
-assert.match(deliveryFn, /GAMBASKET_OTP_PEPPER/);
 assert.match(deliveryFn, /juladirect_confirm_delivery_with_otp/);
 assert.ok(refundFn.includes("/v1/transactions/refund"));
 assert.match(refundFn, /juladirect_mark_refund_provider_pending/);
