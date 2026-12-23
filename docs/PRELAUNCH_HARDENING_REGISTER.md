@@ -13,6 +13,12 @@ This register is the release gate for the JulaDirect pre-launch rebuild. A sourc
 - [x] Obsolete Cloudinary browser configuration, signing-function source, and remaining static Open Graph/profile fallback URLs were removed from the JulaDirect runtime. Social previews now use a JulaDirect-owned repository asset; the product upload path uses Cloudflare R2.
 - [x] The README now describes the R2 architecture, separates SquashberryPro builder identity from JulaDirect marketplace identity, and labels remaining legacy backend names as migration debt.
 
+## Product gallery authorization follow-up — 23 December 2026
+
+- [x] **Gallery writes now use the same verified/active business-profile gate as the product row and R2 upload route.** The live tracked migration `20261223020000_juladirect_product_gallery_approval_gate` updates `product_images_owner_insert`, `product_images_owner_update` and `product_images_owner_delete`. Seller-owned gallery changes now require `juladirect_is_approved_business_user()`; admin access and the public gallery-read policy remain unchanged. The HTTPS image URL check remains in place.
+- [x] The seller product edit UI was confirmed to read and write the `product_images` gallery relation directly, so this closes a separate path that otherwise could add arbitrary HTTPS image URLs even when the main seller profile was no longer verified/active. No gallery rows or product rows were changed.
+- [x] Added `tests/product-gallery-approval-contract.mjs` and wired it into CI. A subsequent assertion-count correction is included in the latest branch commit; the newest CI run must pass before the test is marked fully verified.
+
 ## Public affiliate click-tracking abuse finding — 23 December 2026
 
 - [ ] **Public affiliate click tracking currently lacks server-side abuse controls.** The live `affiliate_settings.enabled` flag is `true`, and anon can execute `record_affiliate_click`. The function validates that the affiliate is active and any supplied product/link belongs to the affiliate, but it has no server-side rate limit, visitor-token length bound, or duplicate-click suppression. The frontend's sessionStorage check is not an authorization or abuse boundary; the visitor token is client-controlled localStorage and can be rotated. Do not treat affiliate click totals/conversions as fraud-resistant analytics until the endpoint is protected by server-side throttling/deduplication (preferably at an edge endpoint with a trustworthy request-IP signal), input caps, and replay/rotation tests.
