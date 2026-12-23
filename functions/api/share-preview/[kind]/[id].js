@@ -234,7 +234,11 @@ export async function onRequest({ request, env, params }) {
     } catch (transformError) {
       console.warn("[JulaDirect share preview] Branded transform fallback:", transformError?.message || transformError);
       const raw = await fetchRawImage(sourceUrl);
-      return imageResponse(raw.bytes, raw.type, false);
+      const fallback = imageResponse(raw.bytes, raw.type, false);
+      if (new URL(request.url).searchParams.get("debug") === "1") {
+        fallback.headers.set("X-JD-Preview-Debug", String(transformError?.message || "Image transform failed.").slice(0, 180));
+      }
+      return fallback;
     }
   } catch (error) {
     console.error("[JulaDirect share preview]", error?.message || error);
