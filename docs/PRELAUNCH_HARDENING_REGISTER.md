@@ -45,7 +45,7 @@ This register is the release gate for the JulaDirect pre-launch rebuild. A sourc
 - [x] Added `tests/seller-profile-approval-contract.mjs` and wired it into the validation workflow. The merged main-branch validation run passed.
 - [x] **Remaining public SECURITY DEFINER search-paths and unnecessary anonymous execution grants were hardened live.** The tracked migration `20261223010000_juladirect_definer_acl_and_path_hardening` pins the remaining 23 functions to an empty `search_path`, removes anon/public execution from six trigger-only entrypoints, restricts four gift-card RLS helpers to authenticated users, restricts the authenticated food-order RPC, and keeps the compatibility admin shim authenticated-only.
 - [x] Post-migration catalog checks report **zero** public SECURITY DEFINER functions with `search_path=public`; the intended trigger-only and authenticated-only helpers have `anon_execute=false`, while authenticated execution remains enabled where needed.
-- [x] Supabase SQL Advisor findings fell from 231 to **213**: the mutable-search-path finding is gone, anonymous SECURITY DEFINER warnings fell from 21 to **9**, and authenticated SECURITY DEFINER warnings fell from 201 to **195**. The remaining nine anonymous findings are public-facing functionality / RLS helper paths and need individual product-contract review rather than blanket revocation.
+- [x] After the routine cutover, Supabase SQL Advisor reports 206 findings (9 INFO, 197 WARN): the mutable-search-path finding remains absent; the 9 anonymous SECURITY DEFINER warnings are public-feature/RLS helper functions that were individually reviewed, and 188 authenticated SECURITY DEFINER warnings remain for a broader per-function authorization audit. Nine INFO findings concern RLS-enabled tables with no direct policies (including intentional service-role-only tables); review them by table contract rather than adding blanket policies.
 - [ ] A controlled authenticated buyer/seller/supplier/admin runtime test is still required. The live database verification read back the authorization function, grants, trigger and RLS policies, but did not impersonate application sessions for end-to-end transaction flows.
 
 ## Static audit findings — 22 December 2026
@@ -96,7 +96,7 @@ The connected JulaDirect Supabase project was successfully inspected through the
 - [x] Live RLS policy-name/expression scan: zero Gambasket references remain.
 - [x] Live public routine-name/definition scan: zero Gambasket references remain; 16 internal JulaDirect core routines are service-role-only and eight public JulaDirect wrappers point to those canonical core routines.
 - [x] Rebuilt the physical finance-table names in place. Post-migration checks confirm 1 finance-settings row, 12 payment rows and 0 payment-event rows, with all three foreign keys to payments intact, all 170 RLS policies present, and no remaining stored-routine or policy reference to the old finance-table names.
-- [ ] Reconcile the seven old and seven new deployed Edge Function slugs against provider callback URLs, cron schedules and frontend callers. Remove old slugs only after the new contracts are verified.
+- [ ] Reconcile the live Edge Function inventory: 7 legacy Gambasket slugs and 11 JulaDirect slugs are ACTIVE. The two ModemPay webhook slugs share the same canonical signed handler with `verify_jwt=false`; other old endpoints, provider callback URLs and scheduled callers still require source/secret parity checks before retirement. Supabase Edge Functions are not deployed merely by merging the GitHub PR.
 - [x] Removed the empty legacy `product-images` bucket (zero objects and no product references). The live bucket inventory now includes private `chat-media`, `verification-documents` and `voice-notes`, plus public `food-media`, `gift-media` and `site-banners`. [ ] Continue the bucket-specific policy and access audit before launch.
 - [ ] Inspect and deliberately rotate/revoke test sessions at the final cutover; do not invalidate sessions until the new Auth URLs, recovery flow and account setup have been tested.
 
@@ -114,7 +114,7 @@ The connected JulaDirect Supabase project was successfully inspected through the
 - [x] Confirmed the Pages project `juladirect` is connected to `squashberry/JulaDirect`; its configured production branch is `main`.
 - [x] Confirmed the custom domain `juladirect.com` is active and verified in Pages.
 - [x] Confirmed both production and preview deployment configurations bind `JULADIRECT_MEDIA` to the same R2 bucket `juladirect-media`.
-- [x] Confirmed the latest hardening branch commit `b6016b1` deployed successfully to a preview deployment. Production remains on the existing `main` deployment; the pre-launch branch has not been promoted to the custom domain.
+- [x] Confirmed the merge commit `75fbefb` deployed successfully to the production environment and the active custom domain `juladirect.com`; the preview and production environments both retain the `JULADIRECT_MEDIA` R2 binding.
 - [ ] Production `/api/media/*` upload/retrieval must still be tested with an authorized verified seller; the existing successful route smoke test was against preview only.
 - [ ] Independently verify production/preview security-header, cache, rate-limit and abuse-control parity before launch.
 
