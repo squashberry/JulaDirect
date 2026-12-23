@@ -66,15 +66,48 @@ function safeProviderMessage(value: unknown) {
     .replace(/sk_(?:live|test)_[A-Za-z0-9_-]+/g, "[redacted]").slice(0, 500);
 }
 
-Deno.serve((req: Request) => {
+Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "GET") return json({ error: "Method not allowed" }, 405);
-  // Provider readiness is independent of delivery OTP security. The OTP pepper
-  // is checked by the delivery-proof function when a code is issued or verified.
+
+  // Payment-provider readiness is independent of delivery OTP security.
   const providerReady = Boolean(env("MODEMPAY_API_KEY") && env("MODEMPAY_WEBHOOK_SECRET"));
-  const checkout = providerReady && env("MODEMPAY_CHECKOUT_ENABLED") === "true";
+  const checkoutRequested = providerReady && env("MODEMPAY_CHECKOUT_ENABLED") === "true";
   const payouts = providerReady && env("MODEMPAY_PAYOUTS_ENABLED") === "true";
   const refunds = providerReady && env("MODEMPAY_REFUNDS_ENABLED") === "true";
-  return json({ checkout_enabled: checkout, payouts_enabled: payouts, refunds_enabled: refunds,
-    payment_methods: checkout ? ["wave", "qmoney", "afrimoney"] : [], currency: "GMD", provider: "ModemPay" });
+  if (!checkoutRequested) {
+    return json({ checkout_enabled: false, payouts_enabled: payouts, refunds_enabled: refunds,
+      payment_methods: [], currency: "GMD", provider: "ModemPay" });
+  }
+
+  // ModemPay channels are account-specific. Never advertise a wallet merely
+  // because it is supported in general; require it to be returned by this
+  // merchant's live/test key in GET /v1/payments/gateways.
+  const apiKey = env("MODEMPAY_API_KEY");
+  const base = (env("MODEMPAY_BASE_URL") || "https://api.modempay.com").replace(/\\/$/, "");
+  try {
+    const response = await fetch(base + "/v1/payments/gateways", {
+      method: "GET",
+      headers: { Authorization: "Bearer " + apiKey, Accept: "application/json" },
+      signal: AbortSignal.timeout(8000)
+    });
+    const channels = await readJson(response);
+    if (!response.ok || !Array.isArray(channels)) {
+      return json({ checkout_enabled: false, payouts_enabled: payouts, refunds_enabled: refunds,
+        payment_methods: [], currency: "GMD", provider: "ModemPay",
+        availability_error: "Payment channels could not be verified for this merchant account." });
+    }
+    const enabled = new Set(
+      channels
+        .filter((channel: any) => channel?.group === "wallet" && typeof channel?.tag === "string")
+        .map((channel: any) => channel.tag.toLowerCase())
+    );
+    const methods = ["wave", "qmoney", "afrimoney"].filter(method => enabled.has(method));
+    return json({ checkout_enabled: methods.length > 0, payouts_enabled: payouts, refunds_enabled: refunds,
+      payment_methods: methods, currency: "GMD", provider: "ModemPay" });
+  } catch {
+    return json({ checkout_enabled: false, payouts_enabled: payouts, refunds_enabled: refunds,
+      payment_methods: [], currency: "GMD", provider: "ModemPay",
+      availability_error: "Payment channels could not be verified for this merchant account." });
+  }
 });
