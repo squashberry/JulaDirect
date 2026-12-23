@@ -388,7 +388,12 @@
   async function share() {
     const product = current && current.product;
     const title = product ? product.title : document.title;
-    const shareUrl = product ? new URL("/product?id=" + encodeURIComponent(product.id), location.origin).href : location.href;
+    const shareTarget = product ? new URL("/product", location.origin) : new URL(location.href);
+    if (product) {
+      shareTarget.searchParams.set("id", product.id);
+      shareTarget.searchParams.set("jdshare", "preview-v2");
+    }
+    const shareUrl = shareTarget.href;
     const price = product && product.price != null ? " for " + JD.money(product.price, product.currency) : "";
     if (product && window.JDSharePreview) {
       await window.JDSharePreview.ensure({
