@@ -55,7 +55,7 @@ function safeImageUrl(value) {
     if (url.hostname === "res.cloudinary.com" &&
         !url.pathname.toLowerCase().startsWith("/jx9bpjdb/image/upload/juladirect/products/")) return "";
     // Only accept normal public Unsplash photo asset paths used by the current catalogue.
-    if (url.hostname === "images.unsplash.com" && !/^\\/photo-[a-z0-9-]+$/i.test(url.pathname)) return "";
+    if (url.hostname === "images.unsplash.com" && !url.pathname.startsWith("/photo-")) return "";
     return url.href;
   } catch {
     return "";
