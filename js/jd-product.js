@@ -99,7 +99,9 @@
     const seoDescription = (String(p.description || "").replace(/\s+/g, " ").trim().slice(0, 155)) ||
       p.title + " on JulaDirect, The Gambia's online marketplace.";
     const canonicalUrl = new URL("/product?id=" + encodeURIComponent(p.id), location.origin).href;
-    const socialImage = JD.safeUrl(imgs[0]) || "/JulaDirect%20Latest%20Fashion%20Styles-2.png";
+    const socialImage = window.JDSharePreview
+      ? window.JDSharePreview.url("product", p.id, p.updated_at || p.created_at || "")
+      : new URL("/api/share-preview/product/" + encodeURIComponent(p.id), location.origin).href;
     const setSeoMeta = (selector, attr, key, value) => {
       let node = document.querySelector(selector);
       if (!node) { node = document.createElement("meta"); node.setAttribute(attr, key); document.head.appendChild(node); }
@@ -318,7 +320,18 @@
          currently selected in this persistent pane. */
       if (token !== loadToken || requestedId !== id) return;
       if (!d.product) { current = null; notFound("This product is no longer available", "It may have been sold, removed or is awaiting review."); return; }
-      current = d; render(d);
+      current = d;
+      render(d);
+      if (window.JDSharePreview && d.product) {
+        window.JDSharePreview.ensure({
+          kind: "product",
+          id: d.product.id,
+          version: d.product.updated_at || d.product.created_at || "",
+          photo: d.images?.[0] || d.product.main_image || "",
+          title: d.product.title,
+          description: d.product.description || ""
+        }).catch(() => false);
+      }
       /* Verified local-language descriptions (Wolof / Mandinka / Fula), approved by a JulaDirect reviewer */
       (async () => {
         try {
@@ -377,6 +390,16 @@
     const title = product ? product.title : document.title;
     const shareUrl = product ? new URL("/product?id=" + encodeURIComponent(product.id), location.origin).href : location.href;
     const price = product && product.price != null ? " for " + JD.money(product.price, product.currency) : "";
+    if (product && window.JDSharePreview) {
+      await window.JDSharePreview.ensure({
+        kind: "product",
+        id: product.id,
+        version: product.updated_at || product.created_at || "",
+        photo: current.images?.[0] || product.main_image || "",
+        title: product.title,
+        description: product.description || ""
+      }).catch(() => false);
+    }
     JD.shareSheet({ title: title, text: "Take a look at " + title + price + " on JulaDirect:", url: shareUrl });
   }
 
