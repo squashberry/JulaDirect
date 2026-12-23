@@ -128,7 +128,7 @@
   async function loadSupplier(c, requestedId) {
     let result = await c.from("supplier_profiles").select("id,user_id,business_name,description,business_category,phone,whatsapp,location,logo_url,banner_url,is_verified,is_active,created_at,updated_at").eq("user_id",requestedId).eq("is_active",true).maybeSingle();
     if (!result.data && !result.error) {
-      result = await c.from("supplier_profiles").select("id,user_id,business_name,description,business_category,phone,whatsapp,location,logo_url,banner_url,is_verified,is_active,created_at").eq("id",requestedId).eq("is_active",true).maybeSingle();
+      result = await c.from("supplier_profiles").select("id,user_id,business_name,description,business_category,phone,whatsapp,location,logo_url,banner_url,is_verified,is_active,created_at,updated_at").eq("id",requestedId).eq("is_active",true).maybeSingle();
     }
     if (result.error) throw result.error;
     const supplier = result.data;
