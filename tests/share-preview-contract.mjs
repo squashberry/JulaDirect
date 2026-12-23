@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const [preview, productSeo, sellerSeo, panel] = await Promise.all([
+const [preview, productSeo, sellerSeo, panel, panelRoute] = await Promise.all([
   readFile("functions/api/share-preview/[kind]/[id].js", "utf8"),
   readFile("functions/product.js", "utf8"),
   readFile("functions/seller.js", "utf8"),
@@ -15,8 +15,10 @@ assert.match(preview, /format:\s*"jpeg"/,
   "Social preview output must be JPEG for broad crawler compatibility.");
 assert.match(preview, /width:\s*1200[\s\S]*height:\s*630/,
   "Social preview output must use the 1200x630 Open Graph aspect ratio.");
-assert.match(preview, /assets\/juladirect-share-panel\.svg/,
-  "Every generated preview must include the JulaDirect side panel.");
+assert.match(preview, /api\\/share-preview\\/panel/,
+  "Every generated preview must include the R2-backed JulaDirect side panel.");
+assert.match(panelRoute, /brand\\/juladirect-share-panel\\.png/);
+assert.match(panelRoute, /Content-Type", "image\\/png/);
 assert.match(preview, /product_images\?select=image_url/,
   "Product previews must fall back to the approved product gallery.");
 assert.match(preview, /banner_url[\s\S]*avatar_url/,
