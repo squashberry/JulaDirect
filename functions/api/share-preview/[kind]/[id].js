@@ -141,7 +141,7 @@ async function fetchRawImage(sourceUrl) {
 async function renderBrandedPreview(sourceUrl, requestUrl) {
   const panelUrl = new URL("/assets/juladirect-share-panel.svg", requestUrl).href;
   const response = await fetch(sourceUrl, {
-    headers: { Accept: "image/jpeg,image/png,image/webp" },
+    headers: { Accept: "image/jpeg" },
     redirect: "manual",
     signal: AbortSignal.timeout(12000),
     cf: {
@@ -164,7 +164,8 @@ async function renderBrandedPreview(sourceUrl, requestUrl) {
   });
   const type = (response.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
   if (!response.ok || type !== "image/jpeg") {
-    throw new Error("Branded preview transformation failed.");
+    throw new Error("Transform response: HTTP " + response.status + ", type " + (type || "missing") +
+      ", cf-ray " + (response.headers.get("cf-ray") || "n/a"));
   }
   const headers = new Headers(response.headers);
   headers.set("Content-Type", "image/jpeg");
