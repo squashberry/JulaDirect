@@ -58,15 +58,15 @@ assert.match(panel, /Jula/);
 assert.match(panel, /Direct/);
 assert.match(panel, /#4b9bff/i);
 
-assert.match(productSeo, /og:image:type" content="image\\/jpeg"/);
-assert.match(productSeo, /og:image:width" content="1200"/);
-assert.match(productSeo, /og:image:height" content="630"/);
-assert.match(sellerSeo, /og:image:type" content="image\\/jpeg"/);
-assert.match(sellerSeo, /og:image:width" content="1200"/);
-assert.match(sellerSeo, /og:image:height" content="630"/);
-assert.match(productSeo, /jdshare[^\\n]*preview-v2/);
-assert.match(sellerSeo, /jdshare[^\\n]*preview-v2/);
-assert.match(productShare, /searchParams\\.set\\("jdshare", "preview-v2"\\)/);
-assert.match(sellerShare, /searchParams\\.set\\("jdshare", "preview-v2"\\)/);
+assert.ok(productSeo.includes('og:image:type" content="image/jpeg"'));
+assert.ok(productSeo.includes('og:image:width" content="1200"'));
+assert.ok(productSeo.includes('og:image:height" content="630"'));
+assert.ok(sellerSeo.includes('og:image:type" content="image/jpeg"'));
+assert.ok(sellerSeo.includes('og:image:width" content="1200"'));
+assert.ok(sellerSeo.includes('og:image:height" content="630"'));
+assert.ok(productSeo.includes('url.searchParams.get("jdshare") === "preview-v2"'));
+assert.ok(sellerSeo.includes('url.searchParams.get("jdshare") === "preview-v2"'));
+assert.ok(productShare.includes('searchParams.set("jdshare", "preview-v2")'));
+assert.ok(sellerShare.includes('searchParams.set("jdshare", "preview-v2")'));
 
 console.log("PASS: branded product and seller social-preview contracts.");
