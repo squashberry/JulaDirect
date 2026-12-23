@@ -14,7 +14,8 @@
     "/admin/",
     "/admin/index.html",
     "/api/media/*",
-    "/api/share-preview/*"
+    "/api/share-preview/*",
+    "/api/admin/migrate-catalogue-images"
   ],
   "exclude": []
 }
