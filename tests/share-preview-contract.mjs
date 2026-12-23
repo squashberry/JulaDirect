@@ -26,6 +26,9 @@ assert.match(preview, /MAX_SOURCE_BYTES/,
   "Fallback source images must have a strict size limit.");
 assert.match(preview, /request\.method === "HEAD"/,
   "Existing preview HEAD checks must remain supported.");
+assert.match(preview, /status: 200,[\\s\\S]*?"Content-Type": "image\\/jpeg"/,
+  "HEAD requests must advertise an available JPEG instead of returning a missing-image status.");
+assert.doesNotMatch(preview, /status: matches \\? 200 : 204/);
 assert.match(preview, /sourceOnly/,
   "The browser preview builder must still be able to fetch the original photo.");
 assert.match(preview, /\["GET", "HEAD"\]/,
