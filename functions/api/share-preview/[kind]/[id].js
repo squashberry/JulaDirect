@@ -30,7 +30,6 @@ async function rest(path) {
   const response = await fetch(SUPABASE_URL + "/rest/v1/" + path, {
     headers: {
       apikey: SUPABASE_PUBLISHABLE_KEY,
-      Authorization: "Bearer " + SUPABASE_PUBLISHABLE_KEY,
       Accept: "application/json"
     },
     signal: AbortSignal.timeout(7000)
