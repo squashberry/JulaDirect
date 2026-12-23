@@ -97,8 +97,9 @@ export async function onRequest({ request, env, params }) {
       });
     }
 
+    const sourceOnly = new URL(request.url).searchParams.get("source") === "1";
     const object = await env.JULADIRECT_MEDIA.get(key);
-    if (object && requestedVersion && String(object.customMetadata?.version || "") === requestedVersion) {
+    if (!sourceOnly && object && requestedVersion && String(object.customMetadata?.version || "") === requestedVersion) {
       const headers = new Headers();
       object.writeHttpMetadata(headers);
       headers.set("ETag", object.httpEtag);
