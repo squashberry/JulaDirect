@@ -139,7 +139,7 @@ async function fetchRawImage(sourceUrl) {
 }
 
 async function renderBrandedPreview(sourceUrl, requestUrl) {
-  const panelUrl = new URL("/assets/juladirect-share-panel.svg", requestUrl).href;
+  const panelUrl = new URL("/api/share-preview/panel", requestUrl).href;
   const response = await fetch(sourceUrl, {
     headers: { Accept: "image/jpeg" },
     redirect: "manual",
