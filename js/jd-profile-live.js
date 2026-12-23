@@ -54,8 +54,8 @@
   async function loadSeller(c, sellerId) {
     const [profileResult, storeResult, productResult, reviewResult, followResult, websiteResult] = await Promise.all([
       c.from("public_profiles").select("id,first_name,last_name,avatar_url,region,area,business_name,seller_type,is_seller_verified,has_business_store").eq("id",sellerId).maybeSingle(),
-      c.from("stores").select("id,seller_id,name,description,category,logo_url,banner_url,location,phone,rating,total_sales,is_verified,is_active,created_at").eq("seller_id",sellerId).eq("is_active",true).maybeSingle(),
-      c.from("products").select("id,title,price,currency,category_id,stock,location,main_image,status,sales_count,delivery_available,created_at").eq("seller_id",sellerId).eq("status","approved").order("created_at",{ascending:false}).limit(60),
+      c.from("stores").select("id,seller_id,name,description,category,logo_url,banner_url,location,phone,rating,total_sales,is_verified,is_active,created_at,updated_at").eq("seller_id",sellerId).eq("is_active",true).maybeSingle(),
+      c.from("products").select("id,title,price,currency,category_id,stock,location,main_image,status,sales_count,delivery_available,created_at,updated_at").eq("seller_id",sellerId).eq("status","approved").order("created_at",{ascending:false}).limit(60),
       c.from("marketplace_reviews").select("id,product_id,buyer_id,rating,title,body,seller_reply,created_at").eq("seller_id",sellerId).eq("status","published").order("created_at",{ascending:false}).limit(30),
       c.rpc("seller_follow_summary",{p_seller:sellerId}),
       c.rpc("public_store_website",{p_seller:sellerId})
@@ -86,6 +86,7 @@
       name,
       avatar: store.logo_url || profile.avatar_url || "",
       cover: store.banner_url || "",
+      updatedAt: store.updated_at || store.created_at || "",
       website: site?.public_url || "",
       tagline: store.category || profile.seller_type || "JulaDirect seller",
       verified: !!(profile.is_seller_verified || store.is_verified),
@@ -125,7 +126,7 @@
   }
 
   async function loadSupplier(c, requestedId) {
-    let result = await c.from("supplier_profiles").select("id,user_id,business_name,description,business_category,phone,whatsapp,location,logo_url,banner_url,is_verified,is_active,created_at").eq("user_id",requestedId).eq("is_active",true).maybeSingle();
+    let result = await c.from("supplier_profiles").select("id,user_id,business_name,description,business_category,phone,whatsapp,location,logo_url,banner_url,is_verified,is_active,created_at,updated_at").eq("user_id",requestedId).eq("is_active",true).maybeSingle();
     if (!result.data && !result.error) {
       result = await c.from("supplier_profiles").select("id,user_id,business_name,description,business_category,phone,whatsapp,location,logo_url,banner_url,is_verified,is_active,created_at").eq("id",requestedId).eq("is_active",true).maybeSingle();
     }
@@ -148,6 +149,7 @@
       name:supplier.business_name,
       avatar:supplier.logo_url || profile.avatar_url || "",
       cover:supplier.banner_url || "",
+      updatedAt:supplier.updated_at || supplier.created_at || "",
       tagline:supplier.business_category||"Wholesale supplier",
       verified:!!supplier.is_verified,
       topRated:reviews.summary.count>=10 && reviews.summary.average>=4.8,
