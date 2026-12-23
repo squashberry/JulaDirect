@@ -1,5 +1,17 @@
 # JulaDirect pre-launch hardening register
 
+## Final merge and live routine cutover — 23 December 2026
+
+- [x] PR #10, the obsolete standalone COD-reserve feature PR, was closed; its `feat/cod-commission-reserve` branch was deleted. The already-applied COD-reserve migration and existing database objects were preserved, not replayed or removed.
+- [x] PR #37 was squash-merged into `main` as `75fbefbf70f6c18c6f96331edf82850221473e64`. GitHub reports no open JulaDirect PRs.
+- [x] The only migration from merged PR #37 that was not yet in the live ledger, `20261222247000_juladirect_routine_cutover.sql`, was applied successfully through the Supabase migration runner and recorded as live version `20261223010919`. The live ledger now contains 81 entries; no migration from the merged PR remains unapplied.
+- [x] Post-cutover live scans report zero Gambasket-named public routines or Gambasket references in public routine definitions, RLS policy names/expressions, public columns, or user trigger names/functions. The physical finance/payment tables are JulaDirect-named tables, not compatibility views.
+- [x] All 16 `juladirect_core_*` internal routines are `SECURITY DEFINER`, pinned to an empty `search_path`, and executable only by `service_role`; eight public JulaDirect wrapper/admin RPCs resolve to the renamed core routines.
+- [x] Financial data remained unchanged: 9 orders, 12 payment rows, 0 payment events, 0 seller-wallet ledger batches, 0 ledger entries and 0 COD-reservation rows before and after routine cutover. Existing COD order triggers remain attached to JulaDirect trigger functions.
+- [x] Cloudflare Pages deployed merge commit `75fbefb` to production successfully; `juladirect.com` is active and the `JULADIRECT_MEDIA` binding remains attached to the `juladirect-media` R2 bucket. Main-branch validation, Chromium smoke and Pages deployment checks passed.
+- [ ] This is a backend/source cutover, not launch approval. Payment/refund/payout flags remain disabled, the payout cron remains inactive, chat-media uploads remain disabled, and the remaining release gates below are still mandatory.
+
+
 This register is the release gate for the JulaDirect pre-launch rebuild. A source-code change is not considered deployed or verified until the target environment has been tested.
 
 ## Confirmed from the migration branch source
@@ -17,7 +29,7 @@ This register is the release gate for the JulaDirect pre-launch rebuild. A sourc
 
 - [x] **Gallery writes now use the same verified/active business-profile gate as the product row and R2 upload route.** The live tracked migration `20261223020000_juladirect_product_gallery_approval_gate` updates `product_images_owner_insert`, `product_images_owner_update` and `product_images_owner_delete`. Seller-owned gallery changes now require `juladirect_is_approved_business_user()`; admin access and the public gallery-read policy remain unchanged. The HTTPS image URL check remains in place.
 - [x] The seller product edit UI was confirmed to read and write the `product_images` gallery relation directly, so this closes a separate path that otherwise could add arbitrary HTTPS image URLs even when the main seller profile was no longer verified/active. No gallery rows or product rows were changed.
-- [x] Added `tests/product-gallery-approval-contract.mjs` and wired it into CI. A subsequent assertion-count correction is included in the latest branch commit; the newest CI run must pass before the test is marked fully verified.
+- [x] Added `tests/product-gallery-approval-contract.mjs` and wired it into CI. The corrected contract passed on the merged main-branch validation run.
 
 ## Public affiliate click-tracking abuse finding — 23 December 2026
 
@@ -30,11 +42,11 @@ This register is the release gate for the JulaDirect pre-launch rebuild. A sourc
 - [x] The migration preserves administrator and marketplace-worker update paths, listing moderation defaults, stock invariants, product ownership protections and existing product data. The live policy and trigger definitions were read back after migration; the helper is not executable by `anon` and is executable by `authenticated`.
 - [x] Live profile/role inspection found two active seller-role assignments without a verified, active seller profile. This was a real policy gap, not merely a UI concern. No seller accounts or product rows were changed by the migration.
 - [x] The only remaining SQL Advisor finding for an unpinned function path was removed by setting `public.gift_block_mutation()` to an empty `search_path` in the same migration.
-- [x] Added `tests/seller-profile-approval-contract.mjs` and wired it into the validation workflow. The updated workflow has not yet produced a confirmed successful GitHub Actions run.
+- [x] Added `tests/seller-profile-approval-contract.mjs` and wired it into the validation workflow. The merged main-branch validation run passed.
 - [x] **Remaining public SECURITY DEFINER search-paths and unnecessary anonymous execution grants were hardened live.** The tracked migration `20261223010000_juladirect_definer_acl_and_path_hardening` pins the remaining 23 functions to an empty `search_path`, removes anon/public execution from six trigger-only entrypoints, restricts four gift-card RLS helpers to authenticated users, restricts the authenticated food-order RPC, and keeps the compatibility admin shim authenticated-only.
 - [x] Post-migration catalog checks report **zero** public SECURITY DEFINER functions with `search_path=public`; the intended trigger-only and authenticated-only helpers have `anon_execute=false`, while authenticated execution remains enabled where needed.
 - [x] Supabase SQL Advisor findings fell from 231 to **213**: the mutable-search-path finding is gone, anonymous SECURITY DEFINER warnings fell from 21 to **9**, and authenticated SECURITY DEFINER warnings fell from 201 to **195**. The remaining nine anonymous findings are public-facing functionality / RLS helper paths and need individual product-contract review rather than blanket revocation.
-- [ ] A controlled authenticated buyer/seller/supplier/admin runtime test is still required; the Composio read-only SQL role cannot execute the authenticated-only approval helper, so the live check verified catalog definitions, grants and policies rather than impersonating an application session.
+- [ ] A controlled authenticated buyer/seller/supplier/admin runtime test is still required. The live database verification read back the authorization function, grants, trigger and RLS policies, but did not impersonate application sessions for end-to-end transaction flows.
 
 ## Static audit findings — 22 December 2026
 
@@ -42,7 +54,7 @@ This register is the release gate for the JulaDirect pre-launch rebuild. A sourc
 
 - [x] **ModemPay webhook event deduplication corrected.** It uses `ModemPay-Event-Id` or the envelope's top-level `id` when present; for standard account webhooks it hashes the exact signed raw body. It no longer uses `payload.id`, which identifies a charge and is reused across different event types.
 
-- [ ] **ModemPay webhook secret provenance must be verified.** The current checkout uses the standard account `/v1/payments` endpoint (no `ModemPay-Account` header and no per-payment `callback_url`), so `MODEMPAY_WEBHOOK_SECRET` must match the same account and mode's Developers → Webhooks endpoint. A platform webhook uses a separate `MODEMPAY_PLATFORM_WEBHOOK_SECRET` and is not the current checkout architecture.
+- [ ] **ModemPay webhook secret provenance must be verified.** The deployed standard-account webhook verifies HMAC-SHA-512 and both active webhook slugs share identical canonical JulaDirect handler code, but provider-dashboard confirmation of the exact account/mode endpoint secret and callback URL is still required.
 
 - [x] **ModemPay metadata contract mismatch corrected (temporary adapter).** Checkout/payout requests now send `juladirect_payment_id` / `juladirect_payout_id`; a JulaDirect RPC adapter maps those fields into the historical ledger routine's expected keys so signed webhooks can still reconcile the correct payment/payout. The adapter still calls the legacy ledger function and must be replaced when the physical finance schema/functions are renamed.
 
@@ -55,38 +67,37 @@ This register is the release gate for the JulaDirect pre-launch rebuild. A sourc
 These findings combine source-level review and live verification. Any remaining unchecked item is still a release blocker.
 
 - [ ] **Legacy Edge Function source still ships beside the JulaDirect copies.** The branch tree contains seven `supabase/functions/gambasket-*` directories and seven `supabase/functions/juladirect-*` directories for the same payment/delivery operations. Determine which slugs are deployed, compare implementations and secrets, then select one canonical set. Do not delete old deployed slugs until provider callbacks and scheduled callers are moved.
-- [ ] **The database migration is a compatibility layer, not a physical schema migration.** It creates three JulaDirect views over Gambasket finance tables and wrappers over Gambasket routines. This does not satisfy the requested final-state removal of legacy backend identity.
-- [x] **Migration-ledger mechanism verified.** Six missing tracked migrations were applied through the supported Supabase migration runner, which recorded version, name and idempotency metadata. The ledger still has historical one-off rows and one superseded COD-only source migration that need final reconciliation.
+- [x] **Physical finance and routine cutover completed.** The finance/payment objects are physical JulaDirect tables (not compatibility views). The tracked routine-cutover migration was applied; live scans now find zero public Gambasket-named routine names/bodies, policy expressions/names, column names, or trigger names/functions. The public `is_gambasket_admin` shim was also removed.
+- [x] **Migration-ledger mechanism verified.** All migrations required by merged PR #37 are recorded through the supported Supabase migration runner. The final routine cutover is recorded as `juladirect_routine_cutover_20261222247000` (live version `20261223010919`). The live ledger now has 81 entries; the repository has 80 SQL migration files. Historical one-off seed entries and older recorded version/name aliases still need a documentary one-to-one reconciliation, but no migration from the merged PR remains unapplied.
 - [ ] **Seller plan authorization needs a server-side review.** `js/seller.js` treats `seller.role === "seller"` or `seller.role === "admin"` as sufficient for an active plan, independently of plan status. The browser check is not an authorization boundary; every product, pricing, promotion and seller-management write must enforce the intended approval/plan rules in trusted backend code.
 - [ ] **Legacy browser identities remain in runtime code.** Multiple modules still depend on `window.GamBasketAuth`, `window.GamBasketGuard`, `window.GamBasketSeller` and Gambasket local-storage/event names. The config file still exports temporary Gambasket aliases. These must be migrated together across JS, HTML and CSS; do not remove the aliases until every page and inline script uses the JulaDirect contract.
 - [x] **JulaDirect payment/delivery runtime identifiers are being normalized.** The canonical JulaDirect functions and SquashberryPro store bridge use JulaDirect-named routes and metadata. `JULADIRECT_CRON_SECRET` and `JULADIRECT_OTP_PEPPER` still need to be provisioned before enabling the new cron/OTP flows; existing Gambasket-named secrets have not been rotated or deleted.
 - [ ] **Checkout and affiliate modules still use Gambasket-named browser globals and persistence keys.** The checkout source calls `window.GamBasketAffiliate`; the affiliate module uses `gambasket_affiliate_*` storage keys. Rename the affiliate API and storage contract across all callers before removing compatibility aliases.
-- [ ] **The function-wrapper migrations have not been exercised against the live catalog.** Validate overloaded routines, defaults, return types, SECURITY DEFINER ownership/search paths, grants, trigger definitions, and dependencies in a disposable database before considering the generated wrappers safe.
+- [x] **The final routine-cutover migration was applied and verified against the live catalog.** Sixteen internal `juladirect_core_*` routines are pinned to an empty `search_path` and executable only by `service_role`; eight public JulaDirect wrapper/admin RPCs resolve to the renamed core routines. The post-migration scan found zero residual Gambasket routine names or body references. [ ] Authenticated end-to-end order, delivery, refund and payout tests remain required.
 
-## Live backend inventory — read-only inspection completed 22 December 2026
+## Live backend inventory — post-cutover verification completed 23 December 2026
 
 The connected JulaDirect Supabase project was successfully inspected through the active Supabase connection. This supersedes the earlier blocker note that said all Supabase inspection was unavailable.
 
-- [x] Fresh live catalog snapshot using the current application-schema filter: 119 relations, 285 routines, 170 RLS policies, 61 non-internal triggers and 77 recorded migrations. Counts differ from the earlier broader inventory because system/extension schemas are excluded in this query.
-- [x] The three physical finance tables are now `public.juladirect_finance_settings`, `public.juladirect_payments` and `public.juladirect_payment_events`. They are physical tables, not compatibility views.
-- [x] The three JulaDirect finance views have `security_invoker=true`; the underlying finance tables have RLS enabled.
+- [x] Final post-cutover scans cover the public relation, routine, policy, column and trigger catalogs. No public Gambasket-named finance/payment objects, routine definitions, RLS policy expressions/names, columns, or trigger names/functions remain. The three finance/payment objects are physical JulaDirect tables.
+- [x] The three physical finance tables are `public.juladirect_finance_settings`, `public.juladirect_payments` and `public.juladirect_payment_events`; the temporary compatibility views were removed by the physical rename migration. The base tables retain RLS and their intended owner/service grants.
 - [x] The finance-settings table currently exposes only the commission rate, seller release window, refund provider window and timestamps; the all-authenticated read policy does not expose provider credentials in this table.
-- [x] The JulaDirect migration records `20261222230000`, `20261222233000`, `20261222234500`, plus nine newly applied migrations for admin analytics, voice-note review, SECURITY DEFINER hardening, ModemPay metadata reconciliation, refund-event manual review, private chat media, product-image bucket retirement, admin-policy cutover and physical finance-table rename.
-- [x] The live catalog still contains legacy Gambasket-named routine families. After the finance-table rename, 69 public routines still contain some Gambasket identifier; none directly call the old admin helper or reference the old finance-table names. Many JulaDirect wrappers still forward to legacy implementations.
-- [x] The admin-helper cutover rewrote all direct `is_gambasket_admin()` calls in policies and stored routines. Live verification reports zero policy calls and zero routine calls; the old function remains only as a forwarding shim.
-- [x] The public function catalog contains 112 definitions whose function body includes Gambasket identifiers. PL/pgSQL body dependencies are not all represented in `pg_depend`; a rename must therefore use source/definition scans, not dependency catalog output alone.
-- [x] All 7 legacy Gambasket payment/delivery Edge Function slugs and 7 JulaDirect counterparts remain ACTIVE. Both webhook slugs now run the same canonical JulaDirect handler; other legacy slugs remain until their callers and provider URLs are verified.
+- [x] The live migration ledger contains 81 records. It includes the earlier JulaDirect backend, analytics, voice-note, refund, chat-media, storage, admin-policy and physical finance migrations, plus seller-profile, definer/ACL, gallery-approval and final routine-cutover migrations. The last entry is `juladirect_routine_cutover_20261222247000` / `20261223010919`.
+- [x] The final routine-cutover migration renamed the 16 remaining legacy business/internal implementations to `juladirect_core_*`, normalized stored routine call sites and policy references, and removed 12 unused legacy helpers. Final catalog verification reports zero public routine names or definitions containing Gambasket identifiers.
+- [x] The admin-helper cutover and final routine cutover removed `is_gambasket_admin()`. Live verification reports no function by that name and zero RLS policy expressions or public routine definitions containing Gambasket admin references.
+- [x] The final post-cutover public routine-definition scan reports zero functions containing Gambasket identifiers. The migration used routine-definition scans in addition to catalog dependency checks.
+- [ ] Legacy Supabase Edge Function slugs remain deployed beside the canonical JulaDirect slugs. Both webhook slugs are ACTIVE, `verify_jwt=false`, and run identical canonical JulaDirect webhook source; scheduled/other legacy endpoints still require caller, Vault-secret and provider-callback reconciliation before retirement.
 - [x] Revalidated the live JulaDirect and legacy ModemPay webhook deployments: both are ACTIVE with `verify_jwt=false`; both validate the raw body using HMAC-SHA-512 in code. The public webhook must not require Supabase JWT because ModemPay signs the callback.
 - [ ] Confirm the configured `MODEMPAY_WEBHOOK_SECRET` belongs to the exact provider webhook endpoint. If this is a platform endpoint, confirm the platform webhook signing secret rather than assuming the business webhook secret.
 - [x] The deployed `juladirect-cloudinary-signature` endpoint was replaced with a JWT-protected HTTP 410 retirement response. JulaDirect's active media path is R2; this old signing endpoint must not be used.
 - [x] The deployed `juladirect-demo-seed` endpoint already returns HTTP 410 and does not seed demo data.
 
 ### Remaining live cutover work
-- [ ] Inventory and replace every one of the 78 policies that still references Gambasket admin helpers or legacy storage policy labels.
-- [ ] Replace the 112 function bodies containing Gambasket identifiers with canonical JulaDirect implementations; do not rely on wrapper names that simply forward to old routines.
+- [x] Live RLS policy-name/expression scan: zero Gambasket references remain.
+- [x] Live public routine-name/definition scan: zero Gambasket references remain; 16 internal JulaDirect core routines are service-role-only and eight public JulaDirect wrappers point to those canonical core routines.
 - [x] Rebuilt the physical finance-table names in place. Post-migration checks confirm 1 finance-settings row, 12 payment rows and 0 payment-event rows, with all three foreign keys to payments intact, all 170 RLS policies present, and no remaining stored-routine or policy reference to the old finance-table names.
 - [ ] Reconcile the seven old and seven new deployed Edge Function slugs against provider callback URLs, cron schedules and frontend callers. Remove old slugs only after the new contracts are verified.
-- [ ] Inventory Supabase Storage buckets and policies, including the legacy `product-images` bucket, and prove no JulaDirect code still depends on them before removal.
+- [x] Removed the empty legacy `product-images` bucket (zero objects and no product references). The live bucket inventory now includes private `chat-media`, `verification-documents` and `voice-notes`, plus public `food-media`, `gift-media` and `site-banners`. [ ] Continue the bucket-specific policy and access audit before launch.
 - [ ] Inspect and deliberately rotate/revoke test sessions at the final cutover; do not invalidate sessions until the new Auth URLs, recovery flow and account setup have been tested.
 
 ### Additional media privacy finding — 22 December 2026
@@ -116,7 +127,7 @@ The connected JulaDirect Supabase project was successfully inspected through the
 
 ### Live financial lockdown and data baseline — 22 December 2026
 
-- [x] Paused the live five-minute cron job `gambasket-financial-worker` (job ID 1). It remains inactive during the rebuild.
+- [x] Paused the live five-minute financial cron job (job ID 1); it remains inactive. **Do not reactivate it:** the stored command still calls the old `gambasket_payouts_worker_url` and `x-gambasket-cron-secret`. A new JulaDirect worker URL/secret and schedule must be configured and verified first.
 - [x] Created the ModemPay checkout, payout and refund feature-disable secrets with value `false`. Canonical checkout, payout and refund Edge Functions check these flags and fail closed.
 - [x] Renamed the three physical finance tables and all table-local constraints/indexes to JulaDirect names. The three compatibility views were removed; the physical tables retained RLS, owner and base-table grants.
 - [x] Baseline counts remain: 9 orders, 12 payment rows (7 failed, 5 pending), 0 payment-event rows, 0 seller-wallet ledger batches and 0 seller-wallet ledger entries. The pending payment rows date from 23 and 25 November 2026; they must be reconciled before any cleanup. No payment/order/ledger data was changed by the physical rename.
@@ -124,11 +135,11 @@ The connected JulaDirect Supabase project was successfully inspected through the
 - [x] Verified `admin_analytics_report(integer)` and `ops_product_voice_notes(uuid)` now exist in the live catalog.
 - [x] Verified the six banner/popup admin RPCs now have an empty `search_path`.
 - [x] Verified the live JulaDirect ModemPay charge and payout adapter definitions translate `juladirect_payment_id` / `juladirect_payout_id` into the historical ledger's expected metadata keys. These remain temporary adapters over legacy finance routines.
-- [x] The standard business webhook's `charge.refunded` event is now captured in `gambasket_payment_events` and returned as manual-review-required; the handler deliberately changes no payment status or seller-wallet ledger entry. A rollback-only runtime test confirmed the helper's unmatched path without persisting test data.
+- [x] The standard business webhook's `charge.refunded` event is recorded in `public.juladirect_payment_events` and returned as manual-review-required; the handler deliberately changes no payment status or seller-wallet ledger entry. Refund amounts/cases still require manual reconciliation.
 - [ ] Automated refund settlement still needs a provider refund identifier/case mapping and partial-refund reconciliation. `chargeback.created` is a platform-webhook event and is outside the current standard account webhook integration.
 - [x] Verified all three payment kill-switch secret names exist in the live Edge Function environment; values were not exposed during verification.
 - [x] Verified both canonical and legacy ModemPay webhook slugs remain ACTIVE with JWT verification disabled and the same canonical handler deployed. Both reject unsigned test requests with HTTP 401. Do not retire the legacy webhook until the provider callback URL and pending payment reconciliation are confirmed.
-- [ ] The Cloudflare Pages migration build is preview-only. The Pages project's production branch remains `main`; no migration branch has been merged or promoted to the custom production domain.
+- [x] Cloudflare Pages production now tracks `main` and deployed merge commit `75fbefbf70f6c18c6f96331edf82850221473e64` successfully on 23 December 2026. The active `juladirect.com` domain and `JULADIRECT_MEDIA` → `juladirect-media` R2 binding were confirmed.
 - [ ] The ModemPay webhook secret's provenance still needs confirmation against the exact endpoint configured in the provider dashboard. Do not rename or rotate it until provider-side coordination is complete.
 
 ## Not yet verified — mandatory before release
@@ -136,7 +147,7 @@ The connected JulaDirect Supabase project was successfully inspected through the
 - [ ] **Automated refund reconciliation remains incomplete.** Standard `charge.refunded` notifications are now durably recorded for manual review, but they do not yet map each provider refund to an approved refund case or safely reconcile partial amounts. Refunds remain disabled. If JulaDirect later moves to ModemPay Platforms, implement the separate `refund.created` and `chargeback.created` platform events as a distinct integration.
 
 ### 1. Live Supabase state
-- [ ] Finish migration-ledger reconciliation: 77 live migration rows versus 76 tracked SQL files. One older tracked COD-only checkout migration is intentionally superseded by the later online-payment-only migration; the live ledger also contains a one-off homepage demo seed and a historical financial-worker schedule migration with no corresponding tracked SQL file.
+- [x] No unapplied migration from merged PR #37 remains. The live migration ledger contains 81 entries after applying the routine cutover; `main` contains 80 SQL migration files. Historical one-off seed and recorded-version aliases remain a documentation/reconciliation item; the superseded COD-only checkout source migration must not be replayed.
 - [ ] Inventory all schemas, tables, views, materialized views, sequences, enums, domains, extensions and foreign keys.
 - [ ] Inventory every function/procedure overload, owner, SECURITY DEFINER flag, fixed search path, execute grant and dependency.
 - [ ] Inventory all triggers and verify each trigger still points to the intended routine.
@@ -197,8 +208,9 @@ The connected JulaDirect Supabase project was successfully inspected through the
 - [ ] Confirm builder and publisher responsibilities are clearly separated in UI, database and API contracts.
 
 ### 8. Release engineering
-- [x] JavaScript syntax, critical static contracts, 12 canonical JulaDirect Edge Function type checks, route checks, and security contracts passed in GitHub Actions on the latest verified validation run.
-- [ ] Finish browser/Playwright smoke tests and authenticated buyer/seller/courier/admin end-to-end tests.
+- [x] JavaScript syntax, critical static contracts, 12 canonical JulaDirect Edge Function type checks, route checks, and security contracts passed on the merged `main` commit.
+- [x] Main-branch Chromium browser smoke test and Cloudflare Pages production deployment checks passed after merge.
+- [ ] Run authenticated buyer/seller/supplier/courier/admin end-to-end transaction tests.
 - [ ] Run authenticated buyer/seller/courier/admin end-to-end tests against a controlled test environment.
 - [ ] Run deployed-site smoke tests on `https://juladirect.com`.
 - [ ] Test backup restoration, rollback and recovery from a failed migration.
@@ -208,7 +220,10 @@ The connected JulaDirect Supabase project was successfully inspected through the
 
 ## Current execution blockers
 
-- [x] **Live Supabase read/write access verified in this session.** Read-only catalog inspection and four tracked migrations were successfully applied using the supported migration runner. No physical finance tables or financial rows were renamed, deleted or reset.
-- The repository branch contains JulaDirect compatibility views and wrapper functions, but the underlying historical Gambasket schema is not yet proven to be fully renamed.
-- The source tree contains historical Gambasket Edge Function directories and legacy identifiers in runtime code. Their deployed status and live consumers must be checked before removal.
-- The branch has not been merged into `main`; a migration pull request must remain unmerged until the live backend, tests and deployment are verified.
+- [x] **Live Supabase access and tracked migration execution verified.** The final pending routine-cutover migration was applied successfully and recorded as `20261223010919`; the live ledger now contains 81 entries.
+- [x] **Physical finance and public routine cutover verified.** Public relation, routine, policy, column and trigger scans show no Gambasket-named database objects or routine-body references. All 16 `juladirect_core_*` routines are service-role-only with an empty `search_path`.
+- [x] **Merge and production deployment verified.** PR #37 is merged into `main` (`75fbefb`); PR #10 is closed and its `feat/cod-commission-reserve` branch deleted. Cloudflare production and main-branch CI/browser smoke checks passed.
+- [ ] **Legacy Edge Function cleanup remains open.** Old slugs still coexist with canonical JulaDirect slugs; confirm provider callback URLs, cron consumers and secrets before retiring them.
+- [ ] **Browser identity cleanup remains open.** Legacy `GamBasket*` globals, affiliate storage keys and related event names still require a coordinated frontend migration.
+- [ ] **Financial worker remains paused.** Cron job 1 still references the old Gambasket URL/header/secret; provision and verify the JulaDirect worker secrets and endpoint before replacing the schedule.
+- [ ] **Other release blockers remain.** Reconcile the 12 payment rows, verify ModemPay endpoint-secret provenance and refund/partial-refund behavior, implement server-side affiliate click abuse protection, implement participant-authorized private chat-media delivery, run authenticated transaction tests, and prove backup/restore and rollback.
