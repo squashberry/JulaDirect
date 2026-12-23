@@ -3,6 +3,7 @@ const FALLBACK_KEY = "sb_publishable_LYlQsw2QbUqUTPcrYiTAtg_6hwDQ92Z";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const MAX_BYTES = 5 * 1024 * 1024;
 const ROOT = "https://juladirect.com";
+const SYSTEM_OWNER_ID = "00000000-0000-4000-8000-000000000000";
 
 function json(body, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -39,16 +40,16 @@ function sourceAllowed(value, allowedHosts) {
         );
       const filename = segments[segments.length - 1] || "";
       const dot = filename.lastIndexOf(".");
-      const sourceId = filename.startsWith("item-") ? filename.slice(5, dot) : "";
+      const basename = filename.slice(0, dot);
       const extension = filename.slice(dot + 1).toLowerCase();
-      if (!folderMatches || !UUID.test(sourceId) || !["jpg", "jpeg", "png", "webp"].includes(extension)) return null;
+      if (!folderMatches || !/^[a-z0-9][a-z0-9_-]{0,119}$/i.test(basename) ||
+          !["jpg", "jpeg", "png", "webp"].includes(extension)) return null;
     }
     return url;
   } catch {
     return null;
   }
 }
-
 function imageType(bytes, declared) {
   const b = new Uint8Array(bytes.slice(0, 12));
   const jpeg = b.length >= 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff;
@@ -97,11 +98,12 @@ export async function onRequestPost({ request, env }) {
     const results = [];
 
     for (const product of products) {
-      if (!UUID.test(String(product.id || "")) || !UUID.test(String(product.seller_id || ""))) {
+      if (!UUID.test(String(product.id || "")) || (product.seller_id && !UUID.test(String(product.seller_id)))) {
         results.push({ id: product.id || null, ok: false, error: "Invalid listing or seller identifier." });
         continue;
       }
 
+      const ownerId = product.seller_id || SYSTEM_OWNER_ID;
       const current = String(product.main_image || "");
       if (current.startsWith(ROOT + "/api/media/")) {
         results.push({ id: product.id, ok: true, skipped: true, url: current });
@@ -130,7 +132,7 @@ export async function onRequestPost({ request, env }) {
         const type = imageType(bytes, declared);
         if (!type) throw new Error("Image bytes do not match their declared format.");
 
-        const objectKey = "products-" + product.seller_id + "-" + product.id + "." + type.ext;
+        const objectKey = "products-" + ownerId + "-" + product.id + "." + type.ext;
         await env.JULADIRECT_MEDIA.put("products/" + objectKey, bytes, {
           httpMetadata: {
             contentType: type.mime,
@@ -139,7 +141,7 @@ export async function onRequestPost({ request, env }) {
           customMetadata: {
             purpose: "juladirect-product-image-migration",
             productId: product.id,
-            sellerId: product.seller_id
+            sellerId: product.seller_id || "system"
           }
         });
 
