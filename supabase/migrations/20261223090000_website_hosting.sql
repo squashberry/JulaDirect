@@ -58,8 +58,8 @@ alter table public.website_hosting_reserved_subdomains enable row level security
 -- Sellers read ONLY their own rows. All writes go through the edge function with the service role, which enforces status transitions.
 create policy hosting_submissions_owner_read on public.website_hosting_submissions for select to authenticated using (seller_id = auth.uid());
 create policy hosting_events_owner_read on public.website_hosting_events for select to authenticated using (exists (select 1 from public.website_hosting_submissions s where s.id = submission_id and s.seller_id = auth.uid()));
--- versions and reserved names: no client policy at all (service role only).
-revoke all on public.website_hosting_submissions, public.website_hosting_versions, public.website_hosting_events, public.website_hosting_reserved_subdomains from anon;
-revoke insert, update, delete on public.website_hosting_submissions, public.website_hosting_versions, public.website_hosting_events from authenticated;
+-- Remove inherited/default client grants. Sellers receive only SELECT on their own submission and event rows.
+revoke all on public.website_hosting_submissions, public.website_hosting_versions, public.website_hosting_events, public.website_hosting_reserved_subdomains from PUBLIC, anon, authenticated;
+grant select on public.website_hosting_submissions, public.website_hosting_events to authenticated;
 
 -- Storage: create a PRIVATE bucket `website-hosting` (public = false) with NO anon or authenticated policies. Uploads use signed upload URLs issued by the function.
