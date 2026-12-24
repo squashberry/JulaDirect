@@ -79,6 +79,7 @@
       { k: "popups", t: "Popups & promos", i: "popup", href: "popups.html", full: true },
       { k: "business-growth", t: "Growth tools", i: "chart", page: "business-growth" },
       { k: "websites", t: "Business websites", i: "globe", page: "websites" },
+      { k: "hosting", t: "Website hosting", i: "globe", href: "hosting.html" },
       { k: "affiliates", t: "Affiliate programme", i: "link", href: "affiliates.html" }
     ] },
     { t: "System", items: [

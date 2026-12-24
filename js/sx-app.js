@@ -421,9 +421,9 @@
     toast("Downloaded " + a.download, "good");
   }
   SX.ui = { pill, csv, openDrawer, closeDrawer, state, D, esc, num, money, ago, dayTime, label, safeUrl, thumb, hydrate, skel, empty, ask, toast, errMsg, $, $$ };
-  const MORE_ROUTES = ["messages", "store", "website", "delivery", "settings", "add", "payouts", "help"];
+  const MORE_ROUTES = ["messages", "store", "website", "website-classic", "delivery", "settings", "add", "payouts", "help"];
   /* Jelly direction follows the rail order; anything that is not a rail tab arrives from the right. */
-  const TAB_ORDER = ["overview", "orders", "products", "customers", "reviews", "earnings", "messages", "store", "website", "payouts", "delivery", "settings"];
+  const TAB_ORDER = ["overview", "orders", "products", "customers", "reviews", "earnings", "messages", "store", "website", "website-classic", "payouts", "delivery", "settings"];
   function jellyDir(from, to) {
     const a = TAB_ORDER.indexOf(from), b = TAB_ORDER.indexOf(to);
     return a < 0 || b < 0 || a === b ? "right" : b < a ? "left" : "right";

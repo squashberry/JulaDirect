@@ -54,7 +54,7 @@
     ],
     messages: [["chat", "Messages", "Chat with buyers about their orders. Answer quickly. Buyers who get replies within a few hours order more."]],
     store: [["store", "Store profile", "Your name, logo and location appear on every listing. A complete profile earns more trust."]],
-    website: [["globe", "Business website", "Turn your store into a shareable web page for WhatsApp and social media."]],
+    website: [["globe", "Business website", "Build a website in SquashberryPro. JulaDirect reviews it and hosts it on your own juladirect.com address."]],
     delivery: [["truck", "Pickup & delivery", "Set where couriers collect from and how buyers can receive their order."]],
     settings: [["gear", "Settings", "Notifications, your account details and security."]]
   };

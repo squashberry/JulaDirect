@@ -112,6 +112,10 @@
   const PAL = ["blue", "green", "purple"];
 
   SX.register("website", "Business website", async function (el) {
+    await window.JDHostingSeller.mount(el, { classicHref: "#/website-classic", returnTo: new URLSearchParams(location.search).get("return_to") || "/builder" });
+  });
+  /* The older one-page JulaDirect website builder (business_websites). Kept as it was, reachable from the hosting dashboard. */
+  SX.register("website-classic", "Classic website", async function (el) {
     el.innerHTML = skel(2);
     const { data: sites, error } = await client().from("business_websites").select("*").eq("user_id", uid()).order("created_at", { ascending: false });
     if (error) throw error;
