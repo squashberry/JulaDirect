@@ -90,7 +90,7 @@
 
         <div class="quick-sell-info">
             <strong>How delivery and JulaDirect Stations work</strong>
-            <p>Buyers choose delivery or an available JulaDirect Station during checkout. Station choices are loaded from the live station list. When a buyer selects a station, use the order details to prepare the item and take it to that station. You do not choose a station while creating your listing.</p>
+            <p>You choose how you will hand the item over: drop it at your selected JulaDirect Station for JulaDirect to handle the onward leg, or deliver directly yourself. Buyers independently choose any available station for collection or home delivery at checkout. If their station differs from your handover station, JulaDirect coordinates the inter-station transfer.</p>
             <p>Every Quick Sell item is checked by the marketplace team and stays hidden from public shoppers until approved.</p>
         </div>
 
@@ -144,6 +144,15 @@
                 Item location
                 <input id="quickSellLocation" maxlength="120" required value="Greater Banjul" placeholder="e.g. Serrekunda, Kanifing">
             </label>
+            <section class="quick-sell-info" style="display:grid;gap:12px;">
+                <strong>How will you hand over this item?</strong>
+                <label><input type="radio" name="quickSellHandoverMethod" value="station_dropoff" checked> Drop it at a JulaDirect Station. JulaDirect handles onward transfer or delivery.</label>
+                <label><input type="radio" name="quickSellHandoverMethod" value="seller_direct"> Deliver directly myself. If the buyer chooses a station, I take it to that station; if they choose home delivery, I deliver to their address.</label>
+                <label id="quickSellHandoverStationWrap">Your handover station
+                    <select id="quickSellHandoverStation" required><option value="">Loading available stations…</option></select>
+                </label>
+                <small id="quickSellHandoverHelp">This is your handover station, not the buyer's collection station. Buyers choose their own station or home delivery at checkout.</small>
+            </section>
             <div id="quickSellAttributes" class="product-attributes-form" aria-live="polite"></div>
             <label>
                 Product photos (required, 1–8 photos)
