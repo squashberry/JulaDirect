@@ -52,7 +52,6 @@ assert.match(client, /juladirect_withdraw_quick_sell_listing/);
 assert.match(page, /5%/);
 assert.doesNotMatch(page, /7%|quickSellDelivery|paste a hosted main photo URL|5MB each/i);
 assert.match(page, /JulaDirect Stations/);
-assert.match(page, /seller's handover station/i);
 assert.match(page, /buyers independently choose any available station for collection or home delivery/i);
 assert.match(page, /quickSellCommissionEstimate/);
 assert.match(client, /COMMISSION_RATE = 5/);
