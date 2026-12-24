@@ -10,9 +10,11 @@
   const keep = m => { try { localStorage.setItem(KEY(), JSON.stringify(m.slice(-40))); } catch (e) { /* private window */ } };
   const ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8zM18.5 15l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>';
 
+  // The current JulaDirect schema has no seller-level plan assignment column/table.
+  // Do not issue a query for the nonexistent stores.plan_key column or infer a paid entitlement.
+  // Keep the safe Quick Sell default until subscription assignments are implemented server-side.
   async function planKey() {
-    try { const { data } = await D.client().from("stores").select("plan_key").eq("seller_id", D.user().id).maybeSingle(); return (data && data.plan_key) || "quick_sell"; }
-    catch (e) { return "quick_sell"; }
+    return "quick_sell";
   }
   const fmt = t => {
     const safe = esc(t || "").replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>");
