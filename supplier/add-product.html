@@ -189,6 +189,18 @@
                                 </label>
                                 <small id="sellerHandoverHelp" role="status" aria-live="polite">Select the station where you will drop off orders. This does not restrict the buyer's station choice.</small>
                             </section>
+                            <section class="product-delivery-option" id="deliveryPayerSection" style="display:grid;gap:12px;padding:16px;border:1px solid var(--border);border-radius:12px;">
+                                <div><strong>Who pays for delivery?</strong><small style="display:block;margin-top:5px;">Choose whether you cover delivery or the buyer pays the delivery fee at checkout.</small></div>
+                                <label style="display:flex;gap:10px;align-items:flex-start;">
+                                    <input type="radio" name="deliveryPayer" value="seller" checked>
+                                    <span><strong>I'll cover delivery — Free delivery for buyers</strong><small style="display:block;">Buyers see FREE DELIVERY at checkout. The actual route-based delivery cost is deducted from your seller settlement. Offering free delivery can make your listing more attractive and encourage more buyers to complete their purchase.</small></span>
+                                </label>
+                                <label style="display:flex;gap:10px;align-items:flex-start;">
+                                    <input type="radio" name="deliveryPayer" value="buyer">
+                                    <span><strong>Buyer pays delivery</strong><small style="display:block;">JulaDirect calculates one delivery fee from the selected route. Buyers see one delivery-fee amount at checkout.</small></span>
+                                </label>
+                                <small id="deliveryPayerNotice" role="status" aria-live="polite">Important: if JulaDirect has no suitable nearby station, or available stations are too far away, and you are asked to deliver directly to the buyer, the applicable delivery amount will be settled to you. We will show this clearly on the order before you accept it.</small>
+                            </section>
                             <div id="productAttributes" class="product-attributes-form" aria-live="polite"></div>
 
                             <div>
@@ -384,6 +396,9 @@
                     } else {
                         selectedImageUrls = [data.main_image || data.image].filter(Boolean);
                     }
+                    const savedDeliveryPayer = data.delivery_payment_responsibility || "seller";
+                    const savedDeliveryRadio = document.querySelector('input[name="deliveryPayer"][value="' + savedDeliveryPayer + '"]');
+                    if (savedDeliveryRadio) savedDeliveryRadio.checked = true;
                     const savedHandoverMethod = data.seller_handover_method || "seller_direct";
                     const savedHandoverRadio = document.querySelector('input[name="sellerHandoverMethod"][value="' + savedHandoverMethod + '"]');
                     if (savedHandoverRadio) savedHandoverRadio.checked = true;
@@ -456,6 +471,7 @@
                     stock: Number(document.getElementById("pStock").value),
                     location: document.getElementById("pLocation").value.trim(),
                     delivery_available: true,
+                    delivery_payment_responsibility: document.querySelector('input[name="deliveryPayer"]:checked')?.value || "seller",
                     seller_handover_method: document.querySelector('input[name="sellerHandoverMethod"]:checked')?.value || "station_dropoff",
                     seller_handover_station_id: document.getElementById("sellerHandoverStation").value || null,
                     description: document.getElementById("pDescription").value.trim(),
