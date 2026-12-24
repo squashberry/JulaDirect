@@ -47,11 +47,12 @@
     const listingTitle = String(listing?.title || "Your Quick Sell item").slice(0, 120);
     const listingStatus = String(listing?.status || "pending_review").toLowerCase();
     title.textContent = listingTitle;
+    existingPanel.dataset.listingId = String(listing?.id || "");
     heading.textContent = success ? "Your item has been submitted" : "You already have an active listing";
 
     if (listingStatus === "approved") {
       state.textContent = "Live on the JulaDirect marketplace";
-      note.textContent = "Your item is available to buyers. Once it sells and stock reaches zero, you can list another personal item.";
+      note.textContent = "Your item is available to buyers. Once it sells, or you withdraw it before an order is placed, you can list another personal item.";
       link.hidden = false;
       link.href = "product.html?id=" + encodeURIComponent(listing.id);
       link.textContent = "View your live listing";
@@ -62,12 +63,57 @@
       link.removeAttribute("href");
     } else {
       state.textContent = success ? "Pending marketplace review" : "Pending marketplace review";
-      note.textContent = "Your item stays hidden from public shoppers until the marketplace team approves it. You can submit another personal item after this listing sells or leaves the active review process.";
+      note.textContent = "Your item stays hidden from public shoppers until approved. You can withdraw it while it has no order history, then submit another personal item.";
       link.hidden = true;
       link.removeAttribute("href");
     }
+    const withdrawButton = $("quickSellWithdraw");
+    if (withdrawButton) withdrawButton.hidden = !listing?.id;
+    const withdrawStatus = $("quickSellWithdrawStatus");
+    if (withdrawStatus) withdrawStatus.textContent = "";
     if (success) setStatus("Submission complete. Your Quick Sell listing is awaiting marketplace review.", "success");
   }
+
+  $("quickSellWithdraw")?.addEventListener("click", async () => {
+    const listingId = $("quickSellExistingLink")?.href
+      ? new URL($("quickSellExistingLink").href).searchParams.get("id")
+      : document.querySelector("#quickSellExisting")?.dataset.listingId;
+    if (!listingId) {
+      setStatus("The listing ID could not be verified. Reload this page and try again.", "error");
+      return;
+    }
+    if (!window.confirm("Withdraw this Quick Sell item? It will no longer appear in the marketplace. You can create another personal listing afterward.")) return;
+
+    const button = $("quickSellWithdraw");
+    const note = $("quickSellWithdrawStatus");
+    const client = window.GamBasketAuth?.getClient?.() || window.supabaseClient;
+    if (!client) {
+      if (note) note.textContent = "The listing service is unavailable. Reload this page and try again.";
+      return;
+    }
+    button.disabled = true;
+    button.textContent = "Withdrawing…";
+    if (note) note.textContent = "Checking the listing and its order history…";
+    try {
+      const { error } = await client.rpc("juladirect_withdraw_quick_sell_listing", {
+        p_product_id: listingId
+      });
+      if (error) throw error;
+      existingPanel.hidden = true;
+      existingPanel.dataset.listingId = "";
+      form.hidden = false;
+      form.reset();
+      await renderAttributes();
+      updateCommissionEstimate();
+      setStatus("Listing withdrawn. You can now submit another personal item.", "success");
+      photoPicker.value = "";
+    } catch (error) {
+      if (note) note.textContent = error?.message || "This listing could not be withdrawn. Contact JulaDirect support for help.";
+    } finally {
+      button.disabled = false;
+      button.textContent = "Withdraw this listing";
+    }
+  });
 
   async function renderAttributes(values = {}) {
     const helper = window.GamBasketProductAttributes;
