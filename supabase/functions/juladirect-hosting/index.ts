@@ -228,7 +228,7 @@ async function audit(actorId: string, action: string, entityId: string, metadata
   await rest("platform_audit_logs", {
     method: "POST",
     headers: { Prefer: "return=minimal" },
-    body: JSON.stringify({ actor_id: actorId, user_id: actorId, action, entity_type: "website_hosting_submission", entity_id: entityId, metadata })
+    body: JSON.stringify({ actor_id: actorId, action, entity_type: "website_hosting_submission", entity_id: entityId, metadata })
   });
 }
 
@@ -308,8 +308,8 @@ async function downloadPrivateObject(path: string): Promise<{ bytes: ArrayBuffer
 }
 
 function referencedMedia(doc: any): Set<string> {
+  // Match the Pro client snapshot builder, which includes the top-level media index.
   const root = { ...(doc || {}) };
-  delete root.media;
   const found = new Set<string>();
   const visit = (value: any) => {
     if (typeof value === "string") {
@@ -391,6 +391,9 @@ async function createProSubmission(input: any): Promise<any> {
     description: safeString(input?.description, 400) || null,
     status: "draft",
     version,
+    live_domain: null,
+    published_version: null,
+    published_at: null,
     setup_confirmed: false,
     can_resubmit: true,
     review_message: null,
@@ -534,6 +537,15 @@ async function sellerAction(auth: any, input: any, action: string): Promise<any>
     };
   }
 
+  if (action === "seller_check_subdomain") {
+    const suppliedId = uuid(input?.submission_id);
+    if (suppliedId) {
+      const own = await submissionById(suppliedId);
+      if (own.seller_id !== auth.user.id) throw new ApiError("This website submission could not be found.", "not_found", 404);
+    }
+    return await checkSubdomain(input?.subdomain, uuid(input?.submission_id) || null);
+  }
+
   const submission = await submissionById(input?.submission_id);
   if (submission.seller_id !== auth.user.id) throw new ApiError("This website submission could not be found.", "not_found", 404);
   const version = await latestVersion(submission.id);
@@ -547,10 +559,6 @@ async function sellerAction(auth: any, input: any, action: string): Promise<any>
         action: event.action, message: event.message || ""
       }))
     };
-  }
-
-  if (action === "seller_check_subdomain") {
-    return await checkSubdomain(input?.subdomain, uuid(input?.submission_id) || null);
   }
 
   if (action === "seller_update_submission") {
