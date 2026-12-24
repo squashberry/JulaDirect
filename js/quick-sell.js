@@ -75,9 +75,7 @@
   }
 
   $("quickSellWithdraw")?.addEventListener("click", async () => {
-    const listingId = $("quickSellExistingLink")?.href
-      ? new URL($("quickSellExistingLink").href).searchParams.get("id")
-      : document.querySelector("#quickSellExisting")?.dataset.listingId;
+    const listingId = existingPanel?.dataset.listingId;
     if (!listingId) {
       setStatus("The listing ID could not be verified. Reload this page and try again.", "error");
       return;
