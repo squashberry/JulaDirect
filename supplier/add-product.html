@@ -384,6 +384,11 @@
                     } else {
                         selectedImageUrls = [data.main_image || data.image].filter(Boolean);
                     }
+                    const savedHandoverMethod = data.seller_handover_method || "seller_direct";
+                    const savedHandoverRadio = document.querySelector('input[name="sellerHandoverMethod"][value="' + savedHandoverMethod + '"]');
+                    if (savedHandoverRadio) savedHandoverRadio.checked = true;
+                    if (data.seller_handover_station_id) handoverSelect.value = data.seller_handover_station_id;
+                    refreshHandover();
                     productAttributeValues = data.attributes && typeof data.attributes === "object" ? data.attributes : {};
                     await renderCategoryAttributes();
                     if (data.listing_type && isSupplier) {
