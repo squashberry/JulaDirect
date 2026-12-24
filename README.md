@@ -13,6 +13,22 @@ JulaDirect is a digital marketplace for The Gambia where people can trade, shop,
 - [Saved searches and price alerts](https://juladirect.com/saved-searches.html)
 - [Seller earnings](https://juladirect.com/supplier/earnings.html)
 
+## Seller handover and buyer receiving logistics
+
+Seller handover and buyer receiving are two independent decisions. A seller configures how each listing will be handed over; at checkout, the buyer independently chooses a JulaDirect Station for collection or a delivery address.
+
+### Seller handover options
+
+- **Drop off at a JulaDirect Station:** The seller selects an available station where they will hand the order to JulaDirect. JulaDirect then coordinates the onward leg.
+- **Deliver directly:** The seller handles the handover themselves. If the buyer chooses home delivery, the seller delivers to the buyer's address. If the buyer chooses station collection, the seller takes the order to the buyer's selected station.
+
+### Buyer receiving options and routing
+
+- **Station collection:** The buyer may choose any available station, not necessarily the seller's drop-off station. If the seller drops at a different station, JulaDirect arranges an inter-station transfer before collection.
+- **Home delivery:** The buyer provides a delivery address. If the seller hands the order to JulaDirect at a station, JulaDirect arranges last-mile delivery. If the seller selected direct delivery, the seller delivers to the buyer.
+
+The seller's selected station is the seller-to-JulaDirect handover point; it is not automatically the buyer's collection station. Never assume the two stations are the same. Delivery and transfer charges must be determined from the actual route and responsible delivery leg, separately from the 5% merchandise commission.
+
 ## Platform architecture
 
 - **Frontend and application APIs:** Cloudflare Pages and Pages Functions.
