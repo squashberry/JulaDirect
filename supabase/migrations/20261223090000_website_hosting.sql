@@ -1,4 +1,4 @@
--- DRAFT, NOT APPLIED. Review before running. Website hosting submissions for SquashberryPro sites hosted by JulaDirect.
+-- Website hosting submissions for SquashberryPro sites hosted by JulaDirect.
 -- Kept apart from juladirect_store_sites (store checkout) and from business_websites (legacy builder). Nothing here touches them.
 -- No anonymous access to anything in this file. Rows are written only by the edge function (service role); sellers get read-only access to their own rows.
 
