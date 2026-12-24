@@ -69,6 +69,8 @@ jobs:
           node tests/definer-acl-contract.mjs
           node --check tests/product-gallery-approval-contract.mjs
           node tests/product-gallery-approval-contract.mjs
+          node --check tests/quick-sell-security-contract.mjs
+          node tests/quick-sell-security-contract.mjs
           node --check tests/share-preview-contract.mjs
           node tests/share-preview-contract.mjs
           while IFS= read -r -d '' file; do
