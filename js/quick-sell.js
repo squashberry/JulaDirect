@@ -1,92 +1,179 @@
-/* JulaDirect Quick Sell: submit a real moderated listing with a hosted photo gallery. */
+/* JulaDirect Quick Sell: secure single-item listing flow for regular members. */
 (() => {
   "use strict";
 
-  const FEE_ESTIMATE_PERCENT = 7;
-  const form = document.getElementById("quickSellForm");
+  const COMMISSION_RATE = 5;
+  const MAX_SOURCE_BYTES = 15 * 1024 * 1024;
+  const MAX_OPTIMIZED_BYTES = 2 * 1024 * 1024;
+  const MAX_IMAGES = 8;
+  const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+  const $ = id => document.getElementById(id);
+  const form = $("quickSellForm");
   if (!form) return;
 
-  const $ = id => document.getElementById(id);
-  const attributesContainer = $("quickSellAttributes");
   const photoPicker = $("quickSellImageFiles");
-  const imageUrlInput = $("quickSellImage");
   const submitButton = form.querySelector('button[type="submit"]');
-  const status = document.createElement("p");
-  status.className = "quick-sell-status";
-  status.setAttribute("role", "status");
-  status.setAttribute("aria-live", "polite");
-  form.insertBefore(status, submitButton);
-  let selectedImageUrls = [];
+  const status = $("quickSellStatus");
+  const existingPanel = $("quickSellExisting");
+  const attributesContainer = $("quickSellAttributes");
+  let currentUser = null;
+
+  function setStatus(message, kind = "info") {
+    if (!status) return;
+    status.textContent = message;
+    status.dataset.state = kind;
+  }
+
+  function money(value) {
+    return new Intl.NumberFormat("en-GM", { maximumFractionDigits: 2 }).format(value);
+  }
+
+  function updateCommissionEstimate() {
+    const price = Number($("quickSellPrice")?.value || 0);
+    const amount = Number.isFinite(price) && price > 0 ? price * COMMISSION_RATE / 100 : 0;
+    const output = $("quickSellCommissionEstimate");
+    if (output) output.textContent = amount > 0 ? "D " + money(amount) : "Enter a price";
+  }
+
+  function renderActiveListing(listing, success = false) {
+    form.hidden = true;
+    existingPanel.hidden = false;
+    const title = $("quickSellExistingTitle");
+    const state = $("quickSellExistingStatus");
+    const note = $("quickSellExistingNote");
+    const link = $("quickSellExistingLink");
+    const heading = $("quickSellExistingHeading");
+
+    const listingTitle = String(listing?.title || "Your Quick Sell item").slice(0, 120);
+    const listingStatus = String(listing?.status || "pending_review").toLowerCase();
+    title.textContent = listingTitle;
+    heading.textContent = success ? "Your item has been submitted" : "You already have an active listing";
+
+    if (listingStatus === "approved") {
+      state.textContent = "Live on the JulaDirect marketplace";
+      note.textContent = "Your item is available to buyers. Once it sells and stock reaches zero, you can list another personal item.";
+      link.hidden = false;
+      link.href = "product.html?id=" + encodeURIComponent(listing.id);
+      link.textContent = "View your live listing";
+    } else if (listingStatus === "suspended") {
+      state.textContent = "This listing is temporarily suspended";
+      note.textContent = "Contact JulaDirect support about this listing before submitting another personal item.";
+      link.hidden = true;
+      link.removeAttribute("href");
+    } else {
+      state.textContent = success ? "Pending marketplace review" : "Pending marketplace review";
+      note.textContent = "Your item stays hidden from public shoppers until the marketplace team approves it. You can submit another personal item after this listing sells or leaves the active review process.";
+      link.hidden = true;
+      link.removeAttribute("href");
+    }
+    if (success) setStatus("Submission complete. Your Quick Sell listing is awaiting marketplace review.", "success");
+  }
 
   async function renderAttributes(values = {}) {
     const helper = window.GamBasketProductAttributes;
     if (helper) await helper.render(attributesContainer, $("quickSellCategory").value, values);
   }
-  $("quickSellCategory")?.addEventListener("change", () => renderAttributes().catch(error => {
-    console.warn("[JulaDirect attributes]", error?.message);
-  }));
-  renderAttributes().catch(error => console.warn("[JulaDirect attributes]", error?.message));
 
-  imageUrlInput?.addEventListener("input", () => {
-    const url = imageUrlInput.value.trim();
-    if (url) selectedImageUrls = [url, ...selectedImageUrls.filter(value => value !== url)].slice(0, 8);
-    else selectedImageUrls = selectedImageUrls.slice(1);
-  });
-
-  photoPicker?.addEventListener("change", async () => {
-    const files = Array.from(photoPicker.files || []);
-    if (!files.length) return;
-    if (files.length > 8) {
-      photoPicker.value = "";
-      status.textContent = "Choose no more than 8 photos.";
-      return;
+  async function optimizePhoto(file, index) {
+    if (!ALLOWED_TYPES.has(String(file.type || "").toLowerCase())) {
+      throw new Error("Photo " + (index + 1) + " must be a JPG, PNG or WebP image.");
     }
-    const allowed = ["image/jpeg", "image/png", "image/webp"];
-    if (files.some(file => !allowed.includes(file.type) || file.size > 15 * 1024 * 1024)) {
-      photoPicker.value = "";
-      status.textContent = "Each source photo must be JPG, PNG or WEBP and no larger than 15MB. Photos are compressed before upload.";
-      return;
+    if (!file.size || file.size > MAX_SOURCE_BYTES) {
+      throw new Error("Each original photo must be 15 MB or smaller.");
+    }
+    if (typeof createImageBitmap !== "function") {
+      throw new Error("This browser cannot optimize product photos. Please use an updated browser.");
     }
 
-    photoPicker.disabled = true;
-    status.textContent = `Uploading ${files.length} photo(s)…`;
+    let bitmap;
     try {
-      const auth = window.GamBasketAuth;
-      if (!auth?.uploadImage) throw new Error("The image service is not available. Reload the page and try again.");
-      const uploadedUrls = [];
-      for (let index = 0; index < files.length; index++) {
-        status.textContent = `Optimizing and uploading photo ${index + 1} of ${files.length}…`;
-        uploadedUrls.push(await auth.uploadImage(files[index], "products"));
+      bitmap = await createImageBitmap(file);
+      const maxDimension = 1600;
+      const scale = Math.min(1, maxDimension / Math.max(bitmap.width, bitmap.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      const context = canvas.getContext("2d", { alpha: true });
+      if (!context) throw new Error("Photo optimization is unavailable in this browser.");
+      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+
+      const makeBlob = quality => new Promise(resolve => canvas.toBlob(resolve, "image/webp", quality));
+      let blob = await makeBlob(0.82);
+      if (!blob) throw new Error("Photo " + (index + 1) + " could not be optimized.");
+      for (const quality of [0.74, 0.66, 0.58]) {
+        if (blob.size <= 1.8 * 1024 * 1024) break;
+        blob = await makeBlob(quality);
+        if (!blob) throw new Error("Photo " + (index + 1) + " could not be optimized.");
       }
-      selectedImageUrls = [...new Set(uploadedUrls)].slice(0, 8);
-      imageUrlInput.value = selectedImageUrls[0] || "";
-      status.textContent = `${selectedImageUrls.length} photo(s) uploaded. The first photo is the main image.`;
-    } catch (error) {
-      console.error("[JulaDirect photo upload]", error);
-      photoPicker.value = "";
-      status.textContent = error?.message || "Photo upload failed.";
+      if (!blob.size || blob.size > MAX_OPTIMIZED_BYTES) {
+        throw new Error("Photo " + (index + 1) + " is still too large after compression. Choose a smaller image.");
+      }
+      const mime = ALLOWED_TYPES.has(blob.type) ? blob.type : "image/webp";
+      const extension = mime === "image/png" ? "png" : mime === "image/jpeg" ? "jpg" : "webp";
+      return new File([blob], "quick-sell-" + (index + 1) + "." + extension, {
+        type: mime,
+        lastModified: Date.now()
+      });
     } finally {
-      photoPicker.disabled = false;
+      bitmap?.close?.();
     }
+  }
+
+  async function loadSessionAndCurrentListing() {
+    const auth = window.GamBasketAuth;
+    if (!auth) throw new Error("The JulaDirect sign-in service is unavailable. Reload this page.");
+    await auth.ready?.();
+    currentUser = await auth.getUser();
+    if (!currentUser) {
+      window.location.href = "login.html?redirect=" + encodeURIComponent("quick-sell.html");
+      return;
+    }
+
+    const client = auth.getClient?.() || window.supabaseClient;
+    if (!client) throw new Error("JulaDirect could not connect to your account.");
+    const { data, error } = await client.from("products")
+      .select("id,title,status,price,main_image,created_at,stock")
+      .eq("seller_id", currentUser.id)
+      .eq("is_quick_sell", true)
+      .in("status", ["pending_review", "approved", "suspended"])
+      .gt("stock", 0)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (error) throw new Error("Your current Quick Sell listing could not be checked. Reload the page and try again.");
+    if (data) renderActiveListing(data);
+    else form.hidden = false;
+  }
+
+  $("quickSellCategory")?.addEventListener("change", () => {
+    renderAttributes().catch(error => setStatus(error.message || "Product details could not be loaded.", "error"));
+  });
+  $("quickSellPrice")?.addEventListener("input", updateCommissionEstimate);
+
+  photoPicker?.addEventListener("change", () => {
+    const files = Array.from(photoPicker.files || []);
+    if (files.length > MAX_IMAGES) {
+      photoPicker.value = "";
+      setStatus("Choose no more than eight photos.", "error");
+      return;
+    }
+    if (files.some(file => !ALLOWED_TYPES.has(String(file.type || "").toLowerCase()) || file.size > MAX_SOURCE_BYTES)) {
+      photoPicker.value = "";
+      setStatus("Use JPG, PNG or WebP photos, up to 15 MB each before compression.", "error");
+      return;
+    }
+    setStatus(files.length + " photo" + (files.length === 1 ? "" : "s") + " selected. They will be optimized before upload.", "info");
   });
 
   form.addEventListener("submit", async event => {
     event.preventDefault();
     if (submitButton.disabled) return;
+    if (!form.reportValidity()) return;
 
-    const auth = window.GamBasketAuth;
-    let user = null;
-    try {
-      if (auth) {
-        await auth.ready?.();
-        user = await auth.getUser();
-      } else if (window.supabaseClient) {
-        const { data } = await window.supabaseClient.auth.getUser();
-        user = data?.user || null;
-      }
-    } catch {}
-    if (!user) {
-      window.location.href = "login.html?redirect=quick-sell.html";
+    const files = Array.from(photoPicker?.files || []);
+    if (!files.length || files.length > MAX_IMAGES) {
+      setStatus("Add between one and eight product photos.", "error");
+      photoPicker?.focus();
       return;
     }
 
@@ -96,105 +183,95 @@
     const category = window.GamBasketProductAttributes?.canonicalCategory($("quickSellCategory").value) || $("quickSellCategory").value;
     const condition = $("quickSellCondition").value;
     const location = $("quickSellLocation").value.trim();
-    const suppliedImage = imageUrlInput.value.trim();
-    if (!name || !Number.isFinite(price) || price <= 0 || !description || !location) {
+    if (!name || !Number.isFinite(price) || price <= 0 || price > 1000000000 || !description || !location) {
       form.reportValidity();
       return;
     }
 
-    const attributes = window.GamBasketProductAttributes?.read(attributesContainer) || {};
-    if (suppliedImage && !/^https:\/\//i.test(suppliedImage)) {
-      status.textContent = "The main photo URL must begin with https://.";
-      imageUrlInput.focus();
-      return;
-    }
-    if (selectedImageUrls.length) selectedImageUrls = [...new Set([suppliedImage || selectedImageUrls[0], ...selectedImageUrls.filter(url => url !== suppliedImage)])].slice(0, 8);
-    else if (suppliedImage) selectedImageUrls = [suppliedImage];
-    if (!selectedImageUrls.length) {
-      status.textContent = "Add at least one product photo before submitting.";
-      photoPicker.focus();
+    let attributes = {};
+    try {
+      attributes = window.GamBasketProductAttributes?.read(attributesContainer) || {};
+    } catch (error) {
+      setStatus(error.message || "Check the additional product details.", "error");
       return;
     }
 
-    const estimate = price * FEE_ESTIMATE_PERCENT / 100;
-    if (!confirm(
-      "Estimated marketplace fee: D " + estimate.toLocaleString() + "\n" +
-      "Item price: D " + price.toLocaleString() + "\n\n" +
-      "This is an estimate only. No fee is charged when you submit a listing.\n\nContinue?"
-    )) return;
-
-    if (suppliedImage) {
-      try {
-        const parsedImageUrl = new URL(suppliedImage);
-        const isStoredOnJulaDirect = parsedImageUrl.origin === window.location.origin &&
-          parsedImageUrl.pathname.startsWith("/api/media/");
-        if (!isStoredOnJulaDirect) {
-          if (!auth?.uploadImage) throw new Error("The image service is not available. Reload the page and try again.");
-          status.textContent = "Importing and optimizing the main photo…";
-          const importedUrl = await auth.uploadImage(suppliedImage, "products");
-          selectedImageUrls = [importedUrl, ...selectedImageUrls.filter(url => url !== suppliedImage)].slice(0, 8);
-          imageUrlInput.value = importedUrl;
-        }
-      } catch (error) {
-        status.textContent = error?.message || "The main photo could not be imported.";
-        return;
-      }
+    const auth = window.GamBasketAuth;
+    const config = window.GAMBASKET_CONFIG || {};
+    let session;
+    try {
+      await auth.ready?.();
+      session = await auth.getSession();
+    } catch {
+      setStatus("Your sign-in session could not be refreshed. Sign in again and retry.", "error");
+      return;
     }
-
-    const client = auth?.getClient?.() || window.supabaseClient;
-    if (!client) {
-      alert("JulaDirect could not connect to the listing service. Your item was not submitted.");
+    if (!session?.access_token || !config.SUPABASE_PUBLISHABLE_KEY) {
+      window.location.href = "login.html?redirect=" + encodeURIComponent("quick-sell.html");
       return;
     }
 
     submitButton.disabled = true;
     const originalLabel = submitButton.textContent;
-    submitButton.textContent = "Submitting…";
-    status.textContent = "Saving the listing for review…";
+    submitButton.textContent = "Preparing photos…";
     try {
-      const profile = await auth?.fetchUserProfile?.();
-      const listingLocation = location || [profile?.area, profile?.region].filter(Boolean).join(", ") || "Greater Banjul";
-      const { data: product, error } = await client.from("products").insert({
+      const body = new FormData();
+      body.append("listing", JSON.stringify({
         title: name,
         price,
-        currency: "GMD",
-        category_id: category,
-        attributes,
         description,
+        category_id: category,
         condition,
-        stock: 1,
-        status: "pending_review",
-        seller_id: user.id,
-        location: listingLocation,
-        delivery_available: Boolean($("quickSellDelivery")?.checked),
-        main_image: selectedImageUrls[0],
-        created_at: new Date().toISOString()
-      }).select("id").single();
-      if (error) throw error;
+        location,
+        attributes
+      }));
 
-      if (selectedImageUrls.length > 1) {
-        const { error: galleryError } = await client.from("product_images").insert(
-          selectedImageUrls.slice(1).map((image_url, index) => ({ product_id: product.id, image_url, sort_order: index + 1 }))
-        );
-        if (galleryError) {
-          status.textContent = "Your listing was submitted, but the extra photos were not attached. Open it from Seller Products to retry the gallery.";
-          throw new Error("The listing was saved, but its photo gallery could not be saved: " + galleryError.message);
-        }
+      for (let index = 0; index < files.length; index++) {
+        setStatus("Optimizing photo " + (index + 1) + " of " + files.length + "…", "info");
+        body.append("photos", await optimizePhoto(files[index], index));
       }
 
-      status.textContent = "Listing submitted for review. It will appear publicly after approval.";
-      alert("Your Quick Sell listing has been submitted for marketplace review and will stay private until approved.");
-      window.location.href = "index.html";
+      submitButton.textContent = "Submitting for review…";
+      setStatus("Uploading your photos and submitting your item for marketplace review…", "info");
+      const response = await fetch(window.location.origin + "/api/quick-sell/submit", {
+        method: "POST",
+        headers: {
+          Authorization: "Bearer " + session.access_token,
+          apikey: config.SUPABASE_PUBLISHABLE_KEY
+        },
+        body,
+        credentials: "same-origin"
+      });
+
+      let result = null;
+      try { result = await response.json(); } catch {}
+      if (!response.ok) {
+        if (response.status === 409 || result?.code === "active_quick_sell_exists") {
+          if (result?.listing) renderActiveListing(result.listing);
+          else await loadSessionAndCurrentListing();
+        }
+        throw new Error(result?.error || "Your item could not be submitted. Please try again.");
+      }
+
+      const listing = result?.listing || {};
+      renderActiveListing({
+        id: listing.id,
+        title: name,
+        status: listing.status || "pending_review",
+        stock: 1
+      }, true);
     } catch (error) {
-      console.error("[JulaDirect Quick Sell]", error);
-      const message = /seller or supplier|seller.*role|row-level security/i.test(error?.message || "")
-        ? "Your account is not enabled to sell yet. Complete seller verification or contact JulaDirect support before submitting a listing."
-        : (error?.message || "The item could not be submitted. Please check the details and try again.");
-      status.textContent = message;
-      alert(message);
+      setStatus(error?.message || "Your item could not be submitted. Please try again.", "error");
     } finally {
       submitButton.disabled = false;
       submitButton.textContent = originalLabel;
     }
+  });
+
+  updateCommissionEstimate();
+  renderAttributes().catch(error => setStatus(error.message || "Product details could not be loaded.", "error"));
+  loadSessionAndCurrentListing().catch(error => {
+    setStatus(error.message || "Quick Sell could not be loaded. Refresh the page.", "error");
+    form.hidden = true;
   });
 })();
