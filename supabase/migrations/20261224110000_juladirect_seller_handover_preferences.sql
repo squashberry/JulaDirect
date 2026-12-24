@@ -42,7 +42,7 @@ RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path TO ''
-AS $
+AS $$
 BEGIN
   IF NEW.seller_handover_method = 'station_dropoff' THEN
     IF NEW.seller_handover_station_id IS NULL OR NOT EXISTS (
@@ -58,7 +58,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$$;
 
 DROP TRIGGER IF EXISTS products_validate_seller_handover_station ON public.products;
 CREATE TRIGGER products_validate_seller_handover_station
@@ -183,7 +183,7 @@ BEGIN
   IF EXISTS (
     SELECT 1
     FROM pg_catalog.jsonb_each(v_attributes) AS item(key, value)
-    WHERE item.key !~ '^[a-z][a-z0-9_]{0,39}
+    WHERE item.key !~ '^[a-z][a-z0-9_]{0,39}$'
 
        OR pg_catalog.jsonb_typeof(item.value) NOT IN ('string','number','boolean')
        OR pg_catalog.char_length(COALESCE(item.value #>> '{}','')) > 120
@@ -213,7 +213,7 @@ BEGIN
     IF v_image_url !~ (
       '^https://(www[.])?juladirect[.]com/api/media/products-' ||
       v_user_id::text ||
-      '-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}[.](webp|jpg|png)
+      '-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}[.](webp|jpg|png)$'
 
     ) THEN
       RAISE EXCEPTION 'INVALID_IMAGE_OWNER: Product photos must be uploaded through JulaDirect using your account';
