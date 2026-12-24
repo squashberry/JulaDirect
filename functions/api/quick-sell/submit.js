@@ -18,7 +18,7 @@ function json(body, status = 200) {
 
 async function authenticate(request) {
   const authorization = request.headers.get("Authorization") || "";
-  const token = authorization.match(/^Bearer\\s+(.+)$/i)?.[1] || "";
+  const token = authorization.match(/^Bearer\s+(.+)$/i)?.[1] || "";
   const apiKey = request.headers.get("apikey") || "";
   if (!token || apiKey !== SUPABASE_PUBLISHABLE_KEY) return null;
 
@@ -206,13 +206,16 @@ export async function onRequestPost({ request, env }) {
     if (!rpcResponse.ok) {
       const message = String(rpcResult?.message || rpcResult?.details || "");
       if (/ACTIVE_QUICK_SELL_EXISTS|products_one_active_quick_sell_per_user_idx|duplicate key/i.test(message)) {
-        return json({
-          error: "You already have an active Quick Sell listing. It must sell or leave review before you can list another item.",
-          code: "active_quick_sell_exists",
-        }, 409);
+        throw Object.assign(
+          new Error("You already have an active Quick Sell listing. It must sell or leave review before you can list another item."),
+          { status: 409, code: "active_quick_sell_exists" }
+        );
       }
       if (/INVALID_TITLE|INVALID_DESCRIPTION|INVALID_PRICE|INVALID_CATEGORY|INVALID_CONDITION|INVALID_LOCATION|INVALID_ATTRIBUTES|INVALID_IMAGES|INVALID_IMAGE_OWNER|ACCOUNT_NOT_ELIGIBLE/i.test(message)) {
-        return json({ error: message.replace(/^[A-Z_]+:\\s*/, "") || "Please review your listing details." }, 422);
+        throw Object.assign(
+          new Error(message.replace(/^[A-Z_]+:\s*/, "") || "Please review your listing details."),
+          { status: 422 }
+        );
       }
       throw new Error("JulaDirect could not save your listing. Please try again.");
     }
@@ -228,7 +231,10 @@ export async function onRequestPost({ request, env }) {
       uploadedKeys.map(key => env.JULADIRECT_MEDIA.delete(`products/${key}`))
     );
     const status = Number(error?.status);
-    if (status === 413 || status === 415) {
+    if (status === 409) {
+      return json({ error: error.message, code: error.code || "active_quick_sell_exists" }, 409);
+    }
+    if (status === 413 || status === 415 || status === 422) {
       return json({ error: error.message }, status);
     }
     console.error("[JulaDirect Quick Sell] Submission failed:", error?.message || error);
