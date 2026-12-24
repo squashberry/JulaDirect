@@ -33,7 +33,7 @@ BEGIN
       ADD CONSTRAINT products_seller_handover_station_fk
       FOREIGN KEY (seller_handover_station_id)
       REFERENCES public.pickup_stations(id)
-      ON DELETE SET NULL;
+      ON DELETE RESTRICT;
   END IF;
 END $$;
 
