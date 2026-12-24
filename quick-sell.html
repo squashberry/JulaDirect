@@ -44,6 +44,9 @@
         .quick-sell-existing p{font-size:13px;line-height:1.55;color:var(--text-secondary);margin:7px 0}
         .quick-sell-existing .quick-sell-existing-status{font-weight:800;color:var(--text)}
         .quick-sell-existing a{display:inline-flex;margin-top:9px;color:#1d4ed8;font-size:13px;font-weight:800;text-decoration:none}
+        .quick-sell-existing button{display:inline-flex;align-items:center;justify-content:center;margin-top:12px;padding:10px 13px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);font-size:12px;font-weight:800;cursor:pointer}
+        .quick-sell-existing button:disabled{opacity:.6;cursor:wait}
+        #quickSellWithdrawStatus{color:#b42318}
         @media(max-width:560px){.quick-sell-page{margin-top:24px}.quick-sell-fee-grid{grid-template-columns:1fr}.quick-sell-fee strong{font-size:22px}}
     </style>
     <script>
@@ -97,6 +100,8 @@
             <p id="quickSellExistingStatus" class="quick-sell-existing-status"></p>
             <p id="quickSellExistingNote"></p>
             <a id="quickSellExistingLink" href="#" hidden>View your live listing</a>
+            <button id="quickSellWithdraw" type="button" hidden>Withdraw this listing</button>
+            <p id="quickSellWithdrawStatus" role="status" aria-live="polite"></p>
         </div>
 
         <form id="quickSellForm" hidden>
