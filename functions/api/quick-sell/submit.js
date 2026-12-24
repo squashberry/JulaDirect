@@ -195,6 +195,8 @@ export async function onRequestPost({ request, env }) {
             location: listing.location,
             attributes: listing.attributes || {},
             image_urls: imageUrls,
+            seller_handover_method: listing.seller_handover_method,
+            seller_handover_station_id: listing.seller_handover_station_id,
           },
         }),
         signal: AbortSignal.timeout(15000),
