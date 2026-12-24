@@ -785,11 +785,8 @@ async function adminAction(auth: any, input: any, action: string): Promise<any> 
       throw new ApiError("Add a review message of at least 10 characters for this decision.", "validation", 400);
     }
 
-    if (decision === "suspend" && submission.published_version != null) {
-      throw new ApiError("The site-serving layer must be connected before a published site can be suspended. No status was changed.", "delivery_unavailable", 503);
-    }
-    if (decision === "restore") {
-      throw new ApiError("The site-serving layer must be connected before a site can be restored. No status was changed.", "delivery_unavailable", 503);
+    if (decision === "suspend" || decision === "restore") {
+      throw new ApiError("The site-serving layer is not connected yet. No website status was changed.", "delivery_unavailable", 503);
     }
     if (decision === "approve") {
       const seller = await sellerProfile(submission.seller_id);
