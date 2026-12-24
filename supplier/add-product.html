@@ -171,7 +171,24 @@
                                 <textarea id="pDescription" class="seller-input" rows="4" style="width:100%;padding-top:10px;resize:vertical;" placeholder="Describe features, specifications, and warranty details..."></textarea>
                             </div>
 
-                            <div class="product-delivery-option"><span><strong>Delivery included</strong><small>JulaDirect requires every seller to offer delivery. Couriers collect from your pickup location; fees and service area are confirmed at checkout.</small></span></div>
+                            <section class="product-delivery-option" style="display:grid;gap:12px;padding:16px;border:1px solid var(--border);border-radius:12px;">
+                                <div><strong>How will you hand over this product?</strong><small style="display:block;margin-top:5px;">This is your handover method. Buyers independently choose their preferred JulaDirect Station or home delivery at checkout.</small></div>
+                                <label style="display:flex;gap:10px;align-items:flex-start;">
+                                    <input type="radio" name="sellerHandoverMethod" value="station_dropoff" checked>
+                                    <span><strong>Drop off at a JulaDirect Station</strong><small style="display:block;">Choose the station where you will hand the order to JulaDirect. We handle transfers to another buyer-selected station or onward delivery to the buyer's address.</small></span>
+                                </label>
+                                <label style="display:flex;gap:10px;align-items:flex-start;">
+                                    <input type="radio" name="sellerHandoverMethod" value="seller_direct">
+                                    <span><strong>Deliver directly myself</strong><small style="display:block;">You handle the handover. For station collection, take the order to the buyer's selected station; for home delivery, deliver to the buyer's address.</small></span>
+                                </label>
+                                <label id="sellerHandoverStationWrap" class="business-field">
+                                    <span>Your JulaDirect handover station</span>
+                                    <select id="sellerHandoverStation" class="seller-select" style="width:100%;" required>
+                                        <option value="">Loading available stations…</option>
+                                    </select>
+                                </label>
+                                <small id="sellerHandoverHelp" role="status" aria-live="polite">Select the station where you will drop off orders. This does not restrict the buyer's station choice.</small>
+                            </section>
                             <div id="productAttributes" class="product-attributes-form" aria-live="polite"></div>
 
                             <div>
@@ -245,6 +262,46 @@
             window.GamBasketSeller.showPlanRequiredModal();
             return;
         }
+
+        const handoverRadios = [...document.querySelectorAll('input[name="sellerHandoverMethod"]')];
+        const handoverWrap = document.getElementById("sellerHandoverStationWrap");
+        const handoverSelect = document.getElementById("sellerHandoverStation");
+        const handoverHelp = document.getElementById("sellerHandoverHelp");
+        const refreshHandover = () => {
+            const method = handoverRadios.find(input => input.checked)?.value || "station_dropoff";
+            const needsStation = method === "station_dropoff";
+            handoverWrap.hidden = !needsStation;
+            handoverSelect.required = needsStation;
+            handoverSelect.disabled = !needsStation;
+            handoverHelp.textContent = needsStation
+                ? "JulaDirect will handle the onward transfer or delivery after you hand over the order here. Buyers still choose their own receiving station or home delivery."
+                : "You will handle the handover. If the buyer chooses a station, take the order to the buyer's selected station; if they choose delivery, deliver to their address.";
+        };
+        handoverRadios.forEach(input => input.addEventListener("change", refreshHandover));
+        try {
+            const stationClient = window.supabaseClient || window.GamBasketAuth?.getClient?.();
+            if (!stationClient) throw new Error("Station service unavailable");
+            const { data: stations, error: stationError } = await stationClient
+                .from("pickup_stations")
+                .select("id,station_name,region,area,address")
+                .eq("is_active", true)
+                .order("station_name", { ascending: true });
+            if (stationError) throw stationError;
+            handoverSelect.innerHTML = '<option value="">Choose your handover station</option>';
+            (stations || []).forEach(station => {
+                const option = document.createElement("option");
+                option.value = station.id;
+                option.textContent = [station.station_name, station.area, station.region].filter(Boolean).join(" — ");
+                handoverSelect.appendChild(option);
+            });
+            if (!stations?.length) {
+                handoverSelect.innerHTML = '<option value="">No active stations are currently available</option>';
+            }
+        } catch (stationError) {
+            console.error("[JulaDirect seller handover stations]", stationError);
+            handoverSelect.innerHTML = '<option value="">Could not load stations — refresh and try again</option>';
+        }
+        refreshHandover();
 
         const listingSection = document.getElementById("businessListingSection");
         const listingType = document.getElementById("listingType");
@@ -394,6 +451,8 @@
                     stock: Number(document.getElementById("pStock").value),
                     location: document.getElementById("pLocation").value.trim(),
                     delivery_available: true,
+                    seller_handover_method: document.querySelector('input[name="sellerHandoverMethod"]:checked')?.value || "station_dropoff",
+                    seller_handover_station_id: document.getElementById("sellerHandoverStation").value || null,
                     description: document.getElementById("pDescription").value.trim(),
                     main_image: document.getElementById("pImageUrl").value.trim() || selectedImageUrls[0] || "",
                     attributes: window.GamBasketProductAttributes?.read(attributeContainer) || {},
