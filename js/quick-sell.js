@@ -17,6 +17,43 @@
   const existingPanel = $("quickSellExisting");
   const attributesContainer = $("quickSellAttributes");
   let currentUser = null;
+  const handoverSelect = $("quickSellHandoverStation");
+  const handoverWrap = $("quickSellHandoverStationWrap");
+  const handoverHelp = $("quickSellHandoverHelp");
+  const handoverRadios = [...document.querySelectorAll('input[name="quickSellHandoverMethod"]')];
+  const refreshHandover = () => {
+    const method = handoverRadios.find(input => input.checked)?.value || "station_dropoff";
+    const needsStation = method === "station_dropoff";
+    handoverWrap.hidden = !needsStation;
+    handoverSelect.required = needsStation;
+    handoverSelect.disabled = !needsStation;
+    handoverHelp.textContent = needsStation
+      ? "Your selected station is only your handover point. JulaDirect handles transfer to the buyer's chosen station or onward delivery to their address."
+      : "You handle the handover. Take the order to the buyer's selected station or deliver to their address, depending on their checkout choice.";
+  };
+  handoverRadios.forEach(input => input.addEventListener("change", refreshHandover));
+  async function loadHandoverStations() {
+    const client = window.supabaseClient || window.GamBasketAuth?.getClient?.();
+    if (!client) throw new Error("Station service is unavailable.");
+    const { data, error } = await client.from("pickup_stations")
+      .select("id,station_name,region,area")
+      .eq("is_active", true)
+      .order("station_name", { ascending: true });
+    if (error) throw error;
+    handoverSelect.innerHTML = '<option value="">Choose your handover station</option>';
+    (data || []).forEach(station => {
+      const option = document.createElement("option");
+      option.value = station.id;
+      option.textContent = [station.station_name, station.area, station.region].filter(Boolean).join(" — ");
+      handoverSelect.appendChild(option);
+    });
+    if (!data?.length) handoverSelect.innerHTML = '<option value="">No active stations available</option>';
+    refreshHandover();
+  }
+  loadHandoverStations().catch(error => {
+    handoverSelect.innerHTML = '<option value="">Could not load stations — refresh and try again</option>';
+    setStatus(error.message || "Stations could not be loaded.", "error");
+  });
 
   function setStatus(message, kind = "info") {
     if (!status) return;
@@ -267,7 +304,9 @@
         category_id: category,
         condition,
         location,
-        attributes
+        attributes,
+        seller_handover_method: handoverRadios.find(input => input.checked)?.value || "station_dropoff",
+        seller_handover_station_id: handoverSelect.value || null
       }));
 
       for (let index = 0; index < files.length; index++) {
