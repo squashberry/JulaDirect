@@ -417,6 +417,7 @@
                     const savedDeliveryPayer = data.delivery_payment_responsibility || "seller";
                     const savedDeliveryRadio = document.querySelector('input[name="deliveryPayer"][value="' + savedDeliveryPayer + '"]');
                     if (savedDeliveryRadio) savedDeliveryRadio.checked = true;
+                    refreshPayerNotice();
                     const savedHandoverMethod = data.seller_handover_method || "seller_direct";
                     const savedHandoverRadio = document.querySelector('input[name="sellerHandoverMethod"][value="' + savedHandoverMethod + '"]');
                     if (savedHandoverRadio) savedHandoverRadio.checked = true;
