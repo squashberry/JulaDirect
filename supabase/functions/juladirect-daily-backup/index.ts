@@ -1,5 +1,5 @@
 import postgres from "npm:postgres@3.4.5";
-const cors={"Access-Control-Allow-Origin":"https://juladirect.com","Access-Control-Allow-Headers":"authorization, apikey, content-type, x-juladirect-backup-secret","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin"};
+const cors={"Access-Control-Allow-Origin":"https://juladirect.com","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type, x-juladirect-backup-secret","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin"};
 const json=(x:unknown,s=200)=>new Response(JSON.stringify(x),{status:s,headers:{...cors,"Content-Type":"application/json","Cache-Control":"no-store"}});
 const env=(n:string)=>Deno.env.get(n)||"",enc=new TextEncoder();
 async function read(r:Response){const t=await r.text();try{return t?JSON.parse(t):{};}catch{return{};}}
