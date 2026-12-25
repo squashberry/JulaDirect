@@ -112,6 +112,8 @@ import { resolveSupportedAddress } from '../delivery/address-coverage.mjs';
 
     input.addEventListener('input', () => {
       selected = null;
+      try { localStorage.removeItem(COORDINATE_KEY); } catch {}
+      input.setAttribute('aria-expanded', 'false');
       clearTimeout(timer);
       const query = input.value.trim();
       if (query.length < 3) {
@@ -146,7 +148,7 @@ import { resolveSupportedAddress } from '../delivery/address-coverage.mjs';
     });
 
     input.addEventListener('keydown', event => {
-      if (event.key === 'Escape') box.hidden = true;
+      if (event.key === 'Escape') { box.hidden = true; input.setAttribute('aria-expanded', 'false'); }
       if (event.key === 'Enter' && input.value.trim().length >= 3) {
         event.preventDefault();
         const first = box.querySelector('[data-result]');
@@ -154,7 +156,7 @@ import { resolveSupportedAddress } from '../delivery/address-coverage.mjs';
       }
     });
     document.addEventListener('click', event => {
-      if (!wrap.contains(event.target)) box.hidden = true;
+      if (!wrap.contains(event.target)) { box.hidden = true; input.setAttribute('aria-expanded', 'false'); }
     });
 
     try {

@@ -10,6 +10,7 @@
     const productFor = item => item.product || item.products || item;
     const escapeHTML = value => String(value ?? "").replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" }[char]));
     const ADDRESS_KEY = "jd-ck-addr";
+    const COORDINATE_KEY = "jd-ck-coordinates";
     const PAY_LABEL = { wave: "Wave", qmoney: "QMoney", afrimoney: "Afrimoney" };
     const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -438,12 +439,23 @@
         refreshDeliveryQuote();
     }
 
+    function hasSelectedDeliveryLocation() {
+        try {
+            const selected = JSON.parse(localStorage.getItem(COORDINATE_KEY) || "null");
+            return Boolean(selected && Number.isFinite(Number(selected.lat)) &&
+                Number.isFinite(Number(selected.lng)) &&
+                Number(selected.lat) >= 13.15 && Number(selected.lat) <= 13.55 &&
+                Number(selected.lng) >= -16.88 && Number(selected.lng) <= -16.52 &&
+                selected.area === $("area").value && selected.region === $("region").value);
+        } catch { return false; }
+    }
+
     function completeDelivery() {
         const base = ["fullName", "phone", "email"].every(id => $(id).value.trim());
         const fulfillmentValid = (isDelivery() && canDeliverCart()) ||
             (isPickupStation() && Boolean(selectedPickupStation()));
         const destination = isDelivery()
-            ? ["region", "area", "address"].every(id => $(id).value.trim())
+            ? hasSelectedDeliveryLocation() && ["region", "area", "address"].every(id => $(id).value.trim())
             : isPickupStation()
                 ? Boolean(selectedPickupStation())
                 : false;
@@ -539,6 +551,11 @@
         }
         if (isPickupStation() && !canUsePickupStation()) {
             showError("No pickup station is currently available. Choose delivery instead.");
+            return false;
+        }
+        if (isDelivery() && !hasSelectedDeliveryLocation()) {
+            showError("Choose your delivery address from the suggestions before continuing.");
+            $("jdAddressSearch")?.focus();
             return false;
         }
         const destinationIds = isDelivery()
