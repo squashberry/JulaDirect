@@ -4,7 +4,7 @@ const EARTH_RADIUS_METERS = 6371008.8;
 const MAX_LOCALITY_DISTANCE_METERS = 4500;
 
 function normalize(value) {
-  return String(value ?? '').trim().toLowerCase().replace(/[.,]/g, '').replace(/\\s+/g, ' ');
+  return String(value ?? '').trim().toLowerCase().replace(/[.,]/g, '').replace(/\s+/g, ' ');
 }
 
 function distanceMeters(a, b) {
@@ -30,11 +30,6 @@ function areaGroup(area) {
   return area.district;
 }
 
-/**
- * Resolve a geocoder feature only when it is in the supported Greater Banjul
- * service area. It uses explicit locality labels first, then a conservative
- * 4.5 km proximity check against supported locality reference points.
- */
 export function resolveSupportedAddress(feature) {
   const p = feature?.properties || {};
   const coordinates = feature?.geometry?.coordinates;
