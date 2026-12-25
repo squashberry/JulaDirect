@@ -212,7 +212,7 @@ REVOKE ALL ON FUNCTION public.juladirect_treasury_report(),public.juladirect_adm
  public.juladirect_admin_request_company_withdrawal(numeric,text),public.juladirect_admin_complete_company_withdrawal(uuid,text),
  public.juladirect_admin_cancel_company_withdrawal(uuid) FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public.juladirect_treasury_report(),public.juladirect_admin_record_provider_balance(numeric,numeric,text,jsonb),
- public.juladirect_admin_add_company_expense(numeric,text,text),public.juladirect_admin_mark_company_expense_paid(uuid,text),public.juladirect_admin_cancel_company_expense(uuid),
+ public.juladirect_admin_add_company_expense(numeric,text,text,text),public.juladirect_admin_mark_company_expense_paid(uuid,text),public.juladirect_admin_cancel_company_expense(uuid),
  public.juladirect_admin_request_company_withdrawal(numeric,text),public.juladirect_admin_complete_company_withdrawal(uuid,text),
  public.juladirect_admin_cancel_company_withdrawal(uuid) TO authenticated;
 
