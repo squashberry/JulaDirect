@@ -66,6 +66,7 @@
     ] },
     { t: "Money", items: [
       { k: "earnings", t: "Earnings & payouts", i: "coins", page: "earnings" },
+      { k: "treasury", t: "Treasury & backups", i: "wallet", href: "treasury.html" },
       { k: "refunds", t: "Refunds", i: "undo", href: "refunds.html" },
       { k: "cod-reserves", t: "COD reserves", i: "shield", href: "cod-reserves.html" },
       { k: "giftcards", t: "Gift cards", i: "gift", href: "giftcards.html" },

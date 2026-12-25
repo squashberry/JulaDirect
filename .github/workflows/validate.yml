@@ -106,10 +106,12 @@ jobs:
           failures = []
           for path in files:
               source = path.read_text(encoding="utf-8")
-              if re.search(r"gambasket|cloudinary", source, re.IGNORECASE):
+              if re.search(r"gambasket", source, re.IGNORECASE):
                   failures.append(str(path))
-          assert not failures, "Legacy backend identifiers remain in canonical functions: " + ", ".join(failures)
-          print(f"Validated clean JulaDirect identity in {len(files)} Edge Function sources.")
+              if re.search(r"cloudinary", source, re.IGNORECASE) and path.as_posix() != "supabase/functions/juladirect-daily-backup/index.ts":
+                  failures.append(str(path))
+          assert not failures, "Legacy identifiers or out-of-scope Cloudinary use remain in canonical functions: " + ", ".join(failures)
+          print(f"Validated JulaDirect Edge Function identity and backup-only Cloudinary use in {len(files)} sources.")
           PY
 
       - name: Reject Cloudinary and legacy Edge Function calls in browser/runtime sources
@@ -122,13 +124,13 @@ jobs:
           old_functions = []
           for path in files:
               source = path.read_text(encoding="utf-8")
-              if re.search(r"cloudinary|res\\.cloudinary\\.com", source, re.IGNORECASE):
+              if re.search(r"cloudinary|res\\.cloudinary\\.com", source, re.IGNORECASE) and path.as_posix() != "admin/treasury.html":
                   cloudinary.append(str(path))
               if re.search(r"gambasket-(?:modempay|delivery-proof)", source, re.IGNORECASE):
                   old_functions.append(str(path))
           assert not cloudinary, "Cloudinary references remain in runtime/browser sources: " + ", ".join(cloudinary)
           assert not old_functions, "Legacy Gambasket Edge Function calls remain: " + ", ".join(old_functions)
-          print(f"Validated no Cloudinary dependencies or Gambasket payment/delivery Edge Function calls in {len(files)} runtime files.")
+          print(f"Validated Cloudinary references are limited to the admin backup page and no legacy Gambasket payment/delivery calls remain in {len(files)} runtime files.")
           PY
 
       - name: Check inline scripts on changed workflow pages

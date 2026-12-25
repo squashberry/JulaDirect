@@ -1,0 +1,100 @@
+<!doctype html><html lang="en"><head>
+<script src="../js/jd-theme.js"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Treasury & Backups — JulaDirect Admin</title><link rel="stylesheet" href="../css/admin.css?v=1"><link rel="stylesheet" href="../css/admin-ui.css?v=6">
+<style>
+#treasury{color:var(--ink,#0a1a3f)}#treasury .head{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:16px}#treasury h1{font-size:27px;margin:0}#treasury h2{font-size:16px;margin:0 0 12px}#treasury p{color:var(--mute,#66759a);font-size:13px}
+#treasury button{border:1px solid var(--line,#e1e8f5);border-radius:10px;padding:9px 13px;background:var(--card,#fff);color:inherit;font-weight:700;cursor:pointer}#treasury button.primary{background:#1451e6;border-color:#1451e6;color:white}#treasury button:disabled{opacity:.5}
+#treasury .status{padding:11px;border:1px solid var(--line,#e1e8f5);border-radius:12px;margin:12px 0}#treasury .bad{color:#a12620;background:#fff2f1}#treasury .good{color:#146b3b;background:#effaf3}
+#treasury .hero{background:linear-gradient(120deg,#123d9d,#1451e6);color:white;border-radius:16px;padding:20px;margin-bottom:14px}#treasury .hero small{display:block;color:#dbe7ff}#treasury .hero strong{display:block;font-size:clamp(30px,5vw,44px)}#treasury .hero span{font-size:13px;color:#e1eaff}
+#treasury .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}#treasury .kpi,#treasury .card{background:var(--card,#fff);border:1px solid var(--line,#e1e8f5);border-radius:14px;padding:14px;min-width:0}#treasury .kpi small{display:block;color:var(--mute,#66759a);font-size:12px}#treasury .kpi b{display:block;font-size:21px;margin:4px 0;overflow-wrap:anywhere}
+#treasury .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:14px}#treasury .rows{display:grid}#treasury .row{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line,#e1e8f5);font-size:13px}#treasury .row small{display:block;color:var(--mute,#66759a)}
+#treasury .wrap{overflow:auto}#treasury table{width:100%;border-collapse:collapse;font-size:12px;min-width:600px}#treasury th{text-align:left;color:var(--mute,#66759a);font-size:10px;padding:8px;border-bottom:1px solid var(--line,#e1e8f5);text-transform:uppercase}#treasury td{padding:9px;border-bottom:1px solid var(--line,#e1e8f5)}#treasury .right{text-align:right;white-space:nowrap}
+#treasury .pill{padding:3px 8px;border-radius:20px;background:#eef2f8;font-size:10px;font-weight:800;text-transform:capitalize}#treasury .pill.completed,#treasury .pill.paid{background:#e8f7ed;color:#166534}#treasury .pill.reserved,#treasury .pill.requested,#treasury .pill.running{background:#fff4dc;color:#875400}
+#treasury form{display:grid;gap:9px}#treasury label{display:grid;gap:4px;font-size:12px;font-weight:700;color:var(--mute,#66759a)}#treasury input,#treasury select{width:100%;box-sizing:border-box;padding:10px;border:1px solid var(--line,#e1e8f5);border-radius:10px;background:var(--card,#fff);color:inherit;font:inherit}#treasury .formrow{display:grid;grid-template-columns:1fr 1fr;gap:9px}#treasury .note{font-size:12px;color:var(--mute,#66759a);line-height:1.5}
+@media(max-width:850px){#treasury .kpis{grid-template-columns:repeat(2,1fr)}#treasury .grid{grid-template-columns:1fr}}@media(max-width:480px){#treasury .formrow{grid-template-columns:1fr}}
+</style></head>
+<body class="admin-page" data-admin-key="treasury" data-admin-title="Treasury & Backups">
+<script src="../js/admin-nav.js?v=4"></script><script src="../js/admin-shell.js?v=1"></script>
+<div class="ap-top"><a class="ap-back" href="index.html">‹ Control center</a><span class="sp"></span><b>Treasury & Backups</b></div>
+<main class="ap-wrap" id="treasury">
+ <div class="head"><div><h1>Treasury & Backups</h1><p>Who owns the money in ModemPay, what JulaDirect has earned, and what is safe to withdraw.</p></div><div><button id="refresh" class="primary">Refresh ModemPay balance</button> <button id="backup">Back up now</button></div></div>
+ <div id="status" class="status">Checking administrator access…</div>
+ <section id="content" hidden>
+  <div class="hero"><small>Safe withdrawal budget (includes payout fees)</small><strong id="withdrawable">D 0.00</strong><span id="reason"></span></div>
+  <div class="kpis">
+   <div class="kpi"><small>ModemPay spendable balance</small><b id="available">—</b><small id="observed">Not refreshed</small></div>
+   <div class="kpi"><small>Awaiting settlement</small><b id="pending">—</b><small>Not yet spendable</small></div>
+   <div class="kpi"><small>Seller money owed from ModemPay</small><b id="sellerDue">—</b><small>Pending, available and in transit</small></div>
+   <div class="kpi"><small>Delivery money owed from ModemPay</small><b id="deliveryDue">—</b><small>Delivery providers and handlers</small></div>
+   <div class="kpi"><small>ModemPay-linked commission</small><b id="commission">—</b><small>Online marketplace commission</small></div>
+   <div class="kpi"><small>Estimated gateway fees</small><b id="fees">—</b><small>1.25% successful wallet payments</small></div>
+   <div class="kpi"><small>Company expenses paid</small><b id="expenses">—</b><small>Posted in the accounting ledger</small></div>
+   <div class="kpi"><small>Net profit from ModemPay</small><b id="profit">—</b><small>After estimated fees and paid expenses</small></div>
+  </div>
+  <div class="grid">
+   <section class="card"><h2>ModemPay reconciliation</h2><div class="rows" id="reconcile"></div><p class="note">Withdrawals are blocked if the balance is stale or the provider and internal ledger differ by more than D2.</p></section>
+   <section class="card"><h2>Reserved obligations</h2><div class="rows" id="reserves"></div><p class="note">Refund reserve includes only JulaDirect's commission portion; seller and delivery portions are already counted separately.</p></section>
+  </div>
+  <section class="card" style="margin-bottom:14px"><h2>Seller ownership balances</h2><div class="wrap" id="sellers"></div></section>
+  <section class="card" style="margin-bottom:14px"><h2>Recent buyer payments and allocations</h2><div class="wrap" id="payments"></div></section>
+  <div class="grid">
+   <section class="card"><h2>Company expenses</h2><form id="expenseForm"><div class="formrow"><label>Amount (GMD)<input name="amount" type="number" min=".01" step=".01" required></label><label>Category<select name="category" required><option value="">Choose</option><option>Operations</option><option>Marketing</option><option>Delivery</option><option>Software</option><option>Payment fees</option><option>Other</option></select></label></div><label>Paid from<select name="payment_source"><option value="modempay">ModemPay</option><option value="external">Outside ModemPay</option></select></label><label>Description<input name="description" maxlength="500" required></label><button class="primary">Reserve expense</button></form><p class="note">ModemPay-paid expenses reserve ModemPay cash; outside expenses still reduce JulaDirect profit. Mark paid only after payment is made.</p><div class="wrap" id="expenseList"></div></section>
+   <section class="card"><h2>JulaDirect company withdrawal</h2><form id="withdrawForm"><label>Amount to receive (GMD)<input name="amount" type="number" min=".01" step=".01" required></label><label>ModemPay payout channel<select id="payoutNetwork" name="network" required><option value="">Loading available channels…</option></select></label><button id="quoteFee" type="button">Quote exact payout fee</button><p id="feeQuote" class="note" hidden></p><label>Purpose<input name="purpose" maxlength="200" placeholder="Company funds withdrawal"></label><button class="primary" type="submit">Reserve payout amount + fee</button></form><p class="note">The fee quote is exact for your network and amount, but ModemPay can change its rate before payout. This page does not send money. Withdraw manually in ModemPay, then record the actual fee and reference here.</p><div class="wrap" id="withdrawalList"></div></section>
+  </div>
+  <section class="card"><h2>Daily Cloudinary backups</h2><p class="note">Daily at 03:00 UTC. Public-table data is encrypted before upload to Cloudinary as a private raw backup. Schema and migrations remain versioned in GitHub. Cloudinary is used only for backups.</p><div class="wrap" id="backups"></div></section>
+ </section>
+</main>
+<script src="../js/config.js"></script><script src="../js/supabase.js"></script><script src="../js/auth-errors.js"></script><script src="../js/auth-guard.js"></script>
+<script>
+(async()=>{"use strict";
+ const $=s=>document.querySelector(s),esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ const num=x=>Number(x)||0,m=x=>"D "+num(x).toLocaleString("en-GM",{minimumFractionDigits:2,maximumFractionDigits:2}),dt=x=>x?new Date(x).toLocaleString():"—";
+ const status=$("#status"),content=$("#content");let c,R,payoutQuote=null;
+ async function rpc(name,args={}){const {data,error}=await c.rpc(name,args);if(error)throw new Error(error.message);return data;}
+ function tbl(head,rows,empty){return rows.length?'<table><thead><tr>'+head.map(x=>'<th>'+esc(x)+'</th>').join("")+'</tr></thead><tbody>'+rows.join("")+'</tbody></table>':'<p class="note">'+esc(empty)+'</p>'}
+ function line(a,b,small=""){return '<div class="row"><span>'+esc(a)+(small?'<small>'+esc(small)+'</small>':"")+'</span><b>'+esc(b)+'</b></div>'}
+ function paint(){const p=R.provider||{},o=R.ownership||{},r=R.reconciliation||{};
+  $("#withdrawable").textContent=m(R.withdrawable);$("#reason").textContent=R.withdrawal_block_reason||"Provider and ledger reconcile. This is the safe withdrawal ceiling.";
+  $("#available").textContent=p.payout_balance==null?"—":m(p.payout_balance);$("#pending").textContent=p.settling_balance==null?"—":m(p.settling_balance);$("#observed").textContent=p.observed_at?dt(p.observed_at)+(p.fresh?" · Fresh":" · Stale"):"Not refreshed";
+  $("#sellerDue").textContent=m(o.seller_liabilities);$("#deliveryDue").textContent=m(o.delivery_liabilities);$("#commission").textContent=m(o.platform_commission);$("#fees").textContent=m(o.gateway_fee_estimate);$("#expenses").textContent=m(o.paid_company_expenses);$("#profit").textContent=m(o.net_platform_profit);
+  $("#reconcile").innerHTML=line("ModemPay total",m(p.provider_total))+line("Internal ledger cash",m(r.ledger_cash))+line("Expected after estimated fees",m(r.expected_provider_total))+line("Difference",m(r.variance),r.matched?"Matched":"Mismatch — investigate");
+  $("#reserves").innerHTML=line("Seller balances",m(o.seller_liabilities))+line("Delivery obligations",m(o.delivery_liabilities))+line("Refund commission reserve",m(o.refund_commission_reserve))+line("Unpaid expenses reserved",m(o.reserved_expenses),"ModemPay: "+m(o.reserved_modempay_expenses)))+line("Withdrawals awaiting confirmation",m(o.pending_company_withdrawals))+line("Company withdrawals taken",m(o.paid_company_withdrawals));
+  $("#sellers").innerHTML=tbl(["Seller","Pending","Available","In transit","Reserve","Total"],(R.seller_balances||[]).map(x=>'<tr><td>'+esc(x.seller_name)+'</td><td class="right">'+m(x.pending)+'</td><td class="right">'+m(x.available)+'</td><td class="right">'+m(x.in_transit)+'</td><td class="right">'+m(x.reserve)+'</td><td class="right"><b>'+m(x.total)+'</b></td></tr>'),"No seller balances yet.");
+  $("#payments").innerHTML=tbl(["Order / Buyer","Seller","Paid","Seller-owned","JulaDirect","Delivery"],(R.recent_payments||[]).map(x=>'<tr><td><b>'+esc(x.order_number)+'</b><small style="display:block">'+esc(x.buyer)+'</small></td><td>'+esc(x.seller)+'</td><td class="right">'+m(x.amount)+'</td><td class="right">'+m(x.seller_owned)+'</td><td class="right">'+m(x.juladirect_commission)+'</td><td class="right">'+m(x.delivery_owned)+'</td></tr>'),"No successful ModemPay payments recorded yet.");
+  $("#expenseList").innerHTML=tbl(["Expense","Amount","Status","Action"],(R.expenses||[]).map(x=>'<tr><td>'+esc(x.category)+'<small style="display:block">'+esc(x.description)+'</small><small style="display:block">Paid from: '+esc(x.payment_source||'modempay')+'</small></td><td>'+m(x.amount)+'</td><td><span class="pill">'+esc(x.status)+'</span></td><td>'+(x.status==="reserved"?'<button data-act="expense" data-id="'+esc(x.id)+'">Mark paid</button>':"—")+'</td></tr>'),"No expenses.");
+  $("#withdrawalList").innerHTML=tbl(["Purpose","Network","Payout","Fee","Total debit","Status","Action"],(R.withdrawals||[]).map(x=>'<tr><td>'+esc(x.purpose)+'</td><td>'+esc(x.payout_network)+'</td><td>'+m(x.amount)+'</td><td>'+m(x.fee_amount)+'</td><td>'+m(x.total_charge)+'</td><td><span class="pill">'+esc(x.status)+'</span></td><td>'+(x.status==="requested"?'<button data-act="complete" data-id="'+esc(x.id)+'" data-fee="'+esc(x.fee_amount)+'">Mark completed</button> <button data-act="cancel" data-id="'+esc(x.id)+'">Cancel</button>':"—")+'</td></tr>'),"No company withdrawals.");
+  $("#backups").innerHTML=tbl(["Started","Source","Status","Size","Rows","Cloudinary asset"],(R.backups||[]).map(x=>'<tr><td>'+dt(x.started_at)+'</td><td>'+esc(x.source)+'</td><td><span class="pill">'+esc(x.status)+'</span></td><td>'+ (x.bytes?(x.bytes/1048576).toFixed(2)+" MB":"—")+'</td><td>'+num(x.row_count).toLocaleString()+'</td><td>'+esc(x.cloudinary_public_id||x.error_message||"—")+'</td></tr>'),"No backups have run yet.");
+  content.hidden=false;status.hidden=true;
+ }
+ async function load(){status.hidden=false;status.className="status";status.textContent="Loading treasury…";const {data,error}=await c.rpc("juladirect_treasury_report");if(error)throw error;R=data;paint();}
+ async function loadPayoutChannels(){const {data,error}=await c.functions.invoke("juladirect-treasury-sync",{body:{action:"list_payout_channels"}});if(error||!data?.success)throw new Error(data?.error||"Could not load ModemPay payout channels.");const select=$("#payoutNetwork");select.innerHTML=(data.channels||[]).map(x=>'<option value="'+esc(x.code)+'">'+esc(x.name)+' · '+esc(x.type)+'</option>').join("")||'<option value="">No payout channels available</option>';}
+ try{await GamBasketAuth.ready();const s=await GamBasketAuth.getSession();if(!s?.user)throw new Error("Sign in with an administrator account.");c=GamBasketAuth.getClient();await load();try{await loadPayoutChannels();}catch(channelError){$("#payoutNetwork").innerHTML='<option value="">Payout channels unavailable</option>';status.hidden=false;status.className="status bad";status.textContent="Treasury is loaded, but ModemPay payout channels could not be loaded: "+channelError.message;}}
+ catch(e){status.className="status bad";status.textContent=e.message||"Treasury unavailable.";return;}
+ async function act(fn,success){try{await fn();await load();status.hidden=false;status.className="status good";status.textContent=success;}catch(e){status.hidden=false;status.className="status bad";status.textContent=e.message;}}
+ $("#refresh").onclick=()=>act(async()=>{const {data,error}=await c.functions.invoke("juladirect-treasury-sync",{body:{}});if(error)throw error;if(!data?.success)throw new Error(data?.error||"Balance refresh failed");},"ModemPay balance refreshed and saved.");
+ $("#backup").onclick=()=>act(async()=>{const {data,error}=await c.functions.invoke("juladirect-daily-backup",{body:{action:"manual"}});if(error)throw error;if(!data?.success)throw new Error(data?.error||"Backup failed");},"Encrypted backup uploaded and verified in Cloudinary.");
+ $("#expenseForm").onsubmit=e=>{e.preventDefault();const form=e.currentTarget,f=new FormData(form);act(async()=>{await rpc("juladirect_admin_add_company_expense",{p_amount:Number(f.get("amount")),p_category:f.get("category"),p_description:f.get("description"),p_payment_source:f.get("payment_source")});form.reset();},"Expense reserved.");};
+ $("#quoteFee").onclick=()=>act(async()=>{
+  const amount=Number($("#withdrawForm [name=amount]").value),network=$("#payoutNetwork").value;
+  if(!amount||!network)throw new Error("Enter a payout amount and select a ModemPay channel.");
+  const {data,error}=await c.functions.invoke("juladirect-treasury-sync",{body:{action:"quote_payout_fee",amount,network}});
+  if(error||!data?.success)throw new Error(data?.error||"Could not quote the payout fee.");
+  payoutQuote={amount,network,fee:Number(data.fee)};
+  $("#feeQuote").hidden=false;$("#feeQuote").textContent="ModemPay fee: "+m(data.fee)+" · Total debit from JulaDirect balance: "+m(data.total_charge)+". Recipient receives "+m(data.amount)+".";
+},"Exact ModemPay payout fee quoted. The quote is not locked.");
+$("#withdrawForm [name=amount]").addEventListener("input",()=>{payoutQuote=null;$("#feeQuote").hidden=true;});
+$("#payoutNetwork").addEventListener("change",()=>{payoutQuote=null;$("#feeQuote").hidden=true;});
+$("#withdrawForm").onsubmit=e=>{e.preventDefault();const form=e.currentTarget,f=new FormData(form),amount=Number(f.get("amount")),network=f.get("network");act(async()=>{
+  if(!payoutQuote||payoutQuote.amount!==amount||payoutQuote.network!==network)throw new Error("Quote the ModemPay payout fee for this amount and channel first.");
+  const {data,error}=await c.functions.invoke("juladirect-treasury-sync",{body:{action:"reserve_company_withdrawal",amount,network,purpose:f.get("purpose"),expected_fee:payoutQuote.fee}});
+  if(error||!data?.success)throw new Error(data?.error||"Could not reserve the company withdrawal.");
+  payoutQuote=null;form.reset();$("#feeQuote").hidden=true;
+},"Withdrawal and exact quoted fee reserved. Make the payout manually in ModemPay, then record the actual fee and reference here.");};
+ document.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(!b)return;const id=b.dataset.id,a=b.dataset.act;b.disabled=true;act(async()=>{
+  if(a==="expense"){const ref=prompt("Enter the payment reference or receipt number:");if(!ref)throw new Error("Payment reference required.");await rpc("juladirect_admin_mark_company_expense_paid",{p_expense_id:id,p_reference:ref});}
+  if(a==="expense-cancel"){if(!confirm("Cancel this reserved expense?"))throw new Error("Cancelled.");await rpc("juladirect_admin_cancel_company_expense",{p_expense_id:id});}
+  if(a==="complete"){const ref=prompt("Enter the ModemPay withdrawal reference:");if(!ref)throw new Error("Withdrawal reference required.");const fee=prompt("Enter the actual ModemPay payout fee (GMD). The quote was D "+b.dataset.fee,b.dataset.fee);if(fee===null||fee.trim()===""||!Number.isFinite(Number(fee))||Number(fee)<0)throw new Error("A valid actual payout fee is required.");await rpc("juladirect_admin_complete_company_withdrawal",{p_withdrawal_id:id,p_reference:ref,p_actual_fee:Number(fee)});}
+  if(a==="cancel"){if(!confirm("Cancel this reserved withdrawal? Only cancel if no payout has been sent from ModemPay."))throw new Error("Cancelled.");await rpc("juladirect_admin_cancel_company_withdrawal",{p_withdrawal_id:id});}
+ },"Financial record updated. Refresh ModemPay balance to reconcile the latest provider amount.").finally(()=>b.disabled=false);});
+})();
+</script></body></html>
