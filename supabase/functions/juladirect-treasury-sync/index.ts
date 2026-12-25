@@ -11,8 +11,31 @@ Deno.serve(async req=>{
   const u=await fetch(base+"/auth/v1/user",{headers:{apikey:k,Authorization:"Bearer "+token}});if(!u.ok)return json({error:"Invalid session"},401);
   const auth=await fetch(base+"/rest/v1/rpc/juladirect_treasury_report",{method:"POST",headers:{apikey:k,Authorization:"Bearer "+token,"Content-Type":"application/json"},body:"{}"});
   if(!auth.ok)return json({error:"Administrator access required"},403);
+  const input=await req.json().catch(()=>({})),action=String(input?.action||"sync_balance");
   const api=env("MODEMPAY_API_KEY");if(!api)return json({error:"ModemPay API key is not configured"},503);
-  const res=await fetch((env("MODEMPAY_BASE_URL")||"https://api.modempay.com").replace(/\/$/,"")+"/v1/balances",{headers:{Authorization:"Bearer "+api,Accept:"application/json"},signal:AbortSignal.timeout(12000)});
+  const modemBase=(env("MODEMPAY_BASE_URL")||"https://api.modempay.com").replace(/\/$/,"");
+  if(action==="list_payout_channels"){
+   const channelsResponse=await fetch(modemBase+"/v1/transfers/payout-channels?country=gm",{headers:{Authorization:"Bearer "+api,Accept:"application/json"},signal:AbortSignal.timeout(12000)});
+   const channelsBody=await body(channelsResponse),channels=channelsBody?.data?.data||channelsBody?.data||channelsBody?.channels||[];
+   if(!channelsResponse.ok||!Array.isArray(channels))return json({error:"Could not load ModemPay payout channels",provider_status:channelsResponse.status},502);
+   return json({success:true,channels});
+  }
+  if(action==="quote_payout_fee"||action==="reserve_company_withdrawal"){
+   const amount=Number(input?.amount),network=String(input?.network||"").trim();
+   if(!Number.isFinite(amount)||amount<=0||!network)return json({error:"A valid payout amount and ModemPay network are required"},400);
+   const quoteResponse=await fetch(modemBase+"/v1/transfers/fees",{method:"POST",headers:{Authorization:"Bearer "+api,Accept:"application/json","Content-Type":"application/json"},body:JSON.stringify({amount,currency:"GMD",network}),signal:AbortSignal.timeout(12000)});
+   const quoteBody=await body(quoteResponse),q=quoteBody?.data?.data||quoteBody?.data||quoteBody;
+   const fee=Number(q?.fee),quotedAmount=Number(q?.amount??amount);
+   if(!quoteResponse.ok||!Number.isFinite(fee)||fee<0||Math.abs(quotedAmount-amount)>0.01)return json({error:String(q?.message||quoteBody?.message||"ModemPay could not quote this payout fee").slice(0,250)},502);
+   const quote={amount:quotedAmount,fee,currency:"GMD",network:q?.network||network,channel:q?.channel||null,channel_name:q?.channel_name||null,channel_type:q?.channel_type||null};
+   if(action==="quote_payout_fee")return json({success:true,...quote,total_charge:quotedAmount+fee});
+   const reserved=await fetch(base+"/rest/v1/rpc/juladirect_admin_request_company_withdrawal",{method:"POST",headers:{apikey:k,Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({p_amount:amount,p_network:network,p_fee_amount:fee,p_purpose:input?.purpose||null,p_fee_quote:quote})});
+   const reservedBody=await body(reserved);
+   if(!reserved.ok)return json({error:String(reservedBody?.message||reservedBody?.hint||"Could not reserve this company withdrawal").slice(0,300)},400);
+   return json({success:true,withdrawal_id:reservedBody,amount,fee,total_charge:amount+fee,quote});
+  }
+  if(action!=="sync_balance")return json({error:"Unsupported treasury action"},400);
+  const res=await fetch(modemBase+"/v1/balances",{headers:{Authorization:"Bearer "+api,Accept:"application/json"},signal:AbortSignal.timeout(12000)});
   const raw=await body(res),d=raw?.data?.data||raw?.data||raw;
   if(!res.ok)return json({error:"ModemPay balance request failed",provider_status:res.status},502);
   const payout=Number(d?.payout_balance),settling=Number(d?.available_balance),currency=String(d?.currency||"GMD").toUpperCase();
