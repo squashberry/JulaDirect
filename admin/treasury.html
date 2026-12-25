@@ -22,8 +22,8 @@
  <section id="content" hidden>
   <div class="hero"><small>JulaDirect funds safe to withdraw</small><strong id="withdrawable">D 0.00</strong><span id="reason"></span></div>
   <div class="kpis">
-   <div class="kpi"><small>ModemPay available</small><b id="available">—</b><small id="observed">Not refreshed</small></div>
-   <div class="kpi"><small>Pending settlement</small><b id="pending">—</b><small>Not yet spendable</small></div>
+   <div class="kpi"><small>ModemPay spendable balance</small><b id="available">—</b><small id="observed">Not refreshed</small></div>
+   <div class="kpi"><small>Awaiting settlement</small><b id="pending">—</b><small>Not yet spendable</small></div>
    <div class="kpi"><small>Seller money owed</small><b id="sellerDue">—</b><small>Pending, available and in transit</small></div>
    <div class="kpi"><small>Delivery money owed</small><b id="deliveryDue">—</b><small>Delivery providers and handlers</small></div>
    <div class="kpi"><small>JulaDirect commission</small><b id="commission">—</b><small>Online marketplace commission</small></div>
@@ -55,7 +55,7 @@
  function line(a,b,small=""){return '<div class="row"><span>'+esc(a)+(small?'<small>'+esc(small)+'</small>':"")+'</span><b>'+esc(b)+'</b></div>'}
  function paint(){const p=R.provider||{},o=R.ownership||{},r=R.reconciliation||{};
   $("#withdrawable").textContent=m(R.withdrawable);$("#reason").textContent=R.withdrawal_block_reason||"Provider and ledger reconcile. This is the safe withdrawal ceiling.";
-  $("#available").textContent=p.available_balance==null?"—":m(p.available_balance);$("#pending").textContent=p.pending_balance==null?"—":m(p.pending_balance);$("#observed").textContent=p.observed_at?dt(p.observed_at)+(p.fresh?" · Fresh":" · Stale"):"Not refreshed";
+  $("#available").textContent=p.payout_balance==null?"—":m(p.payout_balance);$("#pending").textContent=p.settling_balance==null?"—":m(p.settling_balance);$("#observed").textContent=p.observed_at?dt(p.observed_at)+(p.fresh?" · Fresh":" · Stale"):"Not refreshed";
   $("#sellerDue").textContent=m(o.seller_liabilities);$("#deliveryDue").textContent=m(o.delivery_liabilities);$("#commission").textContent=m(o.platform_commission);$("#fees").textContent=m(o.gateway_fee_estimate);$("#expenses").textContent=m(o.paid_company_expenses);$("#profit").textContent=m(o.net_platform_profit);
   $("#reconcile").innerHTML=line("ModemPay total",m(p.provider_total))+line("Internal ledger cash",m(r.ledger_cash))+line("Expected after estimated fees",m(r.expected_provider_total))+line("Difference",m(r.variance),r.matched?"Matched":"Mismatch — investigate");
   $("#reserves").innerHTML=line("Seller balances",m(o.seller_liabilities))+line("Delivery obligations",m(o.delivery_liabilities))+line("Refund commission reserve",m(o.refund_commission_reserve))+line("Unpaid expenses reserved",m(o.reserved_expenses))+line("Withdrawals awaiting confirmation",m(o.pending_company_withdrawals))+line("Company withdrawals taken",m(o.paid_company_withdrawals));

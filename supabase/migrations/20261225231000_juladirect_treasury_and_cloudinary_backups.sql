@@ -1,7 +1,7 @@
 BEGIN;
 CREATE TABLE IF NOT EXISTS public.juladirect_provider_balance_snapshots(
- id uuid PRIMARY KEY DEFAULT gen_random_uuid(), available_balance numeric(14,2) NOT NULL CHECK(available_balance>=0),
- pending_balance numeric(14,2) NOT NULL DEFAULT 0 CHECK(pending_balance>=0), currency text NOT NULL DEFAULT 'GMD' CHECK(currency='GMD'),
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(), payout_balance numeric(14,2) NOT NULL CHECK(payout_balance>=0),
+ settling_balance numeric(14,2) NOT NULL DEFAULT 0 CHECK(settling_balance>=0), currency text NOT NULL DEFAULT 'GMD' CHECK(currency='GMD'),
  provider_payload jsonb NOT NULL DEFAULT '{}'::jsonb, observed_at timestamptz NOT NULL DEFAULT now(),
  recorded_by uuid REFERENCES auth.users(id) ON DELETE SET NULL);
 CREATE INDEX IF NOT EXISTS jd_provider_balance_observed_idx ON public.juladirect_provider_balance_snapshots(observed_at DESC);
@@ -75,9 +75,9 @@ BEGIN
  SELECT COALESCE(sum(amount),0) INTO expense_hold FROM public.juladirect_company_expenses WHERE status='reserved';
  SELECT COALESCE(sum(amount),0) INTO withdrawal_hold FROM public.juladirect_company_withdrawals WHERE status='requested';
  SELECT COALESCE(sum(amount),0) INTO withdrawals_paid FROM public.juladirect_company_withdrawals WHERE status='completed';
- profit:=commission-fees-expenses-withdrawals_paid; provider_total:=COALESCE(s.available_balance,0)+COALESCE(s.pending_balance,0);
+ profit:=commission-fees-expenses-withdrawals_paid; provider_total:=COALESCE(s.payout_balance,0)+COALESCE(s.settling_balance,0);
  variance:=provider_total-(ledger_cash-fees); fresh:=s.id IS NOT NULL AND s.observed_at>=now()-interval '30 minutes';
- cash_left:=COALESCE(s.available_balance,0)-seller_due-delivery_due-refund_hold-expense_hold-withdrawal_hold;
+ cash_left:=COALESCE(s.payout_balance,0)-seller_due-delivery_due-refund_hold-expense_hold-withdrawal_hold;
  profit_left:=profit-refund_hold-expense_hold-withdrawal_hold;
  IF fresh AND abs(variance)<=2 THEN can_withdraw:=GREATEST(0,LEAST(cash_left,profit_left)); END IF;
 
@@ -114,7 +114,7 @@ BEGIN
  SELECT COALESCE(jsonb_agg(to_jsonb(b) ORDER BY b.started_at DESC),'[]') INTO backup_rows
  FROM(SELECT id,source,status,cloudinary_public_id,bytes,checksum_sha256,table_count,row_count,started_at,finished_at,error_message FROM public.juladirect_backup_runs ORDER BY started_at DESC LIMIT 20)b;
  RETURN jsonb_build_object('currency','GMD',
-  'provider',jsonb_build_object('available_balance',s.available_balance,'pending_balance',s.pending_balance,'observed_at',s.observed_at,'fresh',fresh,'provider_total',provider_total),
+  'provider',jsonb_build_object('payout_balance',s.payout_balance,'settling_balance',s.settling_balance,'observed_at',s.observed_at,'fresh',fresh,'provider_total',provider_total),
   'ownership',jsonb_build_object('seller_liabilities',seller_due,'delivery_liabilities',delivery_due,'platform_commission',commission,
    'gateway_fee_estimate',fees,'paid_company_expenses',expenses,'paid_company_withdrawals',withdrawals_paid,'net_platform_profit',profit,
    'refund_commission_reserve',refund_hold,'reserved_expenses',expense_hold,'pending_company_withdrawals',withdrawal_hold),
@@ -126,13 +126,13 @@ BEGIN
   'seller_balances',seller_rows,'recent_payments',payment_rows,'expenses',expense_rows,'withdrawals',withdrawal_rows,'backups',backup_rows);
 END $fn$;
 
-CREATE OR REPLACE FUNCTION public.juladirect_admin_record_provider_balance(p_available numeric,p_pending numeric DEFAULT 0,p_currency text DEFAULT 'GMD',p_payload jsonb DEFAULT '{}'::jsonb)
+CREATE OR REPLACE FUNCTION public.juladirect_admin_record_provider_balance(p_payout_balance numeric,p_settling_balance numeric DEFAULT 0,p_currency text DEFAULT 'GMD',p_payload jsonb DEFAULT '{}'::jsonb)
 RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path TO ''
 AS $fn$ DECLARE v uuid; BEGIN
  IF auth.uid() IS NULL OR NOT public.is_juladirect_admin() THEN RAISE EXCEPTION 'Administrator access required'; END IF;
- IF p_available IS NULL OR p_available<0 OR COALESCE(p_pending,0)<0 OR upper(COALESCE(p_currency,''))<>'GMD' THEN RAISE EXCEPTION 'Invalid ModemPay balance'; END IF;
- INSERT INTO public.juladirect_provider_balance_snapshots(available_balance,pending_balance,currency,provider_payload,recorded_by)
- VALUES(round(p_available,2),round(COALESCE(p_pending,0),2),'GMD',COALESCE(p_payload,'{}'),auth.uid()) RETURNING id INTO v; RETURN v;
+ IF p_payout_balance IS NULL OR p_payout_balance<0 OR COALESCE(p_settling_balance,0)<0 OR upper(COALESCE(p_currency,''))<>'GMD' THEN RAISE EXCEPTION 'Invalid ModemPay balance'; END IF;
+ INSERT INTO public.juladirect_provider_balance_snapshots(payout_balance,settling_balance,currency,provider_payload,recorded_by)
+ VALUES(round(p_payout_balance,2),round(COALESCE(p_settling_balance,0),2),'GMD',COALESCE(p_payload,'{}'),auth.uid()) RETURNING id INTO v; RETURN v;
 END $fn$;
 
 CREATE OR REPLACE FUNCTION public.juladirect_admin_add_company_expense(p_amount numeric,p_category text,p_description text)
