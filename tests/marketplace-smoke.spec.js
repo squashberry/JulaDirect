@@ -224,6 +224,23 @@ async function mockBackend(page, options = {}) {
       } else await json(rows);
       return;
     }
+    if (path === "/rest/v1/rpc/juladirect_set_checkout_delivery_location" && method === "POST") {
+      await json({ saved: true });
+      return;
+    }
+    if (path === "/rest/v1/rpc/juladirect_quote_delivery" && method === "POST") {
+      let body = {};
+      try { body = request.postDataJSON() || {}; } catch {}
+      await json({
+        route: body.p_receiving === "station" ? "same_station" : "seller_to_home",
+        payer: "seller",
+        buyer_delivery_fee: 0,
+        seller_delivery_deduction: 0,
+        seller_delivery_compensation: 0,
+        station_fee: 0
+      });
+      return;
+    }
     if (path === "/rest/v1/rpc/juladirect_get_pickup_station_config" && method === "POST") {
       await json({
         available: true,
@@ -548,17 +565,26 @@ test("Checkout creates an online-only order and opens ModemPay", async ({ page }
   await page.route("https://checkout.modempay.com/**", route => route.fulfill({
     status: 200, contentType: "text/html", body: "<title>ModemPay test checkout</title>"
   }));
+  await page.route("https://photon.komoot.io/api/**", route => route.fulfill({
+    status: 200,
+    contentType: "application/json",
+    body: JSON.stringify({
+      features: [{
+        type: "Feature",
+        properties: { name: "Serrekunda", city: "Serrekunda", country: "The Gambia" },
+        geometry: { type: "Point", coordinates: [-16.681, 13.438] }
+      }]
+    })
+  }));
   await page.goto("/checkout.html");
   await expect(page.locator("#summaryItems")).toContainText("iPhone 13 128GB");
   await expect(page.locator("#cod")).toHaveCount(0);
   await page.locator("#fullName").fill("Test Buyer");
   await page.locator("#email").fill("gambasket-e2e@example.test");
   await page.locator("#phone").fill("+2207000000");
-  await page.locator("#region").selectOption({ label: "Greater Banjul Area" });
-  await expect(page.locator("#area option")).toHaveText(["Select area / town", "Banjul", "Serrekunda", "Bakau", "Kololi", "Fajara"]);
-  await page.locator("#region").selectOption({ label: "West Coast Region" });
-  await expect(page.locator("#area option")).toHaveText(["Select area / town", "Brikama"]);
-  await page.locator("#area").selectOption("Brikama");
+  await page.locator("#jdAddressSearch").fill("Serrekunda");
+  await page.locator(".jd-address-result").first().click();
+  await expect(page.locator("#area")).toHaveValue("Serrekunda");
   await page.locator("#address").fill("Test Street");
   await page.locator("#placeOrderBtn").click();
   await page.locator("#wave").check();
@@ -568,7 +594,7 @@ test("Checkout creates an online-only order and opens ModemPay", async ({ page }
   const orderCall = writes.find(row => row.table === "rpc/create_order");
   expect(orderCall).toBeTruthy();
   expect(orderCall.body.p_items).toEqual([{ product_id: IPHONE_ID, quantity: 1 }]);
-  expect(orderCall.body.p_delivery_area).toBe("Brikama");
+  expect(orderCall.body.p_delivery_area).toBe("Serrekunda");
   expect(orderCall.body.p_fulfillment_type).toBe("delivery");
   expect(orderCall.body.p_payment_method).toBe("wave");
   const paymentCall = writes.find(row => row.table === "functions/juladirect-modempay-checkout");
@@ -717,7 +743,7 @@ test("Checkout offers online payment only and explains the refund request window
   await expect(page.locator("#pickupStationArea")).toBeDisabled();
   await expect(page.locator("#pickupStationSelect")).toBeDisabled();
   await expect(page.locator("#pickupStationFields")).toContainText("Choose an area");
-  await expect(page.locator("#region option")).toHaveCount(3);
+  await expect(page.locator("#region option")).toHaveCount(6);
   await expect(page.locator("#region")).not.toContainText("North Bank Region");
   await expect(page.locator("#paymentAvailabilityNote")).toContainText("ModemPay");
   await expect(page.locator("#refundWindowNote")).toContainText("submitted within 24 hours");
