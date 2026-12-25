@@ -83,7 +83,7 @@ import { resolveSupportedAddress } from '../delivery/address-coverage.mjs';
         .map(item => item.feature);
       renderResults(box, features);
     } catch (error) {
-      if (error.name !== 'AbortError') setStatus(box, 'Address search is unavailable right now. Please try another street, landmark or town within JulaDirect's supported delivery areas.');
+      if (error.name !== 'AbortError') setStatus(box, "Address search is unavailable right now. Please try another street, landmark or town within JulaDirect's supported delivery areas.");
     }
   }
 
