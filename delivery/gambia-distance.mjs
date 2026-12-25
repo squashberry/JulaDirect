@@ -49,12 +49,12 @@ export const SUPPORTED_AREAS = Object.freeze({
   'old yundum': area('Old Yundum', 'Brikama Local Government Area', 'Kombo North', 13.3700, -16.6800),
   yundum: area('Yundum', 'Brikama Local Government Area', 'Kombo North', 13.3600, -16.7000),
   farato: area('Farato', 'Brikama Local Government Area', 'Kombo North', 13.3000, -16.6800),
-  jambur: area('Jambur', 'Brikama Local Government Area', 'Kombo North', 13.3100, -16.7000),
+  jambur: area('Jambur', 'Brikama Local Government Area', 'Kombo South', 13.3100, -16.7000),
   tanji: area('Tanji', 'Brikama Local Government Area', 'Kombo North', 13.3600, -16.7900),
 
   // Brikama Local Government Area — Kombo Central
   brikama: area('Brikama', 'Brikama Local Government Area', 'Kombo Central', 13.27216, -16.64939),
-  busumbala: area('Busumbala', 'Brikama Local Government Area', 'Kombo Central', 13.3650, -16.7350),
+  busumbala: area('Busumbala', 'Brikama Local Government Area', 'Kombo North', 13.3650, -16.7350),
 
   // Brikama Local Government Area — Kombo South
   sanyang: area('Sanyang', 'Brikama Local Government Area', 'Kombo South', 13.3010, -16.7330),
