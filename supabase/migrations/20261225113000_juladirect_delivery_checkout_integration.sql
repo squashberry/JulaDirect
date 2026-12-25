@@ -257,8 +257,7 @@ BEGIN
   UPDATE public.juladirect_payment_events SET processing_status='ignored',processed_at=now() WHERE id=v_event;
   RETURN jsonb_build_object('success',true,'ignored_event',v_type);
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.juladirect_core_validate_refund_case(p_case_id uuid)
  RETURNS jsonb
@@ -395,8 +394,7 @@ BEGIN
     'delivery_refund', v_delivery_refund
   );
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.juladirect_quote_delivery(p_product_ids uuid[], p_receiving text, p_buyer_station uuid DEFAULT NULL)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
