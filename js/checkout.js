@@ -157,6 +157,24 @@
         try {
             const station = isPickupStation() ? selectedPickupStation() : null;
             if (isPickupStation() && !station) throw new Error('Choose an available pickup station.');
+            if (isDelivery()) {
+                let selectedLocation = null;
+                try { selectedLocation = JSON.parse(localStorage.getItem(COORDINATE_KEY) || 'null'); } catch {}
+                if (!selectedLocation || !Number.isFinite(Number(selectedLocation.lat)) ||
+                    !Number.isFinite(Number(selectedLocation.lng)) ||
+                    selectedLocation.area !== $("area")?.value ||
+                    selectedLocation.region !== $("region")?.value) {
+                    throw new Error('Choose your supported delivery address from the suggestions first.');
+                }
+                const { error: locationError } = await client.rpc('juladirect_set_checkout_delivery_location', {
+                    p_latitude: Number(selectedLocation.lat),
+                    p_longitude: Number(selectedLocation.lng),
+                    p_area: selectedLocation.area,
+                    p_region: selectedLocation.region,
+                    p_label: selectedLocation.label || $("address")?.value || null
+                });
+                if (locationError) throw locationError;
+            }
             const { data, error } = await client.rpc('juladirect_quote_delivery', {
                 p_product_ids: ids,
                 p_receiving: isPickupStation() ? 'station' : 'home',
