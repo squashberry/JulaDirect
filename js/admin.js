@@ -599,6 +599,7 @@
         messages:"Messages",
         reviews:"Reviews",
         earnings:"Earnings",
+        treasury:"Treasury & Backups",
         promotions:"Promotions",
         websites:"Business Websites",
         plans:"Seller Plans",

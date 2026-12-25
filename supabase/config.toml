@@ -1,0 +1,5 @@
+[functions.juladirect-treasury-sync]
+verify_jwt = true
+
+[functions.juladirect-daily-backup]
+verify_jwt = false
