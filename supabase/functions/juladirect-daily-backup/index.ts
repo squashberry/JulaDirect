@@ -6,7 +6,7 @@ async function read(r:Response){const t=await r.text();try{return t?JSON.parse(t
 function key(){const k=env("SUPABASE_SERVICE_ROLE_KEY")||env("SUPABASE_SERVICE_KEY");if(k)return k;try{const x=JSON.parse(env("SUPABASE_SECRET_KEYS"));return x.default||Object.values(x)[0]||"";}catch{return env("SUPABASE_SECRET_KEYS");}}
 function b64(s:string){return Uint8Array.from(atob(s),c=>c.charCodeAt(0));}
 function hex(a:Uint8Array){return Array.from(a,x=>x.toString(16).padStart(2,"0")).join("");}
-async function sha(algo:string,a:Uint8Array){return new Uint8Array(await crypto.subtle.digest(algo,a));}
+async function sha(algo:string,a:Uint8Array){const buffer=a.buffer.slice(a.byteOffset,a.byteOffset+a.byteLength) as ArrayBuffer;return new Uint8Array(await crypto.subtle.digest(algo,buffer));}
 async function isAdmin(token:string){const base=env("SUPABASE_URL").replace(/\/$/,""),k=key();const u=await fetch(base+"/auth/v1/user",{headers:{apikey:k,Authorization:"Bearer "+token}});if(!u.ok)return false;const r=await fetch(base+"/rest/v1/rpc/juladirect_treasury_report",{method:"POST",headers:{apikey:k,Authorization:"Bearer "+token,"Content-Type":"application/json"},body:"{}"});return r.ok;}
 function ident(s:string){return '"'+s.replace(/"/g,'""')+'"';}
 async function run(source:"manual"|"scheduled"){
@@ -24,13 +24,13 @@ async function run(source:"manual"|"scheduled"){
    return {format:"juladirect-db-json-v1",created_at:new Date().toISOString(),schema:"public",tables,metadata:{table_count:names.length,row_count:rows}};
   });
   const plain=enc.encode(JSON.stringify(snapshot));if(plain.length>150*1024*1024)throw new Error("Backup exceeds the 150 MB safety limit.");
-  const zipped=new Uint8Array(await new Response(new Blob([plain]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer());
-  const iv=crypto.getRandomValues(new Uint8Array(12)),aes=await crypto.subtle.importKey("raw",keyBytes,{name:"AES-GCM"},false,["encrypt"]);
-  const cipher=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv},aes,zipped)),magic=enc.encode("JDBK1");
+  const zipped=new Uint8Array(await new Response(new Blob([plain.buffer as ArrayBuffer]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer());
+  const iv=crypto.getRandomValues(new Uint8Array(12)),aes=await crypto.subtle.importKey("raw",keyBytes.buffer as ArrayBuffer,{name:"AES-GCM"},false,["encrypt"]);
+  const cipher=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv:iv.buffer as ArrayBuffer},aes,zipped.buffer as ArrayBuffer)),magic=enc.encode("JDBK1");
   const file=new Uint8Array(magic.length+iv.length+cipher.length);file.set(magic);file.set(iv,magic.length);file.set(cipher,magic.length+iv.length);
   const checksum=hex(await sha("SHA-256",file)),day=new Date().toISOString().slice(0,10),publicId="juladirect/daily-backups/"+day,timestamp=Math.floor(Date.now()/1000);
   const signature=hex(await sha("SHA-1",enc.encode("overwrite=true&public_id="+publicId+"&timestamp="+timestamp+"&type=private"+secret)));
-  const form=new FormData();form.append("file",new Blob([file],{type:"application/octet-stream"}),day+".jdbak");form.append("public_id",publicId);
+  const form=new FormData();form.append("file",new Blob([file.buffer as ArrayBuffer],{type:"application/octet-stream"}),day+".jdbak");form.append("public_id",publicId);
   form.append("timestamp",String(timestamp));form.append("type","private");form.append("overwrite","true");form.append("api_key",api);form.append("signature",signature);
   const upload=await fetch("https://api.cloudinary.com/v1_1/"+encodeURIComponent(cloud)+"/raw/upload",{method:"POST",body:form}),up=await read(upload);
   if(!upload.ok||up.public_id!==publicId||Number(up.bytes)!==file.length)throw new Error("Cloudinary upload verification failed: "+String(up?.error?.message||upload.status));
