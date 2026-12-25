@@ -27,17 +27,17 @@
         <div class="ck-layout" id="ck-layout">
             <form id="checkoutForm" class="ck-steps" novalidate autocomplete="on">
 
-                <!-- 1 · Delivery -->
+                <!-- 1 Â· Delivery -->
                 <section class="ck-step is-open" id="ck-s1" data-step="1" aria-labelledby="ck-s1-t">
                     <button type="button" class="ck-step__head" data-open="1" aria-expanded="true">
                         <i class="ck-step__n" id="ck-n1">1</i>
-                        <span class="ck-step__t"><b id="ck-s1-t">How you’ll receive your order</b><small id="ck-s1-sum">Who is receiving this order and where it goes.</small></span>
+                        <span class="ck-step__t"><b id="ck-s1-t">How youâll receive your order</b><small id="ck-s1-sum">Who is receiving this order and where it goes.</small></span>
                         <span class="ck-step__edit">Edit</span>
                     </button>
                     <div class="ck-step__body">
                         <div class="ck-seg" role="radiogroup" aria-label="How do you want to get it?">
                             <div class="choice" id="deliveryChoice"><input type="radio" name="fulfillment" id="delivery" value="delivery" checked><label for="delivery"><span class="ck-seg__ico" data-ico="truck"></span><strong>Delivery</strong><span>To your address</span></label></div>
-                            <div class="choice" id="pickupStationChoice"><input type="radio" name="fulfillment" id="pickup" value="pickup_station" disabled><label for="pickup"><span class="ck-seg__ico" data-ico="store"></span><strong>Pickup station <span id="pickupStationAvailability" class="payment-coming-soon-badge">Checking availability…</span></strong><span>Choose an available collection station</span></label></div>
+                            <div class="choice" id="pickupStationChoice"><input type="radio" name="fulfillment" id="pickup" value="pickup_station" disabled><label for="pickup"><span class="ck-seg__ico" data-ico="store"></span><strong>Pickup station <span id="pickupStationAvailability" class="payment-coming-soon-badge">Checking availabilityâ¦</span></strong><span>Choose an available collection station</span></label></div>
                         </div>
                         <p id="fulfillmentAvailabilityNote" class="checkout-note" hidden></p>
                         <div class="field-grid">
@@ -47,11 +47,11 @@
                         </div>
                         <div id="deliveryFields">
                             <div class="field-grid">
-                                <div class="field"><label for="region">Delivery area</label><select id="region" required autocomplete="address-level1"><option value="">Select delivery area</option><option>Banjul City</option><option>Kanifing Municipality</option><option>Kombo North</option><option>Kombo Central</option><option>Kombo South</option></select></div>
-                                <div class="field"><label for="area">Area / town</label><select id="area" required autocomplete="address-level2" disabled><option value="">Select region first</option></select></div>
+                                <div class="field" hidden><label for="region">Delivery area</label><select id="region" required autocomplete="address-level1"><option value="">Select delivery area</option><option>Banjul City</option><option>Kanifing Municipality</option><option>Kombo North</option><option>Kombo Central</option><option>Kombo South</option></select></div>
+                                <div class="field" hidden><label for="area">Area / town</label><select id="area" required autocomplete="address-level2" disabled><option value="">Select region first</option></select></div>
                                 <div class="field full"><label for="address">Street / address</label><input id="address" required autocomplete="street-address" placeholder="House number, street"></div>
-                                <div class="field full"><label for="landmark">Nearest landmark <small>(optional)</small></label><input id="landmark" placeholder="Mosque, school, shop…"></div>
-                                <div class="field full"><label for="instructions">Note for the courier <small>(optional)</small></label><textarea id="instructions" rows="2" placeholder="Gate colour, who to call…"></textarea></div>
+                                <div class="field full"><label for="landmark">Nearest landmark <small>(optional)</small></label><input id="landmark" placeholder="Mosque, school, shopâ¦"></div>
+                                <div class="field full"><label for="instructions">Note for the courier <small>(optional)</small></label><textarea id="instructions" rows="2" placeholder="Gate colour, who to callâ¦"></textarea></div>
                             </div>
                             <label class="ck-remember"><input type="checkbox" id="rememberAddress" checked><span>Remember this address on this device</span></label>
                         </div>
@@ -78,7 +78,7 @@
                     </div>
                 </section>
 
-                <!-- 2 · Payment -->
+                <!-- 2 Â· Payment -->
                 <section class="ck-step" id="ck-s2" data-step="2" aria-labelledby="ck-s2-t">
                     <button type="button" class="ck-step__head" data-open="2" aria-expanded="false">
                         <i class="ck-step__n" id="ck-n2">2</i>
@@ -105,7 +105,7 @@
                     </div>
                 </section>
 
-                <!-- 3 · Review: the summary card lives here on phones and in the side column on desktop -->
+                <!-- 3 Â· Review: the summary card lives here on phones and in the side column on desktop -->
                 <aside class="ck-summary" id="ck-summary" aria-label="Order summary">
                     <div class="ck-summary__head"><h2>Your order</h2><a href="cart.html" class="ck-editcart">Edit cart</a></div>
                     <div id="summaryItems" class="summary-items"></div>
