@@ -154,27 +154,18 @@
             syncPlaceOrderAvailability();
             return;
         }
+        if (isDelivery() && !hasSelectedDeliveryLocation()) {
+            state.quoteLoading = false;
+            state.quoteError = null;
+            state.deliveryFee = 0;
+            render();
+            syncPlaceOrderAvailability();
+            return;
+        }
         try {
             const station = isPickupStation() ? selectedPickupStation() : null;
             if (isPickupStation() && !station) throw new Error('Choose an available pickup station.');
-            if (isDelivery()) {
-                let selectedLocation = null;
-                try { selectedLocation = JSON.parse(localStorage.getItem(COORDINATE_KEY) || 'null'); } catch {}
-                if (!selectedLocation || !Number.isFinite(Number(selectedLocation.lat)) ||
-                    !Number.isFinite(Number(selectedLocation.lng)) ||
-                    selectedLocation.area !== $("area")?.value ||
-                    selectedLocation.region !== $("region")?.value) {
-                    throw new Error('Choose your supported delivery address from the suggestions first.');
-                }
-                const { error: locationError } = await client.rpc('juladirect_set_checkout_delivery_location', {
-                    p_latitude: Number(selectedLocation.lat),
-                    p_longitude: Number(selectedLocation.lng),
-                    p_area: selectedLocation.area,
-                    p_region: selectedLocation.region,
-                    p_label: selectedLocation.label || $("address")?.value || null
-                });
-                if (locationError) throw locationError;
-            }
+            if (isDelivery()) await saveSelectedDeliveryLocation(client);
             const { data, error } = await client.rpc('juladirect_quote_delivery', {
                 p_product_ids: ids,
                 p_receiving: isPickupStation() ? 'station' : 'home',
@@ -280,7 +271,7 @@
             details.textContent = "Choose a station to view its collection location.";
             return;
         }
-        details.textContent = [station.address, station.region].filter(Boolean).join(" Â· ");
+        details.textContent = [station.address, station.region].filter(Boolean).join(" · ");
         fillSummaries();
         syncPlaceOrderAvailability();
     }
@@ -311,7 +302,7 @@
                 areaKeys.map(key => {
                     const [region, area] = key.split("|||");
                     return '<option value="' + escapeHTML(key) + '">' +
-                        escapeHTML(area) + ' â ' + escapeHTML(region) + '</option>';
+                        escapeHTML(area) + ' — ' + escapeHTML(region) + '</option>';
                 }).join("");
 
             const available = data?.available === true && stations.length > 0;
@@ -404,7 +395,7 @@
         return `<div class="summary-item${bad ? " is-bad" : ""}" data-pid="${pid}">` +
             `<a class="summary-item-img" href="product.html?id=${encodeURIComponent(item.product_id || p.id)}"><img src="${escapeHTML(img)}" alt="" loading="lazy"></a>` +
             `<div class="summary-item-info"><div class="summary-item-name">${escapeHTML(p.title || "Product")}</div>` +
-            `<div class="summary-item-qty">${money(p.price)} each${bad ? ` Â· <b class="ck-bad">${escapeHTML(bad)}</b>` : ""}</div>` +
+            `<div class="summary-item-qty">${money(p.price)} each${bad ? ` · <b class="ck-bad">${escapeHTML(bad)}</b>` : ""}</div>` +
             `<div class="ck-qty" role="group" aria-label="Quantity"><button type="button" data-q="-1" aria-label="Decrease quantity"${q <= 1 ? " disabled" : ""}>${JD.icon("minus", 15)}</button><output>${q}</output><button type="button" data-q="1" aria-label="Increase quantity"${st !== null && q >= st ? " disabled" : ""}>${JD.icon("plus", 15)}</button>` +
             `<button type="button" class="ck-rm" data-rm aria-label="Remove ${escapeHTML(p.title || "item")}">${JD.icon("trash", 16)}</button></div></div>` +
             `<strong class="summary-item-total">${money(Number(p.price || 0) * q)}</strong></div>`;
@@ -415,9 +406,9 @@
         $("summarySubtotal").textContent = money(subtotal());
         const activeStation = isPickupStation() ? selectedPickupStation() : null;
         $("summaryDeliveryLabel").textContent = activeStation
-            ? "Pickup station Â· " + activeStation.area
+            ? "Pickup station · " + activeStation.area
             : (isPickupStation() ? "Pickup station" : (isDelivery() ? "Delivery" : "Choose fulfilment"));
-        $("summaryDelivery").textContent = state.quoteLoading ? "Calculatingâ¦" : state.quoteError ? "Unavailable" : state.deliveryFee ? money(state.deliveryFee) : (state.deliveryQuote?.payer === "seller" ? "Free Â· seller covers" : "Free");
+        $("summaryDelivery").textContent = state.quoteLoading ? "Calculating…" : state.quoteError ? "Unavailable" : state.deliveryFee ? money(state.deliveryFee) : (state.deliveryQuote?.payer === "seller" ? "Free · seller covers" : "Free");
         const d = discount();
         $("ck-discount-row").hidden = !d;
         $("summaryDiscount").textContent = `- ${money(d)}`;
@@ -468,6 +459,31 @@
         } catch { return false; }
     }
 
+    async function saveSelectedDeliveryLocation(client) {
+        if (!isDelivery()) return null;
+        let selected = null;
+        try { selected = JSON.parse(localStorage.getItem(COORDINATE_KEY) || "null"); } catch {}
+        if (!selected || !hasSelectedDeliveryLocation()) {
+            throw new Error("Choose your delivery address from the suggestions before continuing.");
+        }
+        const { data, error } = await client.rpc("juladirect_set_checkout_delivery_location", {
+            p_latitude: Number(selected.lat),
+            p_longitude: Number(selected.lng),
+            p_area: selected.area,
+            p_region: selected.region,
+            p_label: selected.label || $("address")?.value || null
+        });
+        if (error) {
+            const message = String(error.message || error.code || "");
+            if (message.includes("UNSUPPORTED_DELIVERY")) {
+                throw new Error("That address is outside JulaDirect's supported delivery areas. Choose another suggestion.");
+            }
+            throw new Error("We couldn't save your delivery location. Please select the address suggestion again.");
+        }
+        if (data?.saved !== true) throw new Error("We couldn't confirm your delivery location. Please select it again.");
+        return data;
+    }
+
     function completeDelivery() {
         const base = ["fullName", "phone", "email"].every(id => $(id).value.trim());
         const fulfillmentValid = (isDelivery() && canDeliverCart()) ||
@@ -485,12 +501,12 @@
         const name = $("fullName").value.trim(), phone = $("phone").value.trim();
         $("ck-s1-sum").textContent = state.done[1]
             ? (isDelivery()
-                ? `${name} Â· ${phone} Â· ${[$("address").value.trim(), $("area").value.trim()].filter(Boolean).join(", ")}`
+                ? `${name} · ${phone} · ${[$("address").value.trim(), $("area").value.trim()].filter(Boolean).join(", ")}`
                 : isPickupStation()
                     ? (() => {
                         const station = selectedPickupStation();
                         return station
-                            ? `Pickup station Â· ${station.station_name} Â· ${station.area} Â· ${name} Â· ${phone}`
+                            ? `Pickup station · ${station.station_name} · ${station.area} · ${name} · ${phone}`
                             : "Choose a pickup station";
                     })()
                     : "Choose delivery or a pickup station")
@@ -504,7 +520,7 @@
 
     function labelPrimary() {
         let label;
-        if (state.submitting) label = "Securing your orderâ¦";
+        if (state.submitting) label = "Securing your order…";
         else if (state.open === 1) label = "Continue to payment";
         else if (state.open === 2) label = "Review your order";
         else if (!state.done[1]) label = "Add order details";
@@ -626,7 +642,7 @@
     async function applyCoupon() {
         const code = $("couponInput").value.trim();
         if (!code) return;
-        $("couponMessage").textContent = "Checking couponâ¦";
+        $("couponMessage").textContent = "Checking coupon…";
         try {
             const coupon = await window.GamBasketAuth.validateCoupon(code, subtotal());
             state.coupon = coupon;
@@ -694,8 +710,11 @@
             }
             await refreshDeliveryQuote();
             if (!state.deliveryQuote || state.quoteError || state.quoteLoading) {
-                throw new Error(state.quoteError || 'Delivery pricing is not available for this route.');
+                throw new Error(state.quoteError || "Delivery pricing is not available for this route.");
             }
+            const client = window.GamBasketAuth?.getClient?.() || window.supabaseClient;
+            if (!client) throw new Error("Checkout service is unavailable. Please refresh and try again.");
+            if (fulfillment === "delivery") await saveSelectedDeliveryLocation(client);
             const result = await window.GamBasketAuth.createOrder({
                 fulfillment_type: fulfillment,
                 pickup_station_id: station?.id || null,
@@ -719,12 +738,11 @@
                 }
             }
 
-            const client = window.GamBasketAuth?.getClient?.() || window.supabaseClient;
             if (!client?.functions || !window.crypto?.randomUUID) {
                 throw new Error("Secure online checkout is not available in this browser.");
             }
-            $("placeOrderBtn").textContent = "Opening secure paymentâ¦";
-            $("ck-dock-btn").textContent = "Opening secure paymentâ¦";
+            $("placeOrderBtn").textContent = "Opening secure payment…";
+            $("ck-dock-btn").textContent = "Opening secure payment…";
             const { data: paymentIntent, error: paymentError } = await client.functions.invoke("juladirect-modempay-checkout", {
                 body: {
                     order_id: order.id,
@@ -763,6 +781,16 @@
             if (document.referrer && history.length > 1) history.back(); else window.location.href = "cart.html";
         });
         document.querySelectorAll('input[name="fulfillment"]').forEach(input => input.addEventListener("change", () => { state.done[1] = false; calculateDelivery(); }));
+        document.addEventListener("jd:delivery-location-selected", () => {
+            clearError();
+            refreshDeliveryQuote();
+        });
+        document.addEventListener("jd:delivery-location-cleared", () => {
+            state.deliveryQuote = null;
+            state.quoteError = null;
+            state.deliveryFee = 0;
+            refreshDeliveryQuote();
+        });
         $("region")?.addEventListener("change", () => {
             state.done[1] = false;
             populateDeliveryAreas();

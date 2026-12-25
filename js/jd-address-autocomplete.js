@@ -52,14 +52,14 @@ import { resolveSupportedAddress } from '../delivery/address-coverage.mjs';
   function renderResults(box, features) {
     activeResults = features;
     if (!features.length) {
-      setStatus(box, 'No matching address in JulaDirectâs supported delivery areas. Try a nearby street, landmark or town.');
+      setStatus(box, 'No matching address in JulaDirect’s supported delivery areas. Try a nearby street, landmark or town.');
       return;
     }
     box.innerHTML = features.map((feature, index) => {
       const label = formatFeature(feature) || 'Unnamed place';
       const match = resolveSupportedAddress(feature);
       return '<button type="button" class="jd-address-result" data-result="' + index + '">' +
-        '<span>' + escapeHTML(label) + '</span><small>' + escapeHTML(match.area + ' Â· ' + match.region) + '</small></button>';
+        '<span>' + escapeHTML(label) + '</span><small>' + escapeHTML(match.area + ' · ' + match.region) + '</small></button>';
     }).join('');
     box.hidden = false;
   }
@@ -67,7 +67,7 @@ import { resolveSupportedAddress } from '../delivery/address-coverage.mjs';
   async function search(query, box) {
     if (controller) controller.abort();
     controller = new AbortController();
-    setStatus(box, 'Searching supported delivery areasâ¦');
+    setStatus(box, 'Searching supported delivery areas…');
     const url = new URL(SEARCH_URL);
     url.searchParams.set('q', query + ', The Gambia');
     url.searchParams.set('limit', '12');
@@ -113,6 +113,7 @@ import { resolveSupportedAddress } from '../delivery/address-coverage.mjs';
     input.addEventListener('input', () => {
       selected = null;
       try { localStorage.removeItem(COORDINATE_KEY); } catch {}
+      document.dispatchEvent(new CustomEvent('jd:delivery-location-cleared'));
       input.setAttribute('aria-expanded', 'false');
       clearTimeout(timer);
       const query = input.value.trim();
@@ -141,6 +142,7 @@ import { resolveSupportedAddress } from '../delivery/address-coverage.mjs';
       area.dispatchEvent(new Event('change', { bubbles: true }));
       address.value = selected.label;
       address.dispatchEvent(new Event('input', { bubbles: true }));
+      document.dispatchEvent(new CustomEvent('jd:delivery-location-selected'));
       box.hidden = true;
       input.setAttribute('aria-expanded', 'false');
       const help = wrap.querySelector('.jd-address-search-help');
