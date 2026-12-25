@@ -45,19 +45,21 @@ import { resolveSupportedAddress } from '../delivery/address-coverage.mjs';
   function setStatus(box, message) {
     box.innerHTML = '<div class="jd-address-status">' + escapeHTML(message) + '</div>';
     box.hidden = !message;
+    const input = box.parentElement?.querySelector('input[aria-autocomplete=\"list\"]');
+    if (input) input.setAttribute('aria-expanded', String(Boolean(message)));
   }
 
   function renderResults(box, features) {
     activeResults = features;
     if (!features.length) {
-      setStatus(box, 'No matching address in JulaDirect’s supported delivery areas. Try a nearby street, landmark or town.');
+      setStatus(box, 'No matching address in JulaDirectâs supported delivery areas. Try a nearby street, landmark or town.');
       return;
     }
     box.innerHTML = features.map((feature, index) => {
       const label = formatFeature(feature) || 'Unnamed place';
       const match = resolveSupportedAddress(feature);
       return '<button type="button" class="jd-address-result" data-result="' + index + '">' +
-        '<span>' + escapeHTML(label) + '</span><small>' + escapeHTML(match.area + ' · ' + match.region) + '</small></button>';
+        '<span>' + escapeHTML(label) + '</span><small>' + escapeHTML(match.area + ' Â· ' + match.region) + '</small></button>';
     }).join('');
     box.hidden = false;
   }
@@ -65,7 +67,7 @@ import { resolveSupportedAddress } from '../delivery/address-coverage.mjs';
   async function search(query, box) {
     if (controller) controller.abort();
     controller = new AbortController();
-    setStatus(box, 'Searching supported delivery areas…');
+    setStatus(box, 'Searching supported delivery areasâ¦');
     const url = new URL(SEARCH_URL);
     url.searchParams.set('q', query + ', The Gambia');
     url.searchParams.set('limit', '12');
@@ -81,7 +83,7 @@ import { resolveSupportedAddress } from '../delivery/address-coverage.mjs';
         .map(item => item.feature);
       renderResults(box, features);
     } catch (error) {
-      if (error.name !== 'AbortError') setStatus(box, 'Address search is unavailable right now. You can still enter your address and choose your delivery area below.');
+      if (error.name !== 'AbortError') setStatus(box, "Address search is unavailable right now. Please try another street, landmark or town within JulaDirect's supported delivery areas.");
     }
   }
 
@@ -110,14 +112,17 @@ import { resolveSupportedAddress } from '../delivery/address-coverage.mjs';
 
     input.addEventListener('input', () => {
       selected = null;
+      try { localStorage.removeItem(COORDINATE_KEY); } catch {}
+      input.setAttribute('aria-expanded', 'false');
       clearTimeout(timer);
       const query = input.value.trim();
       if (query.length < 3) {
+        input.setAttribute('aria-expanded', 'false');
         box.hidden = true;
         box.innerHTML = '';
         return;
       }
-      timer = setTimeout(() => search(query, box), 1100);
+      timer = setTimeout(() => search(query, box), 350);
     });
 
     box.addEventListener('click', event => {
@@ -143,14 +148,15 @@ import { resolveSupportedAddress } from '../delivery/address-coverage.mjs';
     });
 
     input.addEventListener('keydown', event => {
-      if (event.key === 'Escape') box.hidden = true;
-      if (event.key === 'Enter' && !box.hidden) {
+      if (event.key === 'Escape') { box.hidden = true; input.setAttribute('aria-expanded', 'false'); }
+      if (event.key === 'Enter' && input.value.trim().length >= 3) {
+        event.preventDefault();
         const first = box.querySelector('[data-result]');
-        if (first) { event.preventDefault(); first.click(); }
+        if (!box.hidden && first) first.click();
       }
     });
     document.addEventListener('click', event => {
-      if (!wrap.contains(event.target)) box.hidden = true;
+      if (!wrap.contains(event.target)) { box.hidden = true; input.setAttribute('aria-expanded', 'false'); }
     });
 
     try {

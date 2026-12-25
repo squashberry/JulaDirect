@@ -10,6 +10,7 @@
     const productFor = item => item.product || item.products || item;
     const escapeHTML = value => String(value ?? "").replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" }[char]));
     const ADDRESS_KEY = "jd-ck-addr";
+    const COORDINATE_KEY = "jd-ck-coordinates";
     const PAY_LABEL = { wave: "Wave", qmoney: "QMoney", afrimoney: "Afrimoney" };
     const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -156,6 +157,24 @@
         try {
             const station = isPickupStation() ? selectedPickupStation() : null;
             if (isPickupStation() && !station) throw new Error('Choose an available pickup station.');
+            if (isDelivery()) {
+                let selectedLocation = null;
+                try { selectedLocation = JSON.parse(localStorage.getItem(COORDINATE_KEY) || 'null'); } catch {}
+                if (!selectedLocation || !Number.isFinite(Number(selectedLocation.lat)) ||
+                    !Number.isFinite(Number(selectedLocation.lng)) ||
+                    selectedLocation.area !== $("area")?.value ||
+                    selectedLocation.region !== $("region")?.value) {
+                    throw new Error('Choose your supported delivery address from the suggestions first.');
+                }
+                const { error: locationError } = await client.rpc('juladirect_set_checkout_delivery_location', {
+                    p_latitude: Number(selectedLocation.lat),
+                    p_longitude: Number(selectedLocation.lng),
+                    p_area: selectedLocation.area,
+                    p_region: selectedLocation.region,
+                    p_label: selectedLocation.label || $("address")?.value || null
+                });
+                if (locationError) throw locationError;
+            }
             const { data, error } = await client.rpc('juladirect_quote_delivery', {
                 p_product_ids: ids,
                 p_receiving: isPickupStation() ? 'station' : 'home',
@@ -261,7 +280,7 @@
             details.textContent = "Choose a station to view its collection location.";
             return;
         }
-        details.textContent = [station.address, station.region].filter(Boolean).join(" · ");
+        details.textContent = [station.address, station.region].filter(Boolean).join(" Â· ");
         fillSummaries();
         syncPlaceOrderAvailability();
     }
@@ -292,7 +311,7 @@
                 areaKeys.map(key => {
                     const [region, area] = key.split("|||");
                     return '<option value="' + escapeHTML(key) + '">' +
-                        escapeHTML(area) + ' — ' + escapeHTML(region) + '</option>';
+                        escapeHTML(area) + ' â ' + escapeHTML(region) + '</option>';
                 }).join("");
 
             const available = data?.available === true && stations.length > 0;
@@ -385,7 +404,7 @@
         return `<div class="summary-item${bad ? " is-bad" : ""}" data-pid="${pid}">` +
             `<a class="summary-item-img" href="product.html?id=${encodeURIComponent(item.product_id || p.id)}"><img src="${escapeHTML(img)}" alt="" loading="lazy"></a>` +
             `<div class="summary-item-info"><div class="summary-item-name">${escapeHTML(p.title || "Product")}</div>` +
-            `<div class="summary-item-qty">${money(p.price)} each${bad ? ` · <b class="ck-bad">${escapeHTML(bad)}</b>` : ""}</div>` +
+            `<div class="summary-item-qty">${money(p.price)} each${bad ? ` Â· <b class="ck-bad">${escapeHTML(bad)}</b>` : ""}</div>` +
             `<div class="ck-qty" role="group" aria-label="Quantity"><button type="button" data-q="-1" aria-label="Decrease quantity"${q <= 1 ? " disabled" : ""}>${JD.icon("minus", 15)}</button><output>${q}</output><button type="button" data-q="1" aria-label="Increase quantity"${st !== null && q >= st ? " disabled" : ""}>${JD.icon("plus", 15)}</button>` +
             `<button type="button" class="ck-rm" data-rm aria-label="Remove ${escapeHTML(p.title || "item")}">${JD.icon("trash", 16)}</button></div></div>` +
             `<strong class="summary-item-total">${money(Number(p.price || 0) * q)}</strong></div>`;
@@ -396,9 +415,9 @@
         $("summarySubtotal").textContent = money(subtotal());
         const activeStation = isPickupStation() ? selectedPickupStation() : null;
         $("summaryDeliveryLabel").textContent = activeStation
-            ? "Pickup station · " + activeStation.area
+            ? "Pickup station Â· " + activeStation.area
             : (isPickupStation() ? "Pickup station" : (isDelivery() ? "Delivery" : "Choose fulfilment"));
-        $("summaryDelivery").textContent = state.quoteLoading ? "Calculating…" : state.quoteError ? "Unavailable" : state.deliveryFee ? money(state.deliveryFee) : (state.deliveryQuote?.payer === "seller" ? "Free · seller covers" : "Free");
+        $("summaryDelivery").textContent = state.quoteLoading ? "Calculatingâ¦" : state.quoteError ? "Unavailable" : state.deliveryFee ? money(state.deliveryFee) : (state.deliveryQuote?.payer === "seller" ? "Free Â· seller covers" : "Free");
         const d = discount();
         $("ck-discount-row").hidden = !d;
         $("summaryDiscount").textContent = `- ${money(d)}`;
@@ -426,9 +445,11 @@
         state.deliveryFee = 0;
         $("deliveryFields").hidden = !delivery;
         $("pickupStationFields").hidden = !stationPickup;
-        ["region", "area", "address"].forEach(id => {
-            if ($(id)) $(id).required = delivery;
-        });
+        // Locality selectors remain in the form for the existing order RPC,
+        // but are populated only by a supported autocomplete selection.
+        if ($("region")) $("region").required = false;
+        if ($("area")) $("area").required = false;
+        if ($("address")) $("address").required = delivery;
         if ($("pickupStationArea")) $("pickupStationArea").required = stationPickup;
         if ($("pickupStationSelect")) $("pickupStationSelect").required = stationPickup;
         render();
@@ -436,12 +457,23 @@
         refreshDeliveryQuote();
     }
 
+    function hasSelectedDeliveryLocation() {
+        try {
+            const selected = JSON.parse(localStorage.getItem(COORDINATE_KEY) || "null");
+            return Boolean(selected && Number.isFinite(Number(selected.lat)) &&
+                Number.isFinite(Number(selected.lng)) &&
+                Number(selected.lat) >= 13.15 && Number(selected.lat) <= 13.55 &&
+                Number(selected.lng) >= -16.88 && Number(selected.lng) <= -16.52 &&
+                selected.area === $("area").value && selected.region === $("region").value);
+        } catch { return false; }
+    }
+
     function completeDelivery() {
         const base = ["fullName", "phone", "email"].every(id => $(id).value.trim());
         const fulfillmentValid = (isDelivery() && canDeliverCart()) ||
             (isPickupStation() && Boolean(selectedPickupStation()));
         const destination = isDelivery()
-            ? ["region", "area", "address"].every(id => $(id).value.trim())
+            ? hasSelectedDeliveryLocation() && ["region", "area", "address"].every(id => $(id).value.trim())
             : isPickupStation()
                 ? Boolean(selectedPickupStation())
                 : false;
@@ -453,12 +485,12 @@
         const name = $("fullName").value.trim(), phone = $("phone").value.trim();
         $("ck-s1-sum").textContent = state.done[1]
             ? (isDelivery()
-                ? `${name} · ${phone} · ${[$("address").value.trim(), $("area").value.trim()].filter(Boolean).join(", ")}`
+                ? `${name} Â· ${phone} Â· ${[$("address").value.trim(), $("area").value.trim()].filter(Boolean).join(", ")}`
                 : isPickupStation()
                     ? (() => {
                         const station = selectedPickupStation();
                         return station
-                            ? `Pickup station · ${station.station_name} · ${station.area} · ${name} · ${phone}`
+                            ? `Pickup station Â· ${station.station_name} Â· ${station.area} Â· ${name} Â· ${phone}`
                             : "Choose a pickup station";
                     })()
                     : "Choose delivery or a pickup station")
@@ -472,7 +504,7 @@
 
     function labelPrimary() {
         let label;
-        if (state.submitting) label = "Securing your order…";
+        if (state.submitting) label = "Securing your orderâ¦";
         else if (state.open === 1) label = "Continue to payment";
         else if (state.open === 2) label = "Review your order";
         else if (!state.done[1]) label = "Add order details";
@@ -539,6 +571,11 @@
             showError("No pickup station is currently available. Choose delivery instead.");
             return false;
         }
+        if (isDelivery() && !hasSelectedDeliveryLocation()) {
+            showError("Choose your delivery address from the suggestions before continuing.");
+            $("jdAddressSearch")?.focus();
+            return false;
+        }
         const destinationIds = isDelivery()
             ? ["region", "area", "address"]
             : ["pickupStationArea", "pickupStationSelect"];
@@ -589,7 +626,7 @@
     async function applyCoupon() {
         const code = $("couponInput").value.trim();
         if (!code) return;
-        $("couponMessage").textContent = "Checking coupon…";
+        $("couponMessage").textContent = "Checking couponâ¦";
         try {
             const coupon = await window.GamBasketAuth.validateCoupon(code, subtotal());
             state.coupon = coupon;
@@ -686,8 +723,8 @@
             if (!client?.functions || !window.crypto?.randomUUID) {
                 throw new Error("Secure online checkout is not available in this browser.");
             }
-            $("placeOrderBtn").textContent = "Opening secure payment…";
-            $("ck-dock-btn").textContent = "Opening secure payment…";
+            $("placeOrderBtn").textContent = "Opening secure paymentâ¦";
+            $("ck-dock-btn").textContent = "Opening secure paymentâ¦";
             const { data: paymentIntent, error: paymentError } = await client.functions.invoke("juladirect-modempay-checkout", {
                 body: {
                     order_id: order.id,
