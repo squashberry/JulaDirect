@@ -7,7 +7,7 @@ CREATE TABLE IF NOT EXISTS public.juladirect_provider_balance_snapshots(
 CREATE INDEX IF NOT EXISTS jd_provider_balance_observed_idx ON public.juladirect_provider_balance_snapshots(observed_at DESC);
 CREATE TABLE IF NOT EXISTS public.juladirect_company_expenses(
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(), amount numeric(14,2) NOT NULL CHECK(amount>0), currency text NOT NULL DEFAULT 'GMD' CHECK(currency='GMD'),
- category text NOT NULL, description text NOT NULL, status text NOT NULL DEFAULT 'reserved' CHECK(status IN('reserved','paid','cancelled')),
+ category text NOT NULL, description text NOT NULL, payment_source text NOT NULL DEFAULT 'modempay' CHECK(payment_source IN('modempay','external')), status text NOT NULL DEFAULT 'reserved' CHECK(status IN('reserved','paid','cancelled')),
  provider_reference text, created_by uuid REFERENCES auth.users(id) ON DELETE SET NULL, created_at timestamptz NOT NULL DEFAULT now(),
  paid_at timestamptz, updated_at timestamptz NOT NULL DEFAULT now());
 CREATE INDEX IF NOT EXISTS jd_company_expenses_status_idx ON public.juladirect_company_expenses(status,created_at DESC);
@@ -26,11 +26,11 @@ CREATE INDEX IF NOT EXISTS jd_backup_runs_started_idx ON public.juladirect_backu
 
 ALTER TABLE public.seller_wallet_ledger_entries DROP CONSTRAINT IF EXISTS seller_wallet_ledger_entries_account_code_check;
 ALTER TABLE public.seller_wallet_ledger_entries ADD CONSTRAINT seller_wallet_ledger_entries_account_code_check
- CHECK(account_code=ANY(ARRAY['gateway_clearing','seller_pending','seller_available','seller_payout_in_transit','seller_reserve','seller_cod_commission_reserved','platform_commission','delivery_payable','platform_expense']));
+ CHECK(account_code=ANY(ARRAY['gateway_clearing','seller_pending','seller_available','seller_payout_in_transit','seller_reserve','seller_cod_commission_reserved','platform_commission','delivery_payable','platform_expense','company_external_funding']));
 ALTER TABLE public.seller_wallet_ledger_entries DROP CONSTRAINT IF EXISTS seller_wallet_ledger_entries_check1;
 ALTER TABLE public.seller_wallet_ledger_entries ADD CONSTRAINT seller_wallet_ledger_entries_check1 CHECK(
  (account_code=ANY(ARRAY['seller_pending','seller_available','seller_payout_in_transit','seller_reserve','seller_cod_commission_reserved']) AND account_owner_id IS NOT NULL)
- OR (account_code=ANY(ARRAY['gateway_clearing','platform_commission','delivery_payable','platform_expense']) AND account_owner_id IS NULL));
+ OR (account_code=ANY(ARRAY['gateway_clearing','platform_commission','delivery_payable','platform_expense','company_external_funding']) AND account_owner_id IS NULL));
 ALTER TABLE public.seller_wallet_ledger_batches DROP CONSTRAINT IF EXISTS seller_wallet_ledger_batches_source_type_check;
 ALTER TABLE public.seller_wallet_ledger_batches ADD CONSTRAINT seller_wallet_ledger_batches_source_type_check
  CHECK(source_type=ANY(ARRAY['payment','delivery_release','payout_request','payout_success','payout_failure','refund','admin_adjustment','cod_reserve_fund','cod_reserve_deposit','cod_order_reserve','cod_order_release','cod_commission_capture','company_expense','company_withdrawal']));
@@ -55,7 +55,7 @@ LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path TO ''
 AS $fn$
 DECLARE s public.juladirect_provider_balance_snapshots%ROWTYPE;
  seller_due numeric(14,2):=0; delivery_due numeric(14,2):=0; commission numeric(14,2):=0; expenses numeric(14,2):=0;
- fees numeric(14,2):=0; refund_hold numeric(14,2):=0; expense_hold numeric(14,2):=0; withdrawal_hold numeric(14,2):=0;
+ fees numeric(14,2):=0; refund_hold numeric(14,2):=0; expense_hold numeric(14,2):=0; expense_hold_modempay numeric(14,2):=0; withdrawal_hold numeric(14,2):=0;
  withdrawals_paid numeric(14,2):=0; ledger_cash numeric(14,2):=0; provider_total numeric(14,2):=0; variance numeric(14,2):=0;
  profit numeric(14,2):=0; cash_left numeric(14,2):=0; profit_left numeric(14,2):=0; can_withdraw numeric(14,2):=0;
  fresh boolean:=false; seller_rows jsonb:='[]'; payment_rows jsonb:='[]'; expense_rows jsonb:='[]'; withdrawal_rows jsonb:='[]'; backup_rows jsonb:='[]';
@@ -72,13 +72,13 @@ BEGIN
  SELECT COALESCE(sum(round(GREATEST(o.subtotal-o.discount_amount,0)*COALESCE(fs.commission_rate,5)/100*(c.requested_amount/NULLIF(p.amount,0)),2)),0)
  INTO refund_hold FROM public.order_refund_cases c JOIN public.orders o ON o.id=c.order_id JOIN public.juladirect_payments p ON p.id=c.payment_id
  CROSS JOIN public.juladirect_finance_settings fs WHERE c.status IN('requested','under_review','approved','provider_pending','failed') AND p.amount>0 AND fs.id=1;
- SELECT COALESCE(sum(amount),0) INTO expense_hold FROM public.juladirect_company_expenses WHERE status='reserved';
+ SELECT COALESCE(sum(amount),0),COALESCE(sum(amount) FILTER(WHERE payment_source='modempay'),0) INTO expense_hold,expense_hold_modempay FROM public.juladirect_company_expenses WHERE status='reserved';
  SELECT COALESCE(sum(amount),0) INTO withdrawal_hold FROM public.juladirect_company_withdrawals WHERE status='requested';
  SELECT COALESCE(sum(amount),0) INTO withdrawals_paid FROM public.juladirect_company_withdrawals WHERE status='completed';
- profit:=commission-fees-expenses-withdrawals_paid; provider_total:=COALESCE(s.payout_balance,0)+COALESCE(s.settling_balance,0);
+ profit:=commission-fees-expenses; provider_total:=COALESCE(s.payout_balance,0)+COALESCE(s.settling_balance,0);
  variance:=provider_total-(ledger_cash-fees); fresh:=s.id IS NOT NULL AND s.observed_at>=now()-interval '30 minutes';
- cash_left:=COALESCE(s.payout_balance,0)-seller_due-delivery_due-refund_hold-expense_hold-withdrawal_hold;
- profit_left:=profit-refund_hold-expense_hold-withdrawal_hold;
+ cash_left:=COALESCE(s.payout_balance,0)-seller_due-delivery_due-refund_hold-expense_hold_modempay-withdrawal_hold;
+ profit_left:=profit-withdrawals_paid-refund_hold-expense_hold-withdrawal_hold;
  IF fresh AND abs(variance)<=2 THEN can_withdraw:=GREATEST(0,LEAST(cash_left,profit_left)); END IF;
 
  SELECT COALESCE(jsonb_agg(jsonb_build_object('seller_id',x.account_owner_id,
@@ -108,7 +108,7 @@ BEGIN
    FROM public.seller_wallet_ledger_entries e WHERE e.payment_id=p.id)a ON true
   WHERE p.status IN('succeeded','partially_refunded','refunded') ORDER BY p.created_at DESC LIMIT 30)q;
  SELECT COALESCE(jsonb_agg(to_jsonb(e) ORDER BY e.created_at DESC),'[]') INTO expense_rows
- FROM(SELECT id,amount,category,description,status,provider_reference,created_at,paid_at FROM public.juladirect_company_expenses ORDER BY created_at DESC LIMIT 30)e;
+ FROM(SELECT id,amount,category,description,payment_source,status,provider_reference,created_at,paid_at FROM public.juladirect_company_expenses ORDER BY created_at DESC LIMIT 30)e;
  SELECT COALESCE(jsonb_agg(to_jsonb(w) ORDER BY w.requested_at DESC),'[]') INTO withdrawal_rows
  FROM(SELECT id,amount,purpose,status,provider_reference,requested_at,completed_at FROM public.juladirect_company_withdrawals ORDER BY requested_at DESC LIMIT 30)w;
  SELECT COALESCE(jsonb_agg(to_jsonb(b) ORDER BY b.started_at DESC),'[]') INTO backup_rows
@@ -117,7 +117,7 @@ BEGIN
   'provider',jsonb_build_object('payout_balance',s.payout_balance,'settling_balance',s.settling_balance,'observed_at',s.observed_at,'fresh',fresh,'provider_total',provider_total),
   'ownership',jsonb_build_object('seller_liabilities',seller_due,'delivery_liabilities',delivery_due,'platform_commission',commission,
    'gateway_fee_estimate',fees,'paid_company_expenses',expenses,'paid_company_withdrawals',withdrawals_paid,'net_platform_profit',profit,
-   'refund_commission_reserve',refund_hold,'reserved_expenses',expense_hold,'pending_company_withdrawals',withdrawal_hold),
+   'refund_commission_reserve',refund_hold,'reserved_expenses',expense_hold,'reserved_modempay_expenses',expense_hold_modempay,'pending_company_withdrawals',withdrawal_hold),
   'reconciliation',jsonb_build_object('ledger_cash',ledger_cash,'expected_provider_total',ledger_cash-fees,'actual_provider_total',provider_total,'variance',variance,'matched',s.id IS NOT NULL AND fresh AND abs(variance)<=2),
   'withdrawable',can_withdraw,
   'withdrawal_block_reason',CASE WHEN s.id IS NULL THEN 'Refresh the ModemPay balance first.' WHEN NOT fresh THEN 'ModemPay balance snapshot is older than 30 minutes. Refresh it.'
@@ -135,13 +135,13 @@ AS $fn$ DECLARE v uuid; BEGIN
  VALUES(round(p_payout_balance,2),round(COALESCE(p_settling_balance,0),2),'GMD',COALESCE(p_payload,'{}'),auth.uid()) RETURNING id INTO v; RETURN v;
 END $fn$;
 
-CREATE OR REPLACE FUNCTION public.juladirect_admin_add_company_expense(p_amount numeric,p_category text,p_description text)
+CREATE OR REPLACE FUNCTION public.juladirect_admin_add_company_expense(p_amount numeric,p_category text,p_description text,p_payment_source text DEFAULT 'modempay')
 RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path TO ''
 AS $fn$ DECLARE v uuid; BEGIN
  IF auth.uid() IS NULL OR NOT public.is_juladirect_admin() THEN RAISE EXCEPTION 'Administrator access required'; END IF;
- IF p_amount IS NULL OR p_amount<=0 OR round(p_amount,2)<>p_amount OR length(trim(COALESCE(p_category,'')))<2 OR length(trim(COALESCE(p_description,'')))<3 THEN RAISE EXCEPTION 'Valid amount, category and description are required'; END IF;
- INSERT INTO public.juladirect_company_expenses(amount,category,description,created_by)
- VALUES(round(p_amount,2),left(trim(p_category),80),left(trim(p_description),500),auth.uid()) RETURNING id INTO v; RETURN v;
+ IF p_amount IS NULL OR p_amount<=0 OR round(p_amount,2)<>p_amount OR length(trim(COALESCE(p_category,'')))<2 OR length(trim(COALESCE(p_description,'')))<3 OR lower(COALESCE(p_payment_source,'modempay')) NOT IN('modempay','external') THEN RAISE EXCEPTION 'Valid expense details and payment source are required'; END IF;
+ INSERT INTO public.juladirect_company_expenses(amount,category,description,payment_source,created_by)
+ VALUES(round(p_amount,2),left(trim(p_category),80),left(trim(p_description),500),lower(COALESCE(p_payment_source,'modempay')),auth.uid()) RETURNING id INTO v; RETURN v;
 END $fn$;
 
 CREATE OR REPLACE FUNCTION public.juladirect_admin_mark_company_expense_paid(p_expense_id uuid,p_reference text)
@@ -155,7 +155,11 @@ AS $fn$ DECLARE e public.juladirect_company_expenses%ROWTYPE; b uuid; BEGIN
  ON CONFLICT(idempotency_key) DO NOTHING RETURNING id INTO b;
  IF b IS NULL THEN RAISE EXCEPTION 'Expense journal already exists'; END IF;
  INSERT INTO public.seller_wallet_ledger_entries(batch_id,account_code,debit,currency) VALUES(b,'platform_expense',e.amount,'GMD');
- INSERT INTO public.seller_wallet_ledger_entries(batch_id,account_code,credit,currency) VALUES(b,'gateway_clearing',e.amount,'GMD');
+ IF e.payment_source='modempay' THEN
+  INSERT INTO public.seller_wallet_ledger_entries(batch_id,account_code,credit,currency) VALUES(b,'gateway_clearing',e.amount,'GMD');
+ ELSE
+  INSERT INTO public.seller_wallet_ledger_entries(batch_id,account_code,credit,currency) VALUES(b,'company_external_funding',e.amount,'GMD');
+ END IF;
  UPDATE public.juladirect_company_expenses SET status='paid',provider_reference=NULLIF(trim(p_reference),''),paid_at=now(),updated_at=now() WHERE id=e.id;
  RETURN jsonb_build_object('success',true,'expense_id',e.id,'status','paid');
 END $fn$;
@@ -204,7 +208,7 @@ AS $fn$ BEGIN
 END $fn$;
 
 REVOKE ALL ON FUNCTION public.juladirect_treasury_report(),public.juladirect_admin_record_provider_balance(numeric,numeric,text,jsonb),
- public.juladirect_admin_add_company_expense(numeric,text,text),public.juladirect_admin_mark_company_expense_paid(uuid,text),public.juladirect_admin_cancel_company_expense(uuid),
+ public.juladirect_admin_add_company_expense(numeric,text,text,text),public.juladirect_admin_mark_company_expense_paid(uuid,text),public.juladirect_admin_cancel_company_expense(uuid),
  public.juladirect_admin_request_company_withdrawal(numeric,text),public.juladirect_admin_complete_company_withdrawal(uuid,text),
  public.juladirect_admin_cancel_company_withdrawal(uuid) FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public.juladirect_treasury_report(),public.juladirect_admin_record_provider_balance(numeric,numeric,text,jsonb),
