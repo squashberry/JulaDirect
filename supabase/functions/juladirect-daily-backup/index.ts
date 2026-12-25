@@ -13,7 +13,7 @@ async function run(source:"manual"|"scheduled"){
  const dbUrl=env("SUPABASE_DB_URL"),cloud=env("CLOUDINARY_CLOUD_NAME"),api=env("CLOUDINARY_API_KEY"),secret=env("CLOUDINARY_API_SECRET"),rawKey=env("JULADIRECT_BACKUP_ENCRYPTION_KEY");
  if(!dbUrl||!cloud||!api||!secret||!rawKey)throw new Error("Cloudinary or backup encryption configuration is missing.");
  const keyBytes=b64(rawKey);if(keyBytes.length!==32)throw new Error("Backup encryption key is invalid.");
- const db=postgres(dbUrl,{ssl:"require",max:1,prepare:false,connect_timeout:15});let id:string|null=null;
+ const db=postgres(dbUrl,{ssl:"require",max:1,prepare:false,connect_timeout:15});let id:string|null=null,assetId:string|null=null;
  try{
   const created=await db`INSERT INTO public.juladirect_backup_runs(source,status) VALUES(${source},'running') RETURNING id`;id=created[0].id;
   const snapshot=await db.begin(async tx=>{
@@ -28,17 +28,19 @@ async function run(source:"manual"|"scheduled"){
   const iv=crypto.getRandomValues(new Uint8Array(12)),aes=await crypto.subtle.importKey("raw",keyBytes.buffer as ArrayBuffer,{name:"AES-GCM"},false,["encrypt"]);
   const cipher=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv:iv.buffer as ArrayBuffer},aes,zipped.buffer as ArrayBuffer)),magic=enc.encode("JDBK1");
   const file=new Uint8Array(magic.length+iv.length+cipher.length);file.set(magic);file.set(iv,magic.length);file.set(cipher,magic.length+iv.length);
-  const checksum=hex(await sha("SHA-256",file)),now=new Date(),stamp=now.toISOString().replace(/[:.]/g,"-"),publicId="juladirect/daily-backups/"+stamp,timestamp=Math.floor(now.getTime()/1000);
+  const checksum=hex(await sha("SHA-256",file)),now=new Date(),stamp=now.toISOString().replace(/[:.]/g,"-"),publicId="juladirect/daily-backups/"+stamp+".jdbak",timestamp=Math.floor(now.getTime()/1000);
+  assetId=publicId;
   const signature=hex(await sha("SHA-1",enc.encode("overwrite=false&public_id="+publicId+"&timestamp="+timestamp+"&type=private"+secret)));
   const form=new FormData();form.append("file",new Blob([file.buffer as ArrayBuffer],{type:"application/octet-stream"}),stamp+".jdbak");form.append("public_id",publicId);
   form.append("timestamp",String(timestamp));form.append("type","private");form.append("overwrite","false");form.append("api_key",api);form.append("signature",signature);
   const upload=await fetch("https://api.cloudinary.com/v1_1/"+encodeURIComponent(cloud)+"/raw/upload",{method:"POST",body:form}),up=await read(upload);
-  if(!upload.ok||up.public_id!==publicId||Number(up.bytes)!==file.length)throw new Error("Cloudinary upload verification failed: "+String(up?.error?.message||upload.status));
+  if(!upload.ok)throw new Error("Cloudinary upload failed HTTP "+upload.status+": "+String(up?.error?.message||"unknown provider error"));
+  if(up.public_id!==publicId||Number(up.bytes)!==file.length)throw new Error("Cloudinary upload metadata mismatch: expected "+publicId+" ("+file.length+" bytes), received "+String(up.public_id)+" ("+String(up.bytes)+" bytes).");
   const verify=await fetch("https://api.cloudinary.com/v1_1/"+encodeURIComponent(cloud)+"/resources/raw/private/"+publicId.split("/").map(encodeURIComponent).join("/"),{headers:{Authorization:"Basic "+btoa(api+":"+secret)}});
   const check=await read(verify);if(!verify.ok||check.public_id!==publicId||Number(check.bytes)!==file.length)throw new Error("Cloudinary private backup could not be verified.");
   await db`UPDATE public.juladirect_backup_runs SET status='completed',cloudinary_public_id=${publicId},bytes=${file.length},checksum_sha256=${checksum},table_count=${snapshot.metadata.table_count},row_count=${snapshot.metadata.row_count},finished_at=now() WHERE id=${id}`;
   return {success:true,backup_id:id,public_id:publicId,bytes:file.length,table_count:snapshot.metadata.table_count,row_count:snapshot.metadata.row_count,checksum_sha256:checksum};
- }catch(e){if(id){try{await db`UPDATE public.juladirect_backup_runs SET status='failed',finished_at=now(),error_message=${String((e as Error)?.message||e).slice(0,500)} WHERE id=${id}`;}catch{}}throw e;}
+ }catch(e){if(id){try{await db`UPDATE public.juladirect_backup_runs SET status='failed',cloudinary_public_id=COALESCE(cloudinary_public_id,${assetId}),finished_at=now(),error_message=${String((e as Error)?.message||e).slice(0,500)} WHERE id=${id}`;}catch{}}throw e;}
  finally{await db.end({timeout:5});}
 }
 Deno.serve(async req=>{
