@@ -12,10 +12,14 @@ CREATE TABLE IF NOT EXISTS public.juladirect_company_expenses(
  paid_at timestamptz, updated_at timestamptz NOT NULL DEFAULT now());
 CREATE INDEX IF NOT EXISTS jd_company_expenses_status_idx ON public.juladirect_company_expenses(status,created_at DESC);
 CREATE TABLE IF NOT EXISTS public.juladirect_company_withdrawals(
- id uuid PRIMARY KEY DEFAULT gen_random_uuid(), amount numeric(14,2) NOT NULL CHECK(amount>0), currency text NOT NULL DEFAULT 'GMD' CHECK(currency='GMD'),
- purpose text NOT NULL DEFAULT 'JulaDirect company withdrawal', status text NOT NULL DEFAULT 'requested' CHECK(status IN('requested','completed','cancelled')),
- provider_reference text, requested_by uuid REFERENCES auth.users(id) ON DELETE SET NULL, completed_by uuid REFERENCES auth.users(id) ON DELETE SET NULL,
- requested_at timestamptz NOT NULL DEFAULT now(), completed_at timestamptz, updated_at timestamptz NOT NULL DEFAULT now());
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(), amount numeric(14,2) NOT NULL CHECK(amount>0),
+ fee_amount numeric(14,2) NOT NULL DEFAULT 0 CHECK(fee_amount>=0), payout_network text NOT NULL,
+ fee_quote jsonb NOT NULL DEFAULT '{}'::jsonb, total_charge numeric(14,2) GENERATED ALWAYS AS (amount+fee_amount) STORED,
+ currency text NOT NULL DEFAULT 'GMD' CHECK(currency='GMD'), purpose text NOT NULL DEFAULT 'JulaDirect company withdrawal',
+ status text NOT NULL DEFAULT 'requested' CHECK(status IN('requested','completed','cancelled')),
+ provider_reference text, requested_by uuid REFERENCES auth.users(id) ON DELETE SET NULL,
+ completed_by uuid REFERENCES auth.users(id) ON DELETE SET NULL, requested_at timestamptz NOT NULL DEFAULT now(),
+ completed_at timestamptz, updated_at timestamptz NOT NULL DEFAULT now());
 CREATE INDEX IF NOT EXISTS jd_company_withdrawals_status_idx ON public.juladirect_company_withdrawals(status,requested_at DESC);
 CREATE TABLE IF NOT EXISTS public.juladirect_backup_runs(
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(), source text NOT NULL DEFAULT 'scheduled' CHECK(source IN('scheduled','manual')),
@@ -73,7 +77,7 @@ BEGIN
  INTO refund_hold FROM public.order_refund_cases c JOIN public.orders o ON o.id=c.order_id JOIN public.juladirect_payments p ON p.id=c.payment_id
  CROSS JOIN public.juladirect_finance_settings fs WHERE c.status IN('requested','under_review','approved','provider_pending','failed') AND p.amount>0 AND fs.id=1;
  SELECT COALESCE(sum(amount),0),COALESCE(sum(amount) FILTER(WHERE payment_source='modempay'),0) INTO expense_hold,expense_hold_modempay FROM public.juladirect_company_expenses WHERE status='reserved';
- SELECT COALESCE(sum(amount),0) INTO withdrawal_hold FROM public.juladirect_company_withdrawals WHERE status='requested';
+ SELECT COALESCE(sum(total_charge),0) INTO withdrawal_hold FROM public.juladirect_company_withdrawals WHERE status='requested';
  SELECT COALESCE(sum(amount),0) INTO withdrawals_paid FROM public.juladirect_company_withdrawals WHERE status='completed';
  profit:=commission-fees-expenses; provider_total:=COALESCE(s.payout_balance,0)+COALESCE(s.settling_balance,0);
  variance:=provider_total-(ledger_cash-fees); fresh:=s.id IS NOT NULL AND s.observed_at>=now()-interval '30 minutes';
@@ -110,7 +114,7 @@ BEGIN
  SELECT COALESCE(jsonb_agg(to_jsonb(e) ORDER BY e.created_at DESC),'[]') INTO expense_rows
  FROM(SELECT id,amount,category,description,payment_source,status,provider_reference,created_at,paid_at FROM public.juladirect_company_expenses ORDER BY created_at DESC LIMIT 30)e;
  SELECT COALESCE(jsonb_agg(to_jsonb(w) ORDER BY w.requested_at DESC),'[]') INTO withdrawal_rows
- FROM(SELECT id,amount,purpose,status,provider_reference,requested_at,completed_at FROM public.juladirect_company_withdrawals ORDER BY requested_at DESC LIMIT 30)w;
+ FROM(SELECT id,amount,fee_amount,payout_network,total_charge,purpose,status,provider_reference,requested_at,completed_at FROM public.juladirect_company_withdrawals ORDER BY requested_at DESC LIMIT 30)w;
  SELECT COALESCE(jsonb_agg(to_jsonb(b) ORDER BY b.started_at DESC),'[]') INTO backup_rows
  FROM(SELECT id,source,status,cloudinary_public_id,bytes,checksum_sha256,table_count,row_count,started_at,finished_at,error_message FROM public.juladirect_backup_runs ORDER BY started_at DESC LIMIT 20)b;
  RETURN jsonb_build_object('currency','GMD',
@@ -171,33 +175,51 @@ AS $fn$ BEGIN
  UPDATE public.juladirect_company_expenses SET status='cancelled',updated_at=now() WHERE id=p_expense_id AND status='reserved'; RETURN FOUND;
 END $fn$;
 
-CREATE OR REPLACE FUNCTION public.juladirect_admin_request_company_withdrawal(p_amount numeric,p_purpose text DEFAULT NULL)
-RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path TO ''
-AS $fn$ DECLARE r jsonb; available numeric(14,2); v uuid; BEGIN
+CREATE OR REPLACE FUNCTION public.juladirect_admin_request_company_withdrawal(
+ p_amount numeric,p_network text,p_fee_amount numeric,p_purpose text DEFAULT NULL,p_fee_quote jsonb DEFAULT '{}'::jsonb
+) RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path TO ''
+AS $fn$
+DECLARE r jsonb; available numeric(14,2); v uuid;
+BEGIN
  IF auth.uid() IS NULL OR NOT public.is_juladirect_admin() THEN RAISE EXCEPTION 'Administrator access required'; END IF;
- IF p_amount IS NULL OR p_amount<=0 OR round(p_amount,2)<>p_amount THEN RAISE EXCEPTION 'Invalid withdrawal amount'; END IF;
+ IF p_amount IS NULL OR p_amount<=0 OR round(p_amount,2)<>p_amount OR p_fee_amount IS NULL OR p_fee_amount<0
+   OR round(p_fee_amount,2)<>p_fee_amount OR length(trim(COALESCE(p_network,'')))<2 THEN
+  RAISE EXCEPTION 'Invalid withdrawal amount, network or fee quote';
+ END IF;
  PERFORM pg_advisory_xact_lock(hashtextextended('juladirect-company-withdrawal',0));
  r:=public.juladirect_treasury_report(); available:=COALESCE((r->>'withdrawable')::numeric,0);
- IF p_amount>available THEN RAISE EXCEPTION 'Withdrawal exceeds JulaDirect withdrawable funds: D %',to_char(available,'FM999999999990.00'); END IF;
- INSERT INTO public.juladirect_company_withdrawals(amount,purpose,requested_by)
- VALUES(round(p_amount,2),COALESCE(NULLIF(trim(p_purpose),''),'JulaDirect company withdrawal'),auth.uid()) RETURNING id INTO v; RETURN v;
+ IF p_amount+p_fee_amount>available THEN
+  RAISE EXCEPTION 'Withdrawal plus provider fee exceeds JulaDirect withdrawable budget: D %',to_char(available,'FM999999999990.00');
+ END IF;
+ INSERT INTO public.juladirect_company_withdrawals(amount,fee_amount,payout_network,fee_quote,purpose,requested_by)
+ VALUES(round(p_amount,2),round(p_fee_amount,2),left(trim(p_network),40),COALESCE(p_fee_quote,'{}'::jsonb),
+  COALESCE(NULLIF(trim(p_purpose),''),'JulaDirect company withdrawal'),auth.uid()) RETURNING id INTO v;
+ RETURN v;
 END $fn$;
 
-CREATE OR REPLACE FUNCTION public.juladirect_admin_complete_company_withdrawal(p_withdrawal_id uuid,p_reference text)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path TO ''
-AS $fn$ DECLARE w public.juladirect_company_withdrawals%ROWTYPE; b uuid; BEGIN
+CREATE OR REPLACE FUNCTION public.juladirect_admin_complete_company_withdrawal(
+ p_withdrawal_id uuid,p_reference text,p_actual_fee numeric
+) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path TO ''
+AS $fn$
+DECLARE w public.juladirect_company_withdrawals%ROWTYPE; b uuid;
+BEGIN
  IF auth.uid() IS NULL OR NOT public.is_juladirect_admin() THEN RAISE EXCEPTION 'Administrator access required'; END IF;
- IF length(trim(COALESCE(p_reference,'')))<3 THEN RAISE EXCEPTION 'ModemPay withdrawal reference is required'; END IF;
+ IF length(trim(COALESCE(p_reference,'')))<3 OR p_actual_fee IS NULL OR p_actual_fee<0 OR round(p_actual_fee,2)<>p_actual_fee THEN
+  RAISE EXCEPTION 'ModemPay reference and actual fee are required';
+ END IF;
  SELECT * INTO w FROM public.juladirect_company_withdrawals WHERE id=p_withdrawal_id FOR UPDATE;
  IF NOT FOUND OR w.status<>'requested' THEN RAISE EXCEPTION 'Withdrawal is not awaiting completion'; END IF;
+ w.fee_amount:=round(p_actual_fee,2);
  INSERT INTO public.seller_wallet_ledger_batches(idempotency_key,source_type,source_id,description,created_by)
  VALUES('company-withdrawal:'||w.id::text,'company_withdrawal',w.id,'JulaDirect company withdrawal',auth.uid())
  ON CONFLICT(idempotency_key) DO NOTHING RETURNING id INTO b;
  IF b IS NULL THEN RAISE EXCEPTION 'Withdrawal journal already exists'; END IF;
  INSERT INTO public.seller_wallet_ledger_entries(batch_id,account_code,debit,currency) VALUES(b,'platform_commission',w.amount,'GMD');
- INSERT INTO public.seller_wallet_ledger_entries(batch_id,account_code,credit,currency) VALUES(b,'gateway_clearing',w.amount,'GMD');
- UPDATE public.juladirect_company_withdrawals SET status='completed',provider_reference=trim(p_reference),completed_by=auth.uid(),completed_at=now(),updated_at=now() WHERE id=w.id;
- RETURN jsonb_build_object('success',true,'withdrawal_id',w.id,'status','completed');
+ IF w.fee_amount>0 THEN INSERT INTO public.seller_wallet_ledger_entries(batch_id,account_code,debit,currency) VALUES(b,'platform_expense',w.fee_amount,'GMD'); END IF;
+ INSERT INTO public.seller_wallet_ledger_entries(batch_id,account_code,credit,currency) VALUES(b,'gateway_clearing',w.amount+w.fee_amount,'GMD');
+ UPDATE public.juladirect_company_withdrawals SET status='completed',fee_amount=w.fee_amount,
+  provider_reference=trim(p_reference),completed_by=auth.uid(),completed_at=now(),updated_at=now() WHERE id=w.id;
+ RETURN jsonb_build_object('success',true,'withdrawal_id',w.id,'status','completed','actual_fee',w.fee_amount,'total_charge',w.amount+w.fee_amount);
 END $fn$;
 
 CREATE OR REPLACE FUNCTION public.juladirect_admin_cancel_company_withdrawal(p_withdrawal_id uuid)
@@ -209,11 +231,11 @@ END $fn$;
 
 REVOKE ALL ON FUNCTION public.juladirect_treasury_report(),public.juladirect_admin_record_provider_balance(numeric,numeric,text,jsonb),
  public.juladirect_admin_add_company_expense(numeric,text,text,text),public.juladirect_admin_mark_company_expense_paid(uuid,text),public.juladirect_admin_cancel_company_expense(uuid),
- public.juladirect_admin_request_company_withdrawal(numeric,text),public.juladirect_admin_complete_company_withdrawal(uuid,text),
+ public.juladirect_admin_request_company_withdrawal(numeric,text,numeric,text,jsonb),public.juladirect_admin_complete_company_withdrawal(uuid,text,numeric),
  public.juladirect_admin_cancel_company_withdrawal(uuid) FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public.juladirect_treasury_report(),public.juladirect_admin_record_provider_balance(numeric,numeric,text,jsonb),
  public.juladirect_admin_add_company_expense(numeric,text,text,text),public.juladirect_admin_mark_company_expense_paid(uuid,text),public.juladirect_admin_cancel_company_expense(uuid),
- public.juladirect_admin_request_company_withdrawal(numeric,text),public.juladirect_admin_complete_company_withdrawal(uuid,text),
+ public.juladirect_admin_request_company_withdrawal(numeric,text,numeric,text,jsonb),public.juladirect_admin_complete_company_withdrawal(uuid,text,numeric),
  public.juladirect_admin_cancel_company_withdrawal(uuid) TO authenticated;
 
 DO $cron$ DECLARE j bigint; BEGIN
