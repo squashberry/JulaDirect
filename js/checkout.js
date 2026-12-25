@@ -61,21 +61,34 @@
     }
     const selectedPayment = () => document.querySelector('input[name="payment"]:checked');
 
-    // Match the six service areas linked from the homepage "Shop near you" section.
+    // Customer-selectable delivery localities. Administrative areas are kept
+    // distinct so Kanifing is never incorrectly labelled as Banjul.
     const DELIVERY_AREAS = Object.freeze({
-        "Greater Banjul Area": ["Banjul", "Serrekunda", "Bakau", "Kololi", "Fajara"],
-        "West Coast Region": ["Brikama"]
+        "Banjul City": ["Banjul"],
+        "Kanifing Municipality": ["Serrekunda", "Bakau", "Fajara", "Kotu", "Kololi", "Cape Point", "Kanifing", "Manjai Kunda", "Latrikunda Sabiji", "Tallinding", "Bundung", "Bakoteh", "Dippa Kunda", "Faji Kunda", "Old Jeshwang", "New Jeshwang", "Ebo Town"],
+        "Kombo North": ["Abuko", "Lamin", "Sukuta", "Bijilo", "Brusubi", "Brufut", "Old Yundum", "Yundum", "Farato", "Jambur", "Tanji"],
+        "Kombo Central": ["Brikama", "Busumbala"],
+        "Kombo South": ["Sanyang", "Gunjur", "Tujering", "Jambanjelly"]
     });
 
-    function normalizeDeliveryRegion(value) {
-        const region = String(value || "").trim().toLowerCase();
-        if (["greater banjul area", "greater banjul", "banjul", "kanifing"].includes(region)) {
-            return "Greater Banjul Area";
+    function normalizeDeliveryRegion(value, areaValue = "") {
+        const raw = String(value || "").trim().toLowerCase();
+        const area = String(areaValue || "").trim().toLowerCase();
+        const entries = Object.entries(DELIVERY_AREAS);
+        const matchingArea = entries.find(([, names]) => names.some(name => name.toLowerCase() === area));
+        if (matchingArea && ["greater banjul area", "greater banjul", "west coast region", "west coast", "western region"].includes(raw)) {
+            return matchingArea[0];
         }
-        if (["west coast region", "west coast", "western region"].includes(region)) {
-            return "West Coast Region";
+        if (["greater banjul area", "greater banjul", "banjul"].includes(raw)) {
+            return area === "banjul" ? "Banjul City" : "Kanifing Municipality";
         }
-        return "";
+        if (["kanifing", "kanifing municipality"].includes(raw)) return "Kanifing Municipality";
+        if (["west coast region", "west coast", "western region", "brikama local government area"].includes(raw)) {
+            return matchingArea?.[0] || "Kombo Central";
+        }
+        return entries.some(([name]) => name.toLowerCase() === raw)
+            ? entries.find(([name]) => name.toLowerCase() === raw)[0]
+            : "";
     }
 
     function populateDeliveryAreas(preferredArea = "") {
@@ -328,7 +341,7 @@
                 $("phone").value = profile.phone || saved.phone || "";
             }
             if (!$("email").value) $("email").value = session.user.email || "";
-            $("region").value = normalizeDeliveryRegion(profile?.region) || normalizeDeliveryRegion(saved.region);
+            $("region").value = normalizeDeliveryRegion(profile?.region, profile?.area) || normalizeDeliveryRegion(saved.region, saved.area);
             populateDeliveryAreas(profile?.area || saved.area || "");
             if (saved.address) $("address").value = saved.address;
             if (saved.landmark) $("landmark").value = saved.landmark;
