@@ -34,7 +34,8 @@ async function run(source:"manual"|"scheduled"){
   const form=new FormData();form.append("file",new Blob([file.buffer as ArrayBuffer],{type:"application/octet-stream"}),stamp+".jdbak");form.append("public_id",publicId);
   form.append("timestamp",String(timestamp));form.append("type","private");form.append("overwrite","false");form.append("api_key",api);form.append("signature",signature);
   const upload=await fetch("https://api.cloudinary.com/v1_1/"+encodeURIComponent(cloud)+"/raw/upload",{method:"POST",body:form}),up=await read(upload);
-  if(!upload.ok||up.public_id!==publicId||Number(up.bytes)!==file.length)throw new Error("Cloudinary upload verification failed: "+String(up?.error?.message||upload.status));
+  if(!upload.ok)throw new Error("Cloudinary upload failed HTTP "+upload.status+": "+String(up?.error?.message||"unknown provider error"));
+  if(up.public_id!==publicId||Number(up.bytes)!==file.length)throw new Error("Cloudinary upload metadata mismatch: expected "+publicId+" ("+file.length+" bytes), received "+String(up.public_id)+" ("+String(up.bytes)+" bytes).");
   const verify=await fetch("https://api.cloudinary.com/v1_1/"+encodeURIComponent(cloud)+"/resources/raw/private/"+publicId.split("/").map(encodeURIComponent).join("/"),{headers:{Authorization:"Basic "+btoa(api+":"+secret)}});
   const check=await read(verify);if(!verify.ok||check.public_id!==publicId||Number(check.bytes)!==file.length)throw new Error("Cloudinary private backup could not be verified.");
   await db`UPDATE public.juladirect_backup_runs SET status='completed',cloudinary_public_id=${publicId},bytes=${file.length},checksum_sha256=${checksum},table_count=${snapshot.metadata.table_count},row_count=${snapshot.metadata.row_count},finished_at=now() WHERE id=${id}`;
