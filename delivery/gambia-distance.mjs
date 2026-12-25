@@ -22,6 +22,7 @@ export const SUPPORTED_AREAS = Object.freeze({
 
   // Kanifing Municipality (the urban Greater Banjul settlements)
   serrekunda: area('Serrekunda', 'Kanifing Municipality', 'Kanifing', 13.4380, -16.6800, ['Serekunda', 'Sere Kunda', 'Serre Kunda']),
+  westfield: area('Westfield', 'Kanifing Municipality', 'Kanifing', 13.4440, -16.6740, ['West Field']),
   bakau: area('Bakau', 'Kanifing Municipality', 'Kanifing', 13.48056, -16.66972),
   fajara: area('Fajara', 'Kanifing Municipality', 'Kanifing', 13.4770, -16.6860),
   kotu: area('Kotu', 'Kanifing Municipality', 'Kanifing', 13.4660, -16.7040),
