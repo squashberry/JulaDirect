@@ -68,7 +68,7 @@ BEGIN
   COALESCE(sum(debit-credit) FILTER(WHERE account_code='platform_expense'),0),
   COALESCE(sum(debit-credit) FILTER(WHERE account_code='gateway_clearing'),0)
  INTO seller_due,delivery_due,commission,expenses,ledger_cash FROM public.seller_wallet_ledger_entries;
- SELECT COALESCE(round(sum(amount)*0.0125,2),0) INTO fees FROM public.juladirect_payments WHERE succeeded_at IS NOT NULL;
+ SELECT COALESCE(COALESCE(sum(round(amount*0.0125,2)),0),0) INTO fees FROM public.juladirect_payments WHERE succeeded_at IS NOT NULL;
  SELECT COALESCE(sum(round(GREATEST(o.subtotal-o.discount_amount,0)*COALESCE(fs.commission_rate,5)/100*(c.requested_amount/NULLIF(p.amount,0)),2)),0)
  INTO refund_hold FROM public.order_refund_cases c JOIN public.orders o ON o.id=c.order_id JOIN public.juladirect_payments p ON p.id=c.payment_id
  CROSS JOIN public.juladirect_finance_settings fs WHERE c.status IN('requested','under_review','approved','provider_pending','failed') AND p.amount>0 AND fs.id=1;
@@ -160,11 +160,19 @@ AS $fn$ DECLARE e public.juladirect_company_expenses%ROWTYPE; b uuid; BEGIN
  RETURN jsonb_build_object('success',true,'expense_id',e.id,'status','paid');
 END $fn$;
 
+CREATE OR REPLACE FUNCTION public.juladirect_admin_cancel_company_expense(p_expense_id uuid)
+RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path TO ''
+AS $fn$ BEGIN
+ IF auth.uid() IS NULL OR NOT public.is_juladirect_admin() THEN RAISE EXCEPTION 'Administrator access required'; END IF;
+ UPDATE public.juladirect_company_expenses SET status='cancelled',updated_at=now() WHERE id=p_expense_id AND status='reserved'; RETURN FOUND;
+END $fn$;
+
 CREATE OR REPLACE FUNCTION public.juladirect_admin_request_company_withdrawal(p_amount numeric,p_purpose text DEFAULT NULL)
 RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path TO ''
 AS $fn$ DECLARE r jsonb; available numeric(14,2); v uuid; BEGIN
  IF auth.uid() IS NULL OR NOT public.is_juladirect_admin() THEN RAISE EXCEPTION 'Administrator access required'; END IF;
  IF p_amount IS NULL OR p_amount<=0 OR round(p_amount,2)<>p_amount THEN RAISE EXCEPTION 'Invalid withdrawal amount'; END IF;
+ PERFORM pg_advisory_xact_lock(hashtextextended('juladirect-company-withdrawal',0));
  r:=public.juladirect_treasury_report(); available:=COALESCE((r->>'withdrawable')::numeric,0);
  IF p_amount>available THEN RAISE EXCEPTION 'Withdrawal exceeds JulaDirect withdrawable funds: D %',to_char(available,'FM999999999990.00'); END IF;
  INSERT INTO public.juladirect_company_withdrawals(amount,purpose,requested_by)
@@ -196,7 +204,7 @@ AS $fn$ BEGIN
 END $fn$;
 
 REVOKE ALL ON FUNCTION public.juladirect_treasury_report(),public.juladirect_admin_record_provider_balance(numeric,numeric,text,jsonb),
- public.juladirect_admin_add_company_expense(numeric,text,text),public.juladirect_admin_mark_company_expense_paid(uuid,text),
+ public.juladirect_admin_add_company_expense(numeric,text,text),public.juladirect_admin_mark_company_expense_paid(uuid,text),public.juladirect_admin_cancel_company_expense(uuid),public.juladirect_admin_cancel_company_expense(uuid),
  public.juladirect_admin_request_company_withdrawal(numeric,text),public.juladirect_admin_complete_company_withdrawal(uuid,text),
  public.juladirect_admin_cancel_company_withdrawal(uuid) FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public.juladirect_treasury_report(),public.juladirect_admin_record_provider_balance(numeric,numeric,text,jsonb),

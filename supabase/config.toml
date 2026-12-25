@@ -1,5 +1,1 @@
-[functions.juladirect-treasury-sync]
-verify_jwt = true
-
-[functions.juladirect-daily-backup]
-verify_jwt = false
+[project]\nid = "iwxcepbwmnnkxocskopx"\n\n[functions.juladirect-treasury-sync]\nverify_jwt = true\n\n[functions.juladirect-daily-backup]\nverify_jwt = false\n

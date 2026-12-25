@@ -7,7 +7,7 @@ function key(){const k=env("SUPABASE_SERVICE_ROLE_KEY")||env("SUPABASE_SERVICE_K
 function b64(s:string){return Uint8Array.from(atob(s),c=>c.charCodeAt(0));}
 function hex(a:Uint8Array){return Array.from(a,x=>x.toString(16).padStart(2,"0")).join("");}
 async function sha(algo:string,a:Uint8Array){return new Uint8Array(await crypto.subtle.digest(algo,a));}
-async function isAdmin(token:string){const base=env("SUPABASE_URL").replace(/\\/$/,""),k=key();const u=await fetch(base+"/auth/v1/user",{headers:{apikey:k,Authorization:"Bearer "+token}});if(!u.ok)return false;const r=await fetch(base+"/rest/v1/rpc/juladirect_treasury_report",{method:"POST",headers:{apikey:k,Authorization:"Bearer "+token,"Content-Type":"application/json"},body:"{}"});return r.ok;}
+async function isAdmin(token:string){const base=env("SUPABASE_URL").replace(/\/$/,""),k=key();const u=await fetch(base+"/auth/v1/user",{headers:{apikey:k,Authorization:"Bearer "+token}});if(!u.ok)return false;const r=await fetch(base+"/rest/v1/rpc/juladirect_treasury_report",{method:"POST",headers:{apikey:k,Authorization:"Bearer "+token,"Content-Type":"application/json"},body:"{}"});return r.ok;}
 function ident(s:string){return '"'+s.replace(/"/g,'""')+'"';}
 async function run(source:"manual"|"scheduled"){
  const dbUrl=env("SUPABASE_DB_URL"),cloud=env("CLOUDINARY_CLOUD_NAME"),api=env("CLOUDINARY_API_KEY"),secret=env("CLOUDINARY_API_SECRET"),rawKey=env("JULADIRECT_BACKUP_ENCRYPTION_KEY");
@@ -46,6 +46,6 @@ Deno.serve(async req=>{
  const expected=env("JULADIRECT_BACKUP_CRON_SECRET"),supplied=req.headers.get("x-juladirect-backup-secret")||"";
  let source:"manual"|"scheduled"="scheduled";
  if(expected&&expected.length===supplied.length&&[...expected].every((c,i)=>c===supplied[i]))source="scheduled";
- else{const token=(req.headers.get("Authorization")||"").replace(/^Bearer\\s+/i,"");if(!token||!await isAdmin(token))return json({error:"Administrator access required"},401);source="manual";}
+ else{const token=(req.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"");if(!token||!await isAdmin(token))return json({error:"Administrator access required"},401);source="manual";}
  try{return json(await run(source));}catch(e){return json({success:false,error:String((e as Error)?.message||"Backup failed").slice(0,500)},500);}
 });

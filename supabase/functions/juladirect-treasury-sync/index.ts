@@ -6,13 +6,13 @@ function key(){const k=env("SUPABASE_SERVICE_ROLE_KEY")||env("SUPABASE_SERVICE_K
 Deno.serve(async req=>{
  if(req.method==="OPTIONS")return new Response("ok",{headers:cors});if(req.method!=="POST")return json({error:"Method not allowed"},405);
  try{
-  const token=(req.headers.get("Authorization")||"").replace(/^Bearer\\s+/i,""),k=key(),base=env("SUPABASE_URL").replace(/\\/$/,"");
+  const token=(req.headers.get("Authorization")||"").replace(/^Bearer\s+/i,""),k=key(),base=env("SUPABASE_URL").replace(/\/$/,"");
   if(!token)return json({error:"Authentication required"},401);
   const u=await fetch(base+"/auth/v1/user",{headers:{apikey:k,Authorization:"Bearer "+token}});if(!u.ok)return json({error:"Invalid session"},401);
   const auth=await fetch(base+"/rest/v1/rpc/juladirect_treasury_report",{method:"POST",headers:{apikey:k,Authorization:"Bearer "+token,"Content-Type":"application/json"},body:"{}"});
   if(!auth.ok)return json({error:"Administrator access required"},403);
   const api=env("MODEMPAY_API_KEY");if(!api)return json({error:"ModemPay API key is not configured"},503);
-  const res=await fetch((env("MODEMPAY_BASE_URL")||"https://api.modempay.com").replace(/\\/$/,"")+"/v1/balances",{headers:{Authorization:"Bearer "+api,Accept:"application/json"},signal:AbortSignal.timeout(12000)});
+  const res=await fetch((env("MODEMPAY_BASE_URL")||"https://api.modempay.com").replace(/\/$/,"")+"/v1/balances",{headers:{Authorization:"Bearer "+api,Accept:"application/json"},signal:AbortSignal.timeout(12000)});
   const raw=await body(res),d=raw?.data?.data||raw?.data||raw;
   if(!res.ok)return json({error:"ModemPay balance request failed",provider_status:res.status},502);
   const available=Number(d?.available_balance??d?.payout_balance),pending=Number(d?.pending_balance??d?.settlement_balance??d?.pending_settlement_balance??0),currency=String(d?.currency||"GMD").toUpperCase();
