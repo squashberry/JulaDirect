@@ -337,7 +337,7 @@ jobs:
           assert "24-hour refund eligibility" in checkout, "Checkout must disclose the 24-hour refund eligibility window."
           assert 'id="pickup" value="pickup_station"' in checkout, "Checkout must offer Pickup station."
           assert 'id="pickupStationArea"' in checkout and 'id="pickupStationSelect"' in checkout, "Pickup station must be chosen by area and station."
-          assert "Greater Banjul Area" in checkout and "West Coast Region" in checkout, "Delivery must be limited to Greater Banjul and West Coast."
+          assert all(region in checkout for region in ["Banjul City", "Kanifing Municipality", "Kombo North", "Kombo Central", "Kombo South"]), "Delivery region choices must match the supported JulaDirect locality groups."
           assert '<select id="area"' in checkout, "Delivery area must be selected from approved service locations."
           checkout_js = Path("js/checkout.js").read_text(encoding="utf-8")
           assert all(area in checkout_js for area in ["Banjul", "Serrekunda", "Bakau", "Kololi", "Fajara", "Brikama"]), "Checkout area choices must match the homepage service areas."
