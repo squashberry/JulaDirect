@@ -17,7 +17,7 @@ async function run(source:"manual"|"scheduled"){
  try{
   const created=await db`INSERT INTO public.juladirect_backup_runs(source,status) VALUES(${source},'running') RETURNING id`;id=created[0].id;
   const snapshot=await db.begin(async tx=>{
-   await tx.unsafe("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY");
+   await tx.unsafe("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY");
    const names=await tx.unsafe("SELECT table_name FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE' ORDER BY table_name");
    const tables:Record<string,unknown[]>={};let rows=0;
    for(const n of names){const name=String(n.table_name);const q=await tx.unsafe("SELECT COALESCE(jsonb_agg(to_jsonb(t)),'[]'::jsonb) data FROM public."+ident(name)+" t");tables[name]=q[0]?.data||[];rows+=(tables[name] as unknown[]).length;}
