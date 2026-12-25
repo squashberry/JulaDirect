@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import { calculateRoute } from '../js/fulfilment-accounting.mjs';
+const base = {handover:'direct', receiving:'station', payer:'buyer', routeCost:150};
+assert.deepEqual(calculateRoute(base), {route:'seller_to_buyer_station',buyerDeliveryFee:150,sellerDeliveryDeduction:0,sellerDeliveryCompensation:100,platformDeliveryAllocation:50});
+assert.equal(calculateRoute({...base,routeCost:20}).buyerDeliveryFee,50);
+assert.equal(calculateRoute({...base,payer:'seller'}).sellerDeliveryDeduction,150);
+assert.equal(calculateRoute({...base,payer:'seller'}).buyerDeliveryFee,0);
+assert.equal(calculateRoute({...base,handover:'station'}).route,'station_transfer');
+assert.equal(calculateRoute({...base,handover:'station',sameStation:true}).route,'same_station');
+assert.equal(calculateRoute({...base,handover:'station',receiving:'home'}).route,'station_to_home');
+assert.equal(calculateRoute({...base,receiving:'home'}).route,'seller_to_home');
+assert.throws(()=>calculateRoute({...base,routeCost:-1}));
+console.log('Route accounting contract passed');

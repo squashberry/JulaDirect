@@ -3,7 +3,7 @@
 (() => {
     "use strict";
 
-    const state = { cart: [], coupon: null, deliveryFee: 0, submitting: false, open: 1, done: { 1: false, 2: false }, pickupStations: [] };
+    const state = { cart: [], coupon: null, deliveryFee: 0, deliveryQuote: null, quoteError: null, quoteLoading: false, quoteSequence: 0, submitting: false, open: 1, done: { 1: false, 2: false }, pickupStations: [] };
     const $ = id => document.getElementById(id);
     const JD = window.JD;
     const money = value => `D ${Number(value || 0).toLocaleString("en-GM")}`;
@@ -61,21 +61,34 @@
     }
     const selectedPayment = () => document.querySelector('input[name="payment"]:checked');
 
-    // Match the six service areas linked from the homepage "Shop near you" section.
+    // Customer-selectable delivery localities. Administrative areas are kept
+    // distinct so Kanifing is never incorrectly labelled as Banjul.
     const DELIVERY_AREAS = Object.freeze({
-        "Greater Banjul Area": ["Banjul", "Serrekunda", "Bakau", "Kololi", "Fajara"],
-        "West Coast Region": ["Brikama"]
+        "Banjul City": ["Banjul"],
+        "Kanifing Municipality": ["Serrekunda", "Westfield", "Bakau", "Fajara", "Kotu", "Kololi", "Cape Point", "Kanifing", "Manjai Kunda", "Latrikunda Sabiji", "Tallinding", "Bundung", "Bakoteh", "Dippa Kunda", "Faji Kunda", "Old Jeshwang", "New Jeshwang", "Ebo Town"],
+        "Kombo South": ["Sanyang", "Gunjur", "Tujering", "Jambanjelly", "Jambur"],
+        "Kombo North": ["Abuko", "Lamin", "Sukuta", "Bijilo", "Brusubi", "Brufut", "Old Yundum", "Yundum", "Farato", "Tanji", "Busumbala"],
+        "Kombo Central": ["Brikama"],
     });
 
-    function normalizeDeliveryRegion(value) {
-        const region = String(value || "").trim().toLowerCase();
-        if (["greater banjul area", "greater banjul", "banjul", "kanifing"].includes(region)) {
-            return "Greater Banjul Area";
+    function normalizeDeliveryRegion(value, areaValue = "") {
+        const raw = String(value || "").trim().toLowerCase();
+        const area = String(areaValue || "").trim().toLowerCase();
+        const entries = Object.entries(DELIVERY_AREAS);
+        const matchingArea = entries.find(([, names]) => names.some(name => name.toLowerCase() === area));
+        if (matchingArea && ["greater banjul area", "greater banjul", "west coast region", "west coast", "western region"].includes(raw)) {
+            return matchingArea[0];
         }
-        if (["west coast region", "west coast", "western region"].includes(region)) {
-            return "West Coast Region";
+        if (["greater banjul area", "greater banjul", "banjul"].includes(raw)) {
+            return area === "banjul" ? "Banjul City" : "Kanifing Municipality";
         }
-        return "";
+        if (["kanifing", "kanifing municipality"].includes(raw)) return "Kanifing Municipality";
+        if (["west coast region", "west coast", "western region", "brikama local government area"].includes(raw)) {
+            return matchingArea?.[0] || "Kombo Central";
+        }
+        return entries.some(([name]) => name.toLowerCase() === raw)
+            ? entries.find(([name]) => name.toLowerCase() === raw)[0]
+            : "";
     }
 
     function populateDeliveryAreas(preferredArea = "") {
@@ -120,6 +133,52 @@
     function subtotal() { return state.cart.reduce((sum, item) => { const p = productFor(item); return sum + Number(p.price || 0) * Number(item.quantity || 1); }, 0); }
     function discount() { return Number(state.coupon?.discount_amount || 0); }
     function total() { return Math.max(0, subtotal() + state.deliveryFee - discount()); }
+
+    async function refreshDeliveryQuote() {
+        const seq = ++state.quoteSequence;
+        const client = window.GamBasketAuth?.getClient?.() || window.supabaseClient;
+        state.deliveryQuote = null;
+        state.quoteError = null;
+        state.quoteLoading = true;
+        state.deliveryFee = 0;
+        syncPlaceOrderAvailability();
+        if (!client || !state.cart.length || (!isDelivery() && !isPickupStation())) {
+            state.quoteLoading = false;
+            return;
+        }
+        const ids = state.cart.map(item => String(item.product_id || productFor(item).id || '')).filter(Boolean);
+        if (ids.length !== state.cart.length) {
+            state.quoteError = 'A product in your cart is missing its ID.';
+            state.quoteLoading = false;
+            syncPlaceOrderAvailability();
+            return;
+        }
+        try {
+            const station = isPickupStation() ? selectedPickupStation() : null;
+            if (isPickupStation() && !station) throw new Error('Choose an available pickup station.');
+            const { data, error } = await client.rpc('juladirect_quote_delivery', {
+                p_product_ids: ids,
+                p_receiving: isPickupStation() ? 'station' : 'home',
+                p_buyer_station: station?.id || null
+            });
+            if (error) throw error;
+            if (seq !== state.quoteSequence) return;
+            if (!data || !Number.isFinite(Number(data.buyer_delivery_fee))) throw new Error('Delivery price is unavailable.');
+            state.deliveryQuote = data;
+            state.deliveryFee = Number(data.buyer_delivery_fee);
+        } catch (error) {
+            if (seq !== state.quoteSequence) return;
+            state.quoteError = String(error?.message || 'Delivery is unavailable for this route.');
+            state.deliveryFee = 0;
+        } finally {
+            if (seq === state.quoteSequence) {
+                state.quoteLoading = false;
+                render();
+                if (state.quoteError) showError(state.quoteError.includes('DELIVERY_PRICE_NOT_CONFIGURED') ? 'Delivery pricing is not configured for this route yet. Please choose another delivery option or contact support.' : state.quoteError);
+                syncPlaceOrderAvailability();
+            }
+        }
+    }
 
     /* ---------- payment configuration ---------- */
     async function loadModemPayConfig() {
@@ -282,7 +341,7 @@
                 $("phone").value = profile.phone || saved.phone || "";
             }
             if (!$("email").value) $("email").value = session.user.email || "";
-            $("region").value = normalizeDeliveryRegion(profile?.region) || normalizeDeliveryRegion(saved.region);
+            $("region").value = normalizeDeliveryRegion(profile?.region, profile?.area) || normalizeDeliveryRegion(saved.region, saved.area);
             populateDeliveryAreas(profile?.area || saved.area || "");
             if (saved.address) $("address").value = saved.address;
             if (saved.landmark) $("landmark").value = saved.landmark;
@@ -339,7 +398,7 @@
         $("summaryDeliveryLabel").textContent = activeStation
             ? "Pickup station · " + activeStation.area
             : (isPickupStation() ? "Pickup station" : (isDelivery() ? "Delivery" : "Choose fulfilment"));
-        $("summaryDelivery").textContent = state.deliveryFee ? money(state.deliveryFee) : "Free";
+        $("summaryDelivery").textContent = state.quoteLoading ? "Calculating…" : state.quoteError ? "Unavailable" : state.deliveryFee ? money(state.deliveryFee) : (state.deliveryQuote?.payer === "seller" ? "Free · seller covers" : "Free");
         const d = discount();
         $("ck-discount-row").hidden = !d;
         $("summaryDiscount").textContent = `- ${money(d)}`;
@@ -362,7 +421,9 @@
         applyFulfillmentAvailability();
         const delivery = isDelivery();
         const stationPickup = isPickupStation();
-        state.deliveryFee = delivery ? 100 : 0;
+        state.deliveryQuote = null;
+        state.quoteError = null;
+        state.deliveryFee = 0;
         $("deliveryFields").hidden = !delivery;
         $("pickupStationFields").hidden = !stationPickup;
         ["region", "area", "address"].forEach(id => {
@@ -372,6 +433,7 @@
         if ($("pickupStationSelect")) $("pickupStationSelect").required = stationPickup;
         render();
         fillSummaries();
+        refreshDeliveryQuote();
     }
 
     function completeDelivery() {
@@ -426,7 +488,7 @@
     function syncPlaceOrderAvailability() {
         const fulfillmentValid = (isDelivery() && canDeliverCart()) ||
             (isPickupStation() && canUsePickupStation());
-        const off = state.submitting || blocked() || !fulfillmentValid;
+        const off = state.submitting || blocked() || !fulfillmentValid || state.quoteLoading || !state.deliveryQuote || Boolean(state.quoteError);
         $("placeOrderBtn").disabled = off;
         $("ck-dock-btn").disabled = off;
         labelPrimary();
@@ -593,6 +655,10 @@
             if (fulfillment === "pickup_station" && !station) {
                 throw new Error("Choose an available pickup station.");
             }
+            await refreshDeliveryQuote();
+            if (!state.deliveryQuote || state.quoteError || state.quoteLoading) {
+                throw new Error(state.quoteError || 'Delivery pricing is not available for this route.');
+            }
             const result = await window.GamBasketAuth.createOrder({
                 fulfillment_type: fulfillment,
                 pickup_station_id: station?.id || null,
@@ -677,6 +743,7 @@
         $("pickupStationSelect")?.addEventListener("change", () => {
             state.done[1] = false;
             renderPickupStationDetails();
+            refreshDeliveryQuote();
         });
         document.querySelectorAll('input[name="payment"]').forEach(input => input.addEventListener("change", () => { state.done[2] = false; clearError(); fillSummaries(); syncPlaceOrderAvailability(); }));
         $("checkoutForm").addEventListener("input", e => { if (e.target.closest("#ck-s1") && state.done[1]) { state.done[1] = false; fillSummaries(); } });

@@ -29,6 +29,17 @@ Seller handover and buyer receiving are two independent decisions. A seller conf
 
 The seller's selected station is the seller-to-JulaDirect handover point; it is not automatically the buyer's collection station. Never assume the two stations are the same. Delivery and transfer charges must be determined from the actual route and responsible delivery leg, separately from the 5% merchandise commission.
 
+### Who pays for delivery
+
+Each seller listing has a delivery payment responsibility setting:
+
+- **Seller covers delivery:** the buyer sees **Free delivery** at checkout. The actual route-based delivery cost is charged against the seller's proceeds/settlement.
+- **Buyer pays delivery:** checkout displays one consolidated delivery fee. The fee is calculated from the actual route; internal base, transfer, handling and last-mile components are never shown as separate buyer charges.
+- **Minimum station delivery fee:** when the seller uses direct handover and takes the order to the buyer's selected JulaDirect Station, the buyer-paid delivery fee must be at least **D50**.
+- **Remote/no suitable station:** when no suitable station is available or stations are too far away and the seller is assigned direct delivery to the buyer's address, the delivery amount is settled to the seller. The seller must be clearly notified of the amount and settlement before accepting the order.
+
+The product editor stores the seller's preference in `products.delivery_payment_responsibility` (`seller` or `buyer`). The live order-creation routine must snapshot that preference and the selected route, calculate the final fee server-side, and record the seller delivery compensation in the financial journal. Do not trust a browser-supplied delivery amount or settle seller compensation from a client-side calculation.
+
 ## Platform architecture
 
 - **Frontend and application APIs:** Cloudflare Pages and Pages Functions.

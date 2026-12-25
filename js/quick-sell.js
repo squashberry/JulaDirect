@@ -35,19 +35,19 @@
   async function loadHandoverStations() {
     const client = window.supabaseClient || window.GamBasketAuth?.getClient?.();
     if (!client) throw new Error("Station service is unavailable.");
-    const { data, error } = await client.from("pickup_stations")
-      .select("id,station_name,region,area")
-      .eq("is_active", true)
-      .order("station_name", { ascending: true });
+    const { data, error } = await client.rpc("juladirect_get_pickup_station_config");
     if (error) throw error;
+    const stations = Array.isArray(data?.stations)
+      ? data.stations.filter(station => station?.id && station?.station_name && station?.is_active !== false)
+      : [];
     handoverSelect.innerHTML = '<option value="">Choose your handover station</option>';
-    (data || []).forEach(station => {
+    stations.forEach(station => {
       const option = document.createElement("option");
       option.value = station.id;
       option.textContent = [station.station_name, station.area, station.region].filter(Boolean).join(" — ");
       handoverSelect.appendChild(option);
     });
-    if (!data?.length) handoverSelect.innerHTML = '<option value="">No active stations available</option>';
+    if (!data?.available || !stations.length) handoverSelect.innerHTML = '<option value="">No active stations available</option>';
     refreshHandover();
   }
   loadHandoverStations().catch(error => {
