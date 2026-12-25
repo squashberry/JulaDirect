@@ -117,7 +117,7 @@ import { resolveSupportedAddress } from '../delivery/address-coverage.mjs';
         box.innerHTML = '';
         return;
       }
-      timer = setTimeout(() => search(query, box), 450);
+      timer = setTimeout(() => search(query, box), 1100);
     });
 
     box.addEventListener('click', event => {

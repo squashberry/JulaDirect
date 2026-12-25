@@ -2,31 +2,31 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { resolveSupportedAddress } from './address-coverage.mjs';
 
-const feature = (name, coordinates, extra = {}) => ({
+const feature = (coordinates, properties = {}) => ({
   type: 'Feature',
   geometry: { type: 'Point', coordinates },
-  properties: { name, country: 'The Gambia', ...extra }
+  properties: { country: 'The Gambia', ...properties }
 });
 
-test('resolves named supported localities and their checkout area', () => {
-  const result = resolveSupportedAddress(feature('Westfield', [-16.674, 13.444]));
+test('resolves an explicitly named supported locality', () => {
+  const result = resolveSupportedAddress(feature([-16.674, 13.444], { suburb: 'Westfield' }));
   assert.equal(result.area, 'Westfield');
   assert.equal(result.region, 'Kanifing Municipality');
 });
 
 test('accepts a supported locality alias', () => {
-  const result = resolveSupportedAddress(feature('Serekunda', [-16.68, 13.438]));
+  const result = resolveSupportedAddress(feature([-16.68, 13.438], { city: 'Serekunda' }));
   assert.equal(result.area, 'Serrekunda');
 });
 
-test('rejects places outside the supported bounding area', () => {
-  assert.equal(resolveSupportedAddress(feature('Far town', [-16.1, 13.4])), null);
+test('rejects locations outside the Greater Banjul search boundary', () => {
+  assert.equal(resolveSupportedAddress(feature([-16.1, 13.4], { city: 'Brikama' })), null);
 });
 
-test('rejects a location too far from every supported locality', () => {
-  assert.equal(resolveSupportedAddress(feature('Unmapped place', [-16.80, 13.20])), null);
+test('does not guess a locality from nearby coordinates', () => {
+  assert.equal(resolveSupportedAddress(feature([-16.674, 13.444], { suburb: 'Unlisted settlement' })), null);
 });
 
-test('rejects non-Gambian geocoder results', () => {
-  assert.equal(resolveSupportedAddress(feature('Place', [-16.674, 13.444], { country: 'Senegal' })), null);
+test('rejects geocoder results without a Gambian country label', () => {
+  assert.equal(resolveSupportedAddress(feature([-16.674, 13.444], { suburb: 'Westfield', country: 'Senegal' })), null);
 });
