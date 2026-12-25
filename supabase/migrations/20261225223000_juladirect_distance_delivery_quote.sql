@@ -199,7 +199,7 @@ BEGIN
     WHERE lower(trim(split_part(COALESCE(v_origin_text,''),',',1))) IN
       (lower(l.id),lower(l.name))
       OR lower(trim(split_part(COALESCE(v_origin_text,''),',',1)))=ANY(
-        ARRAY(SELECT lower(a) FROM unnest(l.aliases) AS a)
+        ARRAY(SELECT lower(x.alias) FROM unnest(l.aliases) AS x(alias))
       );
     IF NOT FOUND THEN RAISE EXCEPTION 'SELLER_ORIGIN_UNSUPPORTED'; END IF;
     IF p_receiving='station' THEN
@@ -207,14 +207,14 @@ BEGIN
       FROM public.juladirect_delivery_localities l
       WHERE lower(l.name)=lower(trim(v_buyer_station.area))
         OR lower(l.id)=lower(trim(v_buyer_station.area))
-        OR lower(trim(v_buyer_station.area))=ANY(ARRAY(SELECT lower(a) FROM unnest(l.aliases) AS a));
+        OR lower(trim(v_buyer_station.area))=ANY(ARRAY(SELECT lower(x.alias) FROM unnest(l.aliases) AS x(alias)));
       IF NOT FOUND THEN RAISE EXCEPTION 'BUYER_STATION_AREA_UNSUPPORTED'; END IF;
       v_route:='seller_to_buyer_station';
     ELSE
       v_route:='seller_to_home';
     END IF;
   ELSIF v_method='station_dropoff' THEN
-    SELECT * INTO v_origin
+    SELECT l.* INTO v_origin
     FROM public.pickup_stations s
     JOIN public.juladirect_delivery_localities l
       ON lower(l.name)=lower(trim(s.area))
@@ -228,7 +228,7 @@ BEGIN
       FROM public.juladirect_delivery_localities l
       WHERE lower(l.name)=lower(trim(v_buyer_station.area))
         OR lower(l.id)=lower(trim(v_buyer_station.area))
-        OR lower(trim(v_buyer_station.area))=ANY(ARRAY(SELECT lower(a) FROM unnest(l.aliases) AS a));
+        OR lower(trim(v_buyer_station.area))=ANY(ARRAY(SELECT lower(x.alias) FROM unnest(l.aliases) AS x(alias)));
       IF NOT FOUND THEN RAISE EXCEPTION 'BUYER_STATION_AREA_UNSUPPORTED'; END IF;
       v_route:=CASE WHEN v_seller_station=p_buyer_station THEN 'same_station' ELSE 'station_transfer' END;
     END IF;
