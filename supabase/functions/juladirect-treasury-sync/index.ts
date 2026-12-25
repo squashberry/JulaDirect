@@ -29,6 +29,8 @@ Deno.serve(async req=>{
    if(!quoteResponse.ok||!Number.isFinite(fee)||fee<0||Math.abs(quotedAmount-amount)>0.01)return json({error:String(q?.message||quoteBody?.message||"ModemPay could not quote this payout fee").slice(0,250)},502);
    const quote={amount:quotedAmount,fee,currency:"GMD",network:q?.network||network,channel:q?.channel||null,channel_name:q?.channel_name||null,channel_type:q?.channel_type||null};
    if(action==="quote_payout_fee")return json({success:true,...quote,total_charge:quotedAmount+fee});
+   const expectedFee=Number(input?.expected_fee);
+   if(!Number.isFinite(expectedFee)||Math.abs(expectedFee-fee)>0.01)return json({error:"ModemPay payout fee changed since your quote. Review the new fee and quote again.",...quote,total_charge:quotedAmount+fee},409);
    const reserved=await fetch(base+"/rest/v1/rpc/juladirect_admin_request_company_withdrawal",{method:"POST",headers:{apikey:k,Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({p_amount:amount,p_network:network,p_fee_amount:fee,p_purpose:input?.purpose||null,p_fee_quote:quote})});
    const reservedBody=await body(reserved);
    if(!reserved.ok)return json({error:String(reservedBody?.message||reservedBody?.hint||"Could not reserve this company withdrawal").slice(0,300)},400);

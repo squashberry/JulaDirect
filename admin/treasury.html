@@ -86,7 +86,7 @@ $("#withdrawForm [name=amount]").addEventListener("input",()=>{payoutQuote=null;
 $("#payoutNetwork").addEventListener("change",()=>{payoutQuote=null;$("#feeQuote").hidden=true;});
 $("#withdrawForm").onsubmit=e=>{e.preventDefault();const form=e.currentTarget,f=new FormData(form),amount=Number(f.get("amount")),network=f.get("network");act(async()=>{
   if(!payoutQuote||payoutQuote.amount!==amount||payoutQuote.network!==network)throw new Error("Quote the ModemPay payout fee for this amount and channel first.");
-  const {data,error}=await c.functions.invoke("juladirect-treasury-sync",{body:{action:"reserve_company_withdrawal",amount,network,purpose:f.get("purpose")}});
+  const {data,error}=await c.functions.invoke("juladirect-treasury-sync",{body:{action:"reserve_company_withdrawal",amount,network,purpose:f.get("purpose"),expected_fee:payoutQuote.fee}});
   if(error||!data?.success)throw new Error(data?.error||"Could not reserve the company withdrawal.");
   payoutQuote=null;form.reset();$("#feeQuote").hidden=true;
 },"Withdrawal and exact quoted fee reserved. Make the payout manually in ModemPay, then record the actual fee and reference here.");};
