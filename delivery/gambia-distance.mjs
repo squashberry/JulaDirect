@@ -126,7 +126,7 @@ export function estimateGambiaDistance(fromArea, toArea, options = {}) {
       from: from.name, to: to.name,
       fromDistrict: from.district, toDistrict: to.district,
       distanceKm: Math.round(overrideKm * 10) / 10,
-      distanceMeters: Math.round(overrideKm * 100) * 100,
+      distanceMeters: Math.round(overrideKm * 1000),
       method: 'configured-road-route',
       isEstimate: false
     };
