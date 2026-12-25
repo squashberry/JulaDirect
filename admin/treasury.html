@@ -20,7 +20,7 @@
  <div class="head"><div><h1>Treasury & Backups</h1><p>Who owns the money in ModemPay, what JulaDirect has earned, and what is safe to withdraw.</p></div><div><button id="refresh" class="primary">Refresh ModemPay balance</button> <button id="backup">Back up now</button></div></div>
  <div id="status" class="status">Checking administrator access…</div>
  <section id="content" hidden>
-  <div class="hero"><small>JulaDirect funds safe to withdraw</small><strong id="withdrawable">D 0.00</strong><span id="reason"></span></div>
+  <div class="hero"><small>Safe withdrawal budget (includes payout fees)</small><strong id="withdrawable">D 0.00</strong><span id="reason"></span></div>
   <div class="kpis">
    <div class="kpi"><small>ModemPay spendable balance</small><b id="available">—</b><small id="observed">Not refreshed</small></div>
    <div class="kpi"><small>Awaiting settlement</small><b id="pending">—</b><small>Not yet spendable</small></div>
@@ -94,7 +94,7 @@ $("#withdrawForm").onsubmit=e=>{e.preventDefault();const form=e.currentTarget,f=
   if(a==="expense"){const ref=prompt("Enter the payment reference or receipt number:");if(!ref)throw new Error("Payment reference required.");await rpc("juladirect_admin_mark_company_expense_paid",{p_expense_id:id,p_reference:ref});}
   if(a==="expense-cancel"){if(!confirm("Cancel this reserved expense?"))throw new Error("Cancelled.");await rpc("juladirect_admin_cancel_company_expense",{p_expense_id:id});}
   if(a==="complete"){const ref=prompt("Enter the ModemPay withdrawal reference:");if(!ref)throw new Error("Withdrawal reference required.");const fee=prompt("Enter the actual ModemPay payout fee (GMD). The quote was D "+b.dataset.fee,b.dataset.fee);if(fee===null||fee.trim()===""||!Number.isFinite(Number(fee))||Number(fee)<0)throw new Error("A valid actual payout fee is required.");await rpc("juladirect_admin_complete_company_withdrawal",{p_withdrawal_id:id,p_reference:ref,p_actual_fee:Number(fee)});}
-  if(a==="cancel"){if(!confirm("Cancel this reserved withdrawal?"))throw new Error("Cancelled.");await rpc("juladirect_admin_cancel_company_withdrawal",{p_withdrawal_id:id});}
+  if(a==="cancel"){if(!confirm("Cancel this reserved withdrawal? Only cancel if no payout has been sent from ModemPay."))throw new Error("Cancelled.");await rpc("juladirect_admin_cancel_company_withdrawal",{p_withdrawal_id:id});}
  },"Financial record updated. Refresh ModemPay balance to reconcile the latest provider amount.").finally(()=>b.disabled=false);});
 })();
 </script></body></html>
