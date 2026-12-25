@@ -24,8 +24,8 @@
   <div class="kpis">
    <div class="kpi"><small>ModemPay spendable balance</small><b id="available">—</b><small id="observed">Not refreshed</small></div>
    <div class="kpi"><small>Awaiting settlement</small><b id="pending">—</b><small>Not yet spendable</small></div>
-   <div class="kpi"><small>Seller money owed</small><b id="sellerDue">—</b><small>Pending, available and in transit</small></div>
-   <div class="kpi"><small>Delivery money owed</small><b id="deliveryDue">—</b><small>Delivery providers and handlers</small></div>
+   <div class="kpi"><small>Seller money owed from ModemPay</small><b id="sellerDue">—</b><small>Pending, available and in transit</small></div>
+   <div class="kpi"><small>Delivery money owed from ModemPay</small><b id="deliveryDue">—</b><small>Delivery providers and handlers</small></div>
    <div class="kpi"><small>ModemPay-linked commission</small><b id="commission">—</b><small>Online marketplace commission</small></div>
    <div class="kpi"><small>Estimated gateway fees</small><b id="fees">—</b><small>1.25% successful wallet payments</small></div>
    <div class="kpi"><small>Company expenses paid</small><b id="expenses">—</b><small>Posted in the accounting ledger</small></div>
@@ -41,7 +41,7 @@
    <section class="card"><h2>Company expenses</h2><form id="expenseForm"><div class="formrow"><label>Amount (GMD)<input name="amount" type="number" min=".01" step=".01" required></label><label>Category<select name="category" required><option value="">Choose</option><option>Operations</option><option>Marketing</option><option>Delivery</option><option>Software</option><option>Payment fees</option><option>Other</option></select></label></div><label>Paid from<select name="payment_source"><option value="modempay">ModemPay</option><option value="external">Outside ModemPay</option></select></label><label>Description<input name="description" maxlength="500" required></label><button class="primary">Reserve expense</button></form><p class="note">ModemPay-paid expenses reserve ModemPay cash; outside expenses still reduce JulaDirect profit. Mark paid only after payment is made.</p><div class="wrap" id="expenseList"></div></section>
    <section class="card"><h2>JulaDirect company withdrawal</h2><form id="withdrawForm"><label>Amount to receive (GMD)<input name="amount" type="number" min=".01" step=".01" required></label><label>ModemPay payout channel<select id="payoutNetwork" name="network" required><option value="">Loading available channels…</option></select></label><button id="quoteFee" type="button">Quote exact payout fee</button><p id="feeQuote" class="note" hidden></p><label>Purpose<input name="purpose" maxlength="200" placeholder="Company funds withdrawal"></label><button class="primary" type="submit">Reserve payout amount + fee</button></form><p class="note">The fee quote is exact for your network and amount, but ModemPay can change its rate before payout. This page does not send money. Withdraw manually in ModemPay, then record the actual fee and reference here.</p><div class="wrap" id="withdrawalList"></div></section>
   </div>
-  <section class="card"><h2>Daily Cloudinary backups</h2><p class="note">Daily at 03:00 UTC. Public-table data is encrypted before upload; schema and migrations remain versioned in GitHub and stored as a private raw Cloudinary asset. Cloudinary is used only for backups.</p><div class="wrap" id="backups"></div></section>
+  <section class="card"><h2>Daily Cloudinary backups</h2><p class="note">Daily at 03:00 UTC. Public-table data is encrypted before upload to Cloudinary as a private raw backup. Schema and migrations remain versioned in GitHub. Cloudinary is used only for backups.</p><div class="wrap" id="backups"></div></section>
  </section>
 </main>
 <script src="../js/config.js"></script><script src="../js/supabase.js"></script><script src="../js/auth-errors.js"></script><script src="../js/auth-guard.js"></script>
