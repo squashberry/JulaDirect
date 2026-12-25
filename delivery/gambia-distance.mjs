@@ -75,7 +75,7 @@ function normalize(value) {
     .trim()
     .toLowerCase()
     .replace(/[.,]/g, '')
-    .replace(/\\s+/g, ' ');
+    .replace(/\s+/g, ' ');
 }
 
 function resolveArea(value) {
