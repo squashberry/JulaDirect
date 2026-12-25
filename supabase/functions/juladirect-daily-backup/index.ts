@@ -23,15 +23,15 @@ async function run(source:"manual"|"scheduled"){
    for(const n of names){const name=String(n.table_name);const q=await tx.unsafe("SELECT COALESCE(jsonb_agg(to_jsonb(t)),'[]'::jsonb) data FROM public."+ident(name)+" t");tables[name]=q[0]?.data||[];rows+=(tables[name] as unknown[]).length;}
    return {format:"juladirect-db-json-v1",created_at:new Date().toISOString(),schema:"public",tables,metadata:{table_count:names.length,row_count:rows}};
   });
-  const plain=enc.encode(JSON.stringify(snapshot));if(plain.length>150*1024*1024)throw new Error("Backup exceeds the 150 MB safety limit.");
+  const plain=enc.encode(JSON.stringify(snapshot));if(plain.length>90*1024*1024)throw new Error("Backup exceeds the 90 MB Cloudinary upload safety limit.");
   const zipped=new Uint8Array(await new Response(new Blob([plain.buffer as ArrayBuffer]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer());
   const iv=crypto.getRandomValues(new Uint8Array(12)),aes=await crypto.subtle.importKey("raw",keyBytes.buffer as ArrayBuffer,{name:"AES-GCM"},false,["encrypt"]);
   const cipher=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv:iv.buffer as ArrayBuffer},aes,zipped.buffer as ArrayBuffer)),magic=enc.encode("JDBK1");
   const file=new Uint8Array(magic.length+iv.length+cipher.length);file.set(magic);file.set(iv,magic.length);file.set(cipher,magic.length+iv.length);
-  const checksum=hex(await sha("SHA-256",file)),day=new Date().toISOString().slice(0,10),publicId="juladirect/daily-backups/"+day,timestamp=Math.floor(Date.now()/1000);
-  const signature=hex(await sha("SHA-1",enc.encode("overwrite=true&public_id="+publicId+"&timestamp="+timestamp+"&type=private"+secret)));
-  const form=new FormData();form.append("file",new Blob([file.buffer as ArrayBuffer],{type:"application/octet-stream"}),day+".jdbak");form.append("public_id",publicId);
-  form.append("timestamp",String(timestamp));form.append("type","private");form.append("overwrite","true");form.append("api_key",api);form.append("signature",signature);
+  const checksum=hex(await sha("SHA-256",file)),now=new Date(),stamp=now.toISOString().replace(/[:.]/g,"-"),publicId="juladirect/daily-backups/"+stamp,timestamp=Math.floor(now.getTime()/1000);
+  const signature=hex(await sha("SHA-1",enc.encode("overwrite=false&public_id="+publicId+"&timestamp="+timestamp+"&type=private"+secret)));
+  const form=new FormData();form.append("file",new Blob([file.buffer as ArrayBuffer],{type:"application/octet-stream"}),stamp+".jdbak");form.append("public_id",publicId);
+  form.append("timestamp",String(timestamp));form.append("type","private");form.append("overwrite","false");form.append("api_key",api);form.append("signature",signature);
   const upload=await fetch("https://api.cloudinary.com/v1_1/"+encodeURIComponent(cloud)+"/raw/upload",{method:"POST",body:form}),up=await read(upload);
   if(!upload.ok||up.public_id!==publicId||Number(up.bytes)!==file.length)throw new Error("Cloudinary upload verification failed: "+String(up?.error?.message||upload.status));
   const verify=await fetch("https://api.cloudinary.com/v1_1/"+encodeURIComponent(cloud)+"/resources/raw/private/"+publicId.split("/").map(encodeURIComponent).join("/"),{headers:{Authorization:"Basic "+btoa(api+":"+secret)}});
