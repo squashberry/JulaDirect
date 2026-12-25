@@ -14,6 +14,13 @@ test('the service catalogue covers Banjul, Kanifing and supported Kombo district
   assert.ok(areas.some(area => area.name === 'Gunjur' && area.district === 'Kombo South'));
 });
 
+test('Westfield is a supported Kanifing locality', () => {
+  const result = estimateGambiaDistance('Banjul', 'Westfield');
+  assert.ok(result.distanceMeters > 0);
+  assert.equal(result.to, 'Westfield');
+  assert.equal(result.toDistrict, 'Kanifing');
+});
+
 test('same-locality distance is zero', () => {
   assert.equal(estimateGambiaDistance('Serrekunda', 'Serrekunda').distanceMeters, 0);
 });
