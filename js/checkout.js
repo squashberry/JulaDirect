@@ -65,7 +65,7 @@
     // distinct so Kanifing is never incorrectly labelled as Banjul.
     const DELIVERY_AREAS = Object.freeze({
         "Banjul City": ["Banjul"],
-        "Kanifing Municipality": ["Serrekunda", "Bakau", "Fajara", "Kotu", "Kololi", "Cape Point", "Kanifing", "Manjai Kunda", "Latrikunda Sabiji", "Tallinding", "Bundung", "Bakoteh", "Dippa Kunda", "Faji Kunda", "Old Jeshwang", "New Jeshwang", "Ebo Town"],
+        "Kanifing Municipality": ["Serrekunda", "Westfield", "Bakau", "Fajara", "Kotu", "Kololi", "Cape Point", "Kanifing", "Manjai Kunda", "Latrikunda Sabiji", "Tallinding", "Bundung", "Bakoteh", "Dippa Kunda", "Faji Kunda", "Old Jeshwang", "New Jeshwang", "Ebo Town"],
         "Kombo South": ["Sanyang", "Gunjur", "Tujering", "Jambanjelly", "Jambur"],
         "Kombo North": ["Abuko", "Lamin", "Sukuta", "Bijilo", "Brusubi", "Brufut", "Old Yundum", "Yundum", "Farato", "Tanji", "Busumbala"],
         "Kombo Central": ["Brikama"],
