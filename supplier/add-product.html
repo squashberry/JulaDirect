@@ -199,7 +199,7 @@
                                     <input type="radio" name="deliveryPayer" value="buyer">
                                     <span><strong>Buyer pays delivery</strong><small style="display:block;">JulaDirect calculates one delivery fee from the selected route. Buyers see one delivery-fee amount at checkout.</small></span>
                                 </label>
-                                <small id="deliveryPayerNotice" role="status" aria-live="polite">Important: if JulaDirect has no suitable nearby station, or available stations are too far away, and you are asked to deliver directly to the buyer, the applicable delivery amount will be settled to you. We will show this clearly on the order before you accept it.</small>
+                                <small id="deliveryPayerNotice" role="status" aria-live="polite">If no suitable station or courier is available and JulaDirect requires direct delivery, your selected payer rule still applies. Free delivery means you cover the route cost; if the buyer pays, the buyer-funded route amount is credited to you when you deliver. Any D50 station-handling fee is separate.</small>
                             </section>
                             <div id="productAttributes" class="product-attributes-form" aria-live="polite"></div>
 
@@ -290,6 +290,16 @@
                 : "You will handle the handover. If the buyer chooses a station, take the order to the buyer's selected station; if they choose delivery, deliver to their address.";
         };
         handoverRadios.forEach(input => input.addEventListener("change", refreshHandover));
+        const payerRadios = [...document.querySelectorAll('input[name="deliveryPayer"]')];
+        const payerNotice = document.getElementById("deliveryPayerNotice");
+        const refreshPayerNotice = () => {
+            const payer = payerRadios.find(input => input.checked)?.value || "seller";
+            payerNotice.textContent = payer === "buyer"
+                ? "If direct delivery is required, the buyer pays the route delivery amount and that amount is credited to you in seller settlement after successful payment. Any D50 station-handling fee is separate."
+                : "If direct delivery is required, your Free delivery choice still applies: you cover the route cost, deducted from your seller settlement. No extra delivery compensation is due. Any D50 station-handling fee is separate.";
+        };
+        payerRadios.forEach(input => input.addEventListener("change", refreshPayerNotice));
+        refreshPayerNotice();
         try {
             const stationClient = window.supabaseClient || window.GamBasketAuth?.getClient?.();
             if (!stationClient) throw new Error("Station service unavailable");
@@ -307,11 +317,19 @@
                 handoverSelect.appendChild(option);
             });
             if (stationConfig?.available !== true || !stations.length) {
-                handoverSelect.innerHTML = '<option value="">No active stations are currently available</option>';
+                handoverSelect.innerHTML = '<option value="">No active stations — direct delivery selected</option>';
+                const directRadio = handoverRadios.find(input => input.value === "seller_direct");
+                if (directRadio) directRadio.checked = true;
+                refreshHandover();
+                handoverHelp.textContent = "No active JulaDirect Stations are available. You can still list using direct delivery; you must deliver each order to the buyer’s selected station or home address. The selected delivery payer rule applies.";
             }
         } catch (stationError) {
             console.error("[JulaDirect seller handover stations]", stationError);
-            handoverSelect.innerHTML = '<option value="">Could not load stations — refresh and try again</option>';
+            handoverSelect.innerHTML = '<option value="">Stations unavailable — direct delivery selected</option>';
+            const directRadio = handoverRadios.find(input => input.value === "seller_direct");
+            if (directRadio) directRadio.checked = true;
+            refreshHandover();
+            handoverHelp.textContent = "JulaDirect could not load active stations. You can still list using direct delivery; you must deliver each order to the buyer’s selected station or home address. The selected delivery payer rule applies.";
         }
         refreshHandover();
 
