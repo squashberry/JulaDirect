@@ -120,9 +120,9 @@ begin
   'fulfillment_type',new.fulfillment_type,'buyer_name',bn,'seller_name',sn);
  if tg_op='INSERT' then
   perform public.juladirect_queue_email('order.created',new.id::text,be,new.buyer_id,payload);
-  perform public.juladirect_queue_email('seller.new_order',new.id::text,se,new.seller_id,payload);
  elsif new.payment_status is distinct from old.payment_status and new.payment_status='paid' then
   perform public.juladirect_queue_email('payment.succeeded',new.id::text,be,new.buyer_id,payload);
+  perform public.juladirect_queue_email('seller.new_order',new.id::text,se,new.seller_id,payload);
  end if;
  return new;
 end;
