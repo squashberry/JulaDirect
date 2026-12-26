@@ -194,43 +194,66 @@
     async function loadModemPayConfig() {
         const note = $("paymentAvailabilityNote");
         const client = window.GamBasketAuth?.getClient?.() || window.supabaseClient;
+
+        const markUnavailable = (message) => {
+            ["wave", "qmoney", "afrimoney"].forEach(method => {
+                const input = $(method);
+                if (input) input.disabled = true;
+                const label = document.querySelector('label[for="' + method + '"]');
+                const badge = label?.querySelector(".payment-coming-soon-badge, .payment-availability-badge");
+                if (badge) {
+                    badge.className = "payment-coming-soon-badge";
+                    badge.textContent = "Unavailable";
+                }
+                const hint = $(method + "ComingSoon");
+                if (hint) hint.textContent = "This payment method is not enabled for this checkout.";
+            });
+            if (note) note.textContent = message;
+        };
+
         if (!client?.functions) {
-            if (note) note.textContent = "Secure online payment is temporarily unavailable. Please try again later.";
+            markUnavailable("Secure online payment availability could not be verified. Please try again later.");
             return;
         }
+
         try {
             const { data, error } = await client.functions.invoke("juladirect-modempay-config", { method: "GET" });
-            if (error || !data?.checkout_enabled) {
-                if (note) note.textContent = "Secure online payment is temporarily unavailable. Please try again later.";
+            if (error || !data) {
+                markUnavailable("Payment availability could not be verified. Please try again later.");
                 return;
             }
+
             const available = new Set(
                 Array.isArray(data.payment_methods)
                     ? data.payment_methods.filter(method => ["wave", "qmoney", "afrimoney"].includes(method))
                     : []
             );
+
             ["wave", "qmoney", "afrimoney"].forEach(method => {
                 const input = $(method);
                 const enabled = available.has(method);
                 if (input) input.disabled = !enabled;
+
                 const label = document.querySelector('label[for="' + method + '"]');
                 const badge = label?.querySelector(".payment-coming-soon-badge, .payment-availability-badge");
-                if (badge && enabled) {
-                    badge.className = "payment-availability-badge";
-                    badge.textContent = "Secure online";
+                if (badge) {
+                    badge.className = enabled ? "payment-availability-badge" : "payment-coming-soon-badge";
+                    badge.textContent = enabled ? "Secure online" : "Unavailable";
                 }
+
                 const hint = $(method + "ComingSoon");
                 if (hint) hint.textContent = enabled
-                    ? `Select the same ${PAY_LABEL[method] || method} wallet again on ModemPay and enter its registered number.`
-                    : "This payment method is temporarily unavailable.";
+                    ? `Select the same ${PAY_LABEL[method] || method} wallet on ModemPay and enter its registered number.`
+                    : "This payment method is not enabled for this checkout.";
             });
+
             if (note) {
                 note.textContent = available.size
                     ? "On ModemPay, select the same wallet you chose here and enter its registered number. Your JulaDirect contact number is not used for payment."
-                    : "No online payment methods are available right now. Please try again later.";
+                    : "No online payment methods are available for this order.";
             }
         } catch (error) {
-            if (note) note.textContent = "Secure online payment is temporarily unavailable. Please try again later.";
+            markUnavailable("Payment availability could not be verified. Please try again later.");
             console.warn("[JulaDirect ModemPay] configuration could not be loaded:", error);
         }
     }
