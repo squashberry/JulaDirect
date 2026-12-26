@@ -81,9 +81,9 @@ async function sendBrevo(row: OutboxRow, mail: ReturnType<typeof content>) {
     method: "POST",
     headers: { "api-key": key, "Content-Type": "application/json", "Idempotency-Key": row.idempotency_key },
     body: JSON.stringify({
-      from: { name: "JulaDirect", email: "support@juladirect.com" },
+      from: "JulaDirect <support@juladirect.com>",
       to: [{ email: row.recipient_email }],
-      subject: mail.subject, htmlContent: mail.html, textContent: mail.text,
+      subject: mail.subject, html: mail.html, text: mail.text,
       tags: ["juladirect", row.event_type],
       metadata: { outbox_id: row.id, event_key: row.event_key }
     }),
