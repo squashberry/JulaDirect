@@ -1920,8 +1920,7 @@
                 await rpc("admin_delete_user", { p_user_id: profile.id, p_confirmation: confirmation });
                 await loadUsers();
                 renderUsers();
-                const drawer = $("#userDrawer");
-                if (drawer) drawer.classList.remove("open");
+                closeUser();
                 alert("Account deleted.");
             } catch (error) {
                 alert(error.message || "Deletion failed. Account may have retained records.");
