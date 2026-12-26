@@ -719,7 +719,7 @@
                 fulfillment_type: fulfillment,
                 pickup_station_id: station?.id || null,
                 payment_method: payment,
-                delivery_address: fulfillment === "delivery" ? `${$("address").value.trim()}${$("landmark").value.trim() ? `, ${$("landmark").value.trim()}` : ""}` : null,
+                delivery_address: fulfillment === "delivery" ? [$("address").value.trim(), $("landmark").value.trim()].filter(Boolean).join(", ") : null,
                 delivery_region: station ? station.region : (fulfillment === "delivery" ? $("region").value : null),
                 delivery_area: station ? station.area : (fulfillment === "delivery" ? $("area").value.trim() : null),
                 delivery_phone: $("phone").value.trim(),
