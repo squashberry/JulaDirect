@@ -1307,16 +1307,16 @@
             "User";
 
 
-        const roleObjects =
-            selectedUser.roles ||
-            [];
-
-
-        const roles =
-            roleObjects.map(
-                role =>
-                    role.role_id
-            );
+        const roleObjects = selectedUser.roles || [];
+        // NULL legacy flags are treated as active, matching database helpers.
+        const activeRoleIds = new Set(roleObjects.filter(role => role.is_active !== false).map(role => role.role_id));
+        const roleGroups = [
+            { title: "Account", roles: [{ id: "buyer", label: "Buyer" }] },
+            { title: "Commerce", roles: [{ id: "seller", label: "Seller" }, { id: "supplier", label: "Supplier" }, { id: "restaurant", label: "Restaurant" }] },
+            { title: "Operations", roles: [{ id: "delivery_worker", label: "Delivery worker" }, { id: "marketplace_worker", label: "Marketplace worker" }] },
+            { title: "Growth", roles: [{ id: "affiliate", label: "Affiliate" }] },
+            { title: "Platform", roles: [{ id: "admin", label: "Administrator" }] }
+        ];
 
 
         $("#drawerUserName")
@@ -1470,60 +1470,20 @@
                     </h3>
 
                     <div class="admin-role-controls">
-
-                        ${
-                            [
-                                "buyer",
-                                "seller",
-                                "delivery_worker",
-                                "marketplace_worker",
-                                "admin"
-                            ]
-                            .map(
-                                role => {
-
-                                    const active =
-                                        roles.includes(
-                                            role
-                                        );
-
-
+                        ${roleGroups.map(group => `
+                            <section class="admin-role-group" style="width:100%;margin:0 0 12px;">
+                                <h4 style="margin:0 0 7px;color:var(--text-secondary);font-size:9px;text-transform:uppercase;letter-spacing:.08em;">${escapeHtml(group.title)}</h4>
+                                ${group.roles.map(item => {
+                                    const active = activeRoleIds.has(item.id);
                                     return `
-                                        <div
-                                            class="admin-role-control"
-                                        >
-
-                                            <span>
-                                                ${escapeHtml(
-                                                    role
-                                                )}
-                                            </span>
-
-                                            <button
-                                                class="${
-                                                    active
-                                                        ? "active"
-                                                        : ""
-                                                }"
-                                                data-toggle-role="${escapeHtml(
-                                                    role
-                                                )}"
-                                                type="button"
-                                            >
-                                                ${
-                                                    active
-                                                        ? "Enabled"
-                                                        : "Enable"
-                                                }
-                                            </button>
-
+                                        <div class="admin-role-control">
+                                            <span>${escapeHtml(item.label)}</span>
+                                            <button class="${active ? "active" : ""}" data-toggle-role="${escapeHtml(item.id)}" type="button" aria-pressed="${active ? "true" : "false"}">${active ? "Disable" : "Enable"}</button>
                                         </div>
                                     `;
-                                }
-                            )
-                            .join("")
-                        }
-
+                                }).join("")}
+                            </section>
+                        `).join("")}
                     </div>
 
                 </div>
@@ -1815,44 +1775,28 @@
             `;
 
 
-        $$("[data-toggle-role]")
-            .forEach(
-                button =>
-                    button.addEventListener(
-                        "click",
-                        async () => {
-
-                            const role =
-                                button.dataset.toggleRole;
-
-                            const enabled =
-                                roles.includes(
-                                    role
-                                );
-
-
-                            await rpc(
-                                "admin_set_user_role",
-                                {
-                                    p_user_id:
-                                        profile.id,
-
-                                    p_role_id:
-                                        role,
-
-                                    p_enabled:
-                                        !enabled
-                                }
-                            );
-
-
-                            await refreshUserDrawer(
-                                profile.id
-                            );
-
-                        }
-                    )
-            );
+        $("[data-toggle-role]").forEach(button => {
+            button.addEventListener("click", async () => {
+                const role = button.dataset.toggleRole;
+                const currentlyActive = activeRoleIds.has(role);
+                button.disabled = true;
+                try {
+                    const result = await rpc("admin_set_user_role", { p_user_id: profile.id, p_role_id: role, p_enabled: !currentlyActive });
+                    if (result === false) throw new Error("The role change was not confirmed by the server.");
+                    await refreshUserDrawer(profile.id);
+                    await loadUsers();
+                    renderUsers();
+                    const current = await window.GamBasketAuth?.getUser?.();
+                    if (current?.id === profile.id) {
+                        const freshRoles = await window.GamBasketAuth.getUserRoles();
+                        window.dispatchEvent(new CustomEvent("gambasket:auth:change", { detail: { event: "ROLE_UPDATED", user: current, roles: freshRoles } }));
+                    }
+                } catch (error) {
+                    alert(error?.message || "Could not update this role. No change has been confirmed.");
+                    button.disabled = false;
+                }
+            });
+        });
 
 
         $("#drawerBanUser")
