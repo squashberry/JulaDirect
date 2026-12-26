@@ -1,9 +1,9 @@
 /* =========================================================
-   JulaDirect shared sign-in across juladirect.com and ads.juladirect.com
+   JulaDirect shared sign-in across juladirect.com and promote.juladirect.com
 
    Supabase keeps the session in localStorage, which is per-origin. This adapter keeps that
    behaviour and ALSO mirrors the session into a first-party cookie scoped to .juladirect.com so
-   a seller who is signed in on juladirect.com is already signed in on ads.juladirect.com.
+   a seller who is signed in on juladirect.com is already signed in on promote.juladirect.com.
 
    - Only active on juladirect.com and its subdomains. Everywhere else it is plain localStorage.
    - Tokens never go in a URL.
