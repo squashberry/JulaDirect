@@ -2378,7 +2378,7 @@
     ======================================================== */
 
     async function loadSellers() {
-
+        sellerApplicationsError = null;
         try {
 
             sellerApplications =
@@ -2571,7 +2571,7 @@
     ======================================================== */
 
     async function loadWorkers() {
-
+        workerApplicationsError = null;
         try {
 
             workers =
@@ -3049,7 +3049,7 @@
     ======================================================== */
 
     async function loadReports() {
-
+        reportsLoadError = null;
         try {
 
             reports =
@@ -3295,7 +3295,7 @@
     ======================================================== */
 
     async function loadReviews() {
-
+        reviewsLoadError = null;
         try {
 
             reviews =
