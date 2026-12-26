@@ -12,7 +12,64 @@
   var PREF_KEY = "gambasket_preferences", ADDR_KEY = "gambasket_delivery_address";
   var DEFAULTS = { personalizedRecommendations: true, rememberDelivery: true, nearbyProducts: true, notifyOrders: true, notifyDelivery: true, notifyMessages: true, notifyPromotions: true, notifyAccount: true };
   var MESSAGES = { personalizedRecommendations: "Personalised recommendations", rememberDelivery: "Saved delivery details", nearbyProducts: "Nearby products", notifyOrders: "Order notifications", notifyDelivery: "Delivery notifications", notifyMessages: "Message notifications", notifyPromotions: "Promotion notifications", notifyAccount: "Account notifications" };
+  var EMAIL_PREF_DEFAULTS = {
+    order_updates_enabled: true,
+    seller_updates_enabled: true,
+    platform_announcements_enabled: true,
+    marketing_consent: false
+  };
+  var EMAIL_PREF_CONTROLS = {
+    order_updates_enabled: "emailOrderUpdates",
+    seller_updates_enabled: "emailSellerUpdates",
+    platform_announcements_enabled: "emailPlatformAnnouncements",
+    marketing_consent: "emailMarketingConsent"
+  };
+  var emailPrefs = Object.assign({}, EMAIL_PREF_DEFAULTS);
   var user = null, client = null;
+
+  function emailPrefsStatus(message, bad) {
+    var el = $("emailPrefsStatus");
+    if (!el) return;
+    el.textContent = message || "";
+    el.classList.toggle("is-error", !!bad);
+  }
+
+  async function loadEmailPrefs() {
+    var result = await client.from("email_notification_preferences")
+      .select("order_updates_enabled,seller_updates_enabled,platform_announcements_enabled,security_alerts_enabled,marketing_consent")
+      .eq("user_id", user.id).maybeSingle();
+    if (result.error) throw result.error;
+    emailPrefs = Object.assign({}, EMAIL_PREF_DEFAULTS, result.data || {});
+    Object.keys(EMAIL_PREF_CONTROLS).forEach(function (key) {
+      var el = $(EMAIL_PREF_CONTROLS[key]);
+      if (el) { el.checked = !!emailPrefs[key]; el.disabled = false; }
+    });
+    emailPrefsStatus("Email preferences are synced to your account.", false);
+  }
+
+  async function saveEmailPref(key, value) {
+    var el = $(EMAIL_PREF_CONTROLS[key]);
+    var previous = !!emailPrefs[key];
+    if (el) el.disabled = true;
+    emailPrefsStatus("Saving email preference…", false);
+    try {
+      var result = await client.from("email_notification_preferences").upsert({
+        user_id: user.id,
+        [key]: !!value,
+        updated_at: new Date().toISOString()
+      }, { onConflict: "user_id" });
+      if (result.error) throw result.error;
+      emailPrefs[key] = !!value;
+      emailPrefsStatus("Email preferences saved.", false);
+      JD.toast("Email preference saved", "ok");
+    } catch (error) {
+      if (el) el.checked = previous;
+      emailPrefsStatus("Could not save this email preference. Please try again.", true);
+      console.warn("[JulaDirect] email preference save", error && error.message);
+    } finally {
+      if (el) el.disabled = false;
+    }
+  }
 
   function raw() { try { var o = JSON.parse(localStorage.getItem(PREF_KEY) || "{}"); return o && typeof o === "object" ? o : {}; } catch (e) { return {}; } }
   function setPref(key, value) {
@@ -46,6 +103,15 @@
       sel.value = region;
       $("area").value = (profile && profile.area) || "";
       try { $("deliveryAddress").value = localStorage.getItem(ADDR_KEY) || ""; } catch (e) { /* unavailable */ }
+      try {
+        await loadEmailPrefs();
+      } catch (emailError) {
+        Object.keys(EMAIL_PREF_CONTROLS).forEach(function (key) {
+          var control = $(EMAIL_PREF_CONTROLS[key]);
+          if (control) { control.checked = !!EMAIL_PREF_DEFAULTS[key]; control.disabled = true; }
+        });
+        emailPrefsStatus("Account-wide email preferences are not available yet. Please try again after the email update is activated.", true);
+      }
       var merged = Object.assign({}, DEFAULTS, raw());
       Object.keys(DEFAULTS).forEach(function (k) { var el = $(k); if (el) el.checked = !!merged[k]; });
       $("st-state").innerHTML = ""; $("st-body").hidden = false;
@@ -76,6 +142,10 @@
   });
 
   Object.keys(DEFAULTS).forEach(function (k) { var el = $(k); if (el) el.addEventListener("change", function () { setPref(k, el.checked); }); });
+  Object.keys(EMAIL_PREF_CONTROLS).forEach(function (key) {
+    var el = $(EMAIL_PREF_CONTROLS[key]);
+    if (el) el.addEventListener("change", function () { saveEmailPref(key, el.checked); });
+  });
   document.addEventListener("click", function (e) { if (e.target.closest("#st-retry")) load(); });
   var links = JD.$$(".ac-subnav a[href^='#']");
   links.forEach(function (a) { a.addEventListener("click", function () { links.forEach(function (x) { x.classList.toggle("is-on", x === a); }); }); });

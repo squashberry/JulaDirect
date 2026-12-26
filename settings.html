@@ -61,6 +61,17 @@
                     <label class="jd-switch ac-sw"><span><b>Account and security</b><small>Sign-in and profile changes.</small></span><input type="checkbox" id="notifyAccount"><span class="jd-switch__track" aria-hidden="true"></span></label>
                 </section>
 
+                <section class="ac-card" id="sec-email-notify" aria-labelledby="h-email-notify" style="margin-top:16px">
+                    <div class="ac-card__head"><h2 id="h-email-notify">Email alerts</h2></div>
+                    <p class="ac-note-card">These preferences are saved to your JulaDirect account and follow you across devices. Essential account emails remain separate from marketing.</p>
+                    <label class="jd-switch ac-sw"><span><b>Order updates by email</b><small>Order confirmations and payment updates.</small></span><input type="checkbox" id="emailOrderUpdates"><span class="jd-switch__track" aria-hidden="true"></span></label>
+                    <label class="jd-switch ac-sw"><span><b>Seller and payout updates</b><small>New orders and seller payout confirmations.</small></span><input type="checkbox" id="emailSellerUpdates"><span class="jd-switch__track" aria-hidden="true"></span></label>
+                    <label class="jd-switch ac-sw"><span><b>Platform announcements</b><small>Important JulaDirect service announcements.</small></span><input type="checkbox" id="emailPlatformAnnouncements"><span class="jd-switch__track" aria-hidden="true"></span></label>
+                    <label class="jd-switch ac-sw"><span><b>Account and security alerts</b><small>Supported Supabase Auth security notices stay enabled by default.</small></span><input type="checkbox" id="emailSecurityAlerts" checked disabled><span class="jd-switch__track" aria-hidden="true"></span></label>
+                    <label class="jd-switch ac-sw"><span><b>Marketing emails</b><small>Offers and promotional messages. Off unless you choose to receive them.</small></span><input type="checkbox" id="emailMarketingConsent"><span class="jd-switch__track" aria-hidden="true"></span></label>
+                    <p class="jd-form-note" id="emailPrefsStatus" role="status" aria-live="polite"></p>
+                </section>
+
                 <section class="ac-card" id="sec-shop" aria-labelledby="h-shop">
                     <div class="ac-card__head"><h2 id="h-shop">Shopping</h2></div>
                     <label class="jd-switch ac-sw"><span><b>Personalised recommendations</b><small>Use what you view to suggest products.</small></span><input type="checkbox" id="personalizedRecommendations"><span class="jd-switch__track" aria-hidden="true"></span></label>
