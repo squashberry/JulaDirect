@@ -583,6 +583,67 @@
             }
         },
 
+        /** Send a one-time email code for passwordless sign-in. */
+        signInWithEmailOtp: async function (email) {
+            await this.ready();
+            const client = this.getClient();
+            if (!client) return { error: { message: "JulaDirect is temporarily unable to connect." } };
+            try {
+                const { data, error } = await client.auth.signInWithOtp({
+                    email: String(email || "").trim().toLowerCase(),
+                    options: { shouldCreateUser: false }
+                });
+                if (error) throw error;
+                return { data, error: null };
+            } catch (error) {
+                return { data: null, error };
+            }
+        },
+
+        /** Verify Supabase-generated signup or sign-in OTP and establish the session. */
+        verifyEmailOtp: async function ({ email, token, type = "email" }) {
+            await this.ready();
+            const client = this.getClient();
+            if (!client) return { error: { message: "JulaDirect is temporarily unable to connect." } };
+            try {
+                const { data, error } = await client.auth.verifyOtp({
+                    email: String(email || "").trim().toLowerCase(),
+                    token: String(token || "").trim(),
+                    type
+                });
+                if (error) throw error;
+                currentSession = data.session;
+                currentUser = data.user;
+                if (currentUser) {
+                    await this.ensureProfileAndRoles(currentUser);
+                    await this.fetchUserProfile(true);
+                    await this.getUserRoles();
+                }
+                return { data, error: null };
+            } catch (error) {
+                return { data: null, error };
+            }
+        },
+
+        /** Resend the appropriate Supabase confirmation or sign-in code. */
+        resendEmailOtp: async function ({ email, type = "signup" }) {
+            await this.ready();
+            const client = this.getClient();
+            if (!client) return { error: { message: "JulaDirect is temporarily unable to connect." } };
+            try {
+                const options = type === "signup"
+                    ? { email, options: { shouldCreateUser: false } }
+                    : { email, options: { shouldCreateUser: false } };
+                const { data, error } = type === "signup"
+                    ? await client.auth.resend({ type: "signup", email })
+                    : await client.auth.signInWithOtp(options);
+                if (error) throw error;
+                return { data, error: null };
+            } catch (error) {
+                return { data: null, error };
+            }
+        },
+
         /**
          * Sign In with Email and Password.
          */
