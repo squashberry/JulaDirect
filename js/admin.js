@@ -1795,6 +1795,12 @@
                         </button>
 
                         <button
+                            id="drawerDeleteUser"
+                            class="admin-small-button red"
+                            type="button"
+                        >Delete account</button>
+
+                        <button
                             id="drawerRefreshUser"
                             class="admin-small-button"
                             type="button"
@@ -1902,6 +1908,25 @@
                 }
             );
 
+
+        $("#drawerDeleteUser")?.addEventListener("click", async (event) => {
+            const button = event.currentTarget;
+            const email = String(profile.email || "").trim();
+            if (!email) { alert("Account email unavailable."); return; }
+            const confirmation = prompt("Permanently delete this account? Type its email to confirm: " + email);
+            if (confirmation !== email) return;
+            button.disabled = true;
+            try {
+                await rpc("admin_delete_user", { p_user_id: profile.id, p_confirmation: confirmation });
+                await loadUsers();
+                renderUsers();
+                const drawer = $("#userDrawer");
+                if (drawer) drawer.classList.remove("open");
+                alert("Account deleted.");
+            } catch (error) {
+                alert(error.message || "Deletion failed. Account may have retained records.");
+            } finally { button.disabled = false; }
+        });
 
         $("#drawerRefreshUser")
             ?.addEventListener(
