@@ -905,12 +905,7 @@
     async function loadUsers() {
 
         const allUsers = await rpc("admin_list_users") || [];
-        // Exclude only explicitly identified demo seller accounts from the operational directory.
-        // Keep historical orders, payment records and all other users untouched.
-        users = allUsers.filter(user =>
-            !/^demo\.seller\.\d{2}@example\.com$/i.test(String(user.email || "").trim())
-        );
-
+        users = allUsers;
 
         $("#countUsers")
             .textContent =
