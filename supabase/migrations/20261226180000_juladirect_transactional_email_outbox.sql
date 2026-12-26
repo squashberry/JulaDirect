@@ -208,7 +208,7 @@ as $function$
 declare c public.conversations%rowtype; nm text;
 begin
  select * into c from public.conversations where id=new.conversation_id;
- if not found or not (c.kind='support' or c.support_user_id is not null) then return new; end if;
+ if not found or c.kind <> 'support' or c.support_user_id is null or new.sender_id is distinct from c.support_user_id then return new; end if;
  select concat_ws(' ',first_name,last_name) into nm from public.profiles where id=new.sender_id;
  perform public.juladirect_queue_email('support.new_message',new.id::text,'support@juladirect.com',null,
   jsonb_build_object('conversation_id',new.conversation_id,'message_id',new.id,'sender_name',nm,'message_preview',left(new.message_text,500)));
