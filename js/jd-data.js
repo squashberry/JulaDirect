@@ -98,7 +98,7 @@
       } catch (e) { /* ignore */ }
       const c = await JD.client();
       if (!c) return null;
-      const { data, error } = await c.from("products").select("price").eq("status", "approved").range(0, 4999);
+      const { data, error } = await c.from("products").select("price").eq("status", "approved").not("seller_id", "is", null).range(0, 4999);
       if (error) throw error;
       const prices = (data || []).map(r => Number(r.price)).filter(n => Number.isFinite(n) && n >= 0);
       if (!prices.length) return null;
@@ -120,7 +120,7 @@
       } catch (e) { /* ignore */ }
       const c = await JD.client();
       if (!c) return {};
-      const { data, error } = await c.from("products").select("category_id,main_image").eq("status", "approved").not("main_image", "is", null).order("sales_count", { ascending: false }).limit(150);
+      const { data, error } = await c.from("products").select("category_id,main_image").eq("status", "approved").not("seller_id", "is", null).not("main_image", "is", null).order("sales_count", { ascending: false }).limit(150);
       if (error) throw error;
       const v = {};
       (data || []).forEach(r => { const u = JD.safeUrl(r.main_image); if (u && r.category_id && !v[r.category_id]) v[r.category_id] = u; });
@@ -134,7 +134,7 @@
       if (!list.length) return [];
       const c = await JD.client();
       if (!c) throw unavailable();
-      const { data, error } = await c.from("products").select("*").in("id", list).eq("status", "approved");
+      const { data, error } = await c.from("products").select("*").in("id", list).eq("status", "approved").not("seller_id", "is", null);
       if (error) throw error;
       const map = new Map((data || []).map(p => [p.id, p]));
       return attachSellers(list.map(id => map.get(id)).filter(Boolean));
@@ -150,7 +150,7 @@
         } catch (e) { /* ignore */ }
         const c = await JD.client();
         if (!c) throw unavailable();
-        const { data, error } = await c.from("products").select("category_id,seller_id").eq("status", "approved").range(0, 4999);
+        const { data, error } = await c.from("products").select("category_id,seller_id").eq("status", "approved").not("seller_id", "is", null).range(0, 4999);
         if (error) throw error;
         const counts = new Map();
         const sellers = new Set();
@@ -173,7 +173,7 @@
     async list(sort, limit) {
       const c = await JD.client();
       if (!c) throw unavailable();
-      let q = c.from("products").select("*").eq("status", "approved").gt("stock", 0);
+      let q = c.from("products").select("*").eq("status", "approved").not("seller_id", "is", null).gt("stock", 0);
       q = applySort(q, sort).limit(limit || 8);
       const { data, error } = await q;
       if (error) throw error;
@@ -193,7 +193,7 @@
     async search(f) {
       const c = await JD.client();
       if (!c) throw unavailable();
-      let q = c.from("products").select("*", { count: "exact" }).eq("status", "approved");
+      let q = c.from("products").select("*", { count: "exact" }).eq("status", "approved").not("seller_id", "is", null);
       const text = clean(f.q);
       if (text) q = q.or("title.ilike.%" + text + "%,description.ilike.%" + text + "%");
       if (f.category && f.category !== "All") q = q.eq("category_id", f.category);
@@ -252,7 +252,7 @@
           const { data, error } = await c.from("products")
             .select("id,category_id,title,description,attributes")
             .in("id", recentIds.slice(0, 8))
-            .eq("status", "approved");
+            .eq("status", "approved").not("seller_id", "is", null);
           if (!error) viewed = data || [];
         } catch (e) { viewed = []; }
       }
@@ -329,7 +329,7 @@
       const categories = [...categoryWeights.keys()].slice(0, 4);
       if (categories.length) {
         let query = c.from("products").select("*")
-          .eq("status", "approved").gt("stock", 0)
+          .eq("status", "approved").not("seller_id", "is", null).gt("stock", 0)
           .in("category_id", categories);
         query = applyFilters(query, true).order("sales_count", { ascending: false }).limit(64);
         requests.push(query);
@@ -343,7 +343,7 @@
         });
         if (clauses.length) {
           let query = c.from("products").select("*")
-            .eq("status", "approved").gt("stock", 0)
+            .eq("status", "approved").not("seller_id", "is", null).gt("stock", 0)
             .or(clauses.join(","));
           query = applyFilters(query, false).order("sales_count", { ascending: false }).limit(48);
           requests.push(query);
@@ -352,7 +352,7 @@
 
       if (!requests.length) {
         let query = c.from("products").select("*")
-          .eq("status", "approved").gt("stock", 0);
+          .eq("status", "approved").not("seller_id", "is", null).gt("stock", 0);
         query = applyFilters(query, true).order("sales_count", { ascending: false }).limit(48);
         requests.push(query);
       }
@@ -414,7 +414,7 @@
       const c = await JD.client();
       if (!c) throw unavailable();
       const readProduct = async () => {
-        const { data, error } = await c.from("products").select("*").eq("id", id).eq("status", "approved").maybeSingle();
+        const { data, error } = await c.from("products").select("*").eq("id", id).eq("status", "approved").not("seller_id", "is", null).maybeSingle();
         if (error) throw error;
         return data;
       };
@@ -450,10 +450,10 @@
           : Promise.resolve({ data: null, error: null }),
         optional(c.from("marketplace_reviews").select("rating,title,body,created_at,seller_reply").eq("product_id", id).eq("status", "published").order("created_at", { ascending: false }).limit(50), []),
         product.category_id && product.category_id !== "All"
-          ? optional(c.from("products").select("*").eq("status", "approved").eq("category_id", product.category_id).neq("id", id).gt("stock", 0).order("created_at", { ascending: false }).limit(6), [])
+          ? optional(c.from("products").select("*").eq("status", "approved").not("seller_id", "is", null).eq("category_id", product.category_id).neq("id", id).gt("stock", 0).order("created_at", { ascending: false }).limit(6), [])
           : Promise.resolve({ data: [], error: null }),
         sellerId
-          ? optional(c.from("products").select("*").eq("status", "approved").eq("seller_id", sellerId).neq("id", id).gt("stock", 0).order("created_at", { ascending: false }).limit(6), [])
+          ? optional(c.from("products").select("*").eq("status", "approved").not("seller_id", "is", null).eq("seller_id", sellerId).neq("id", id).gt("stock", 0).order("created_at", { ascending: false }).limit(6), [])
           : Promise.resolve({ data: [], error: null })
       ]);
       const gallery = [product.main_image, ...((imgs.data || []).map(r => r.image_url))].map(JD.safeUrl).filter(Boolean);
