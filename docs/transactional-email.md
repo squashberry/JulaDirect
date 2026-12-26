@@ -24,8 +24,8 @@ Deploy `supabase/functions/juladirect-email-dispatch`. Invoke it with POST, a va
 
 ## Events currently queued
 
-- Order created: buyer and seller.
-- Payment confirmed: buyer, only after the order's payment status becomes `paid`.
+- Order created: buyer.
+- Payment confirmed: buyer and seller, only after the order's payment status becomes `paid`.
 - Delivery status: buyer when delivery history records a shipped/in-transit/out-for-delivery or delivered/completed status.
 - Refund confirmed: buyer, only when the refund case reaches `succeeded`.
 - Seller payout confirmed: seller, only when the payout request reaches `succeeded`.
