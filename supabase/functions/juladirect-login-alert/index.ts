@@ -66,7 +66,7 @@ Deno.serve(async (req: Request) => {
         p_event_key: sessionId,
         p_recipient_email: user.email,
         p_recipient_user_id: user.id,
-        p_payload: { name, login_at: new Date().toISOString() }
+        p_payload: { sender_name: name, login_at: new Date().toISOString() }
       })
     });
     if (!queued.ok) return json(req, { error: "Could not queue the security alert" }, 500);
