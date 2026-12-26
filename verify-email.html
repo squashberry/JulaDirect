@@ -151,14 +151,7 @@
 
 <div class="auth-heading">
 
-    <h1>
-        Check your inbox
-    </h1>
-
-    <p>
-        We've sent a verification link
-        to your email address.
-    </p>
+    <h1>Enter your email code</h1><p>We sent a six-digit verification code to your email. Enter it below to continue.</p>
 
 </div>
 
@@ -171,50 +164,12 @@
 </div>
 
 
-<p
-    style="
-        text-align:center;
-        color:var(--text-secondary);
-        font-size:12px;
-        line-height:1.6;
-        margin-bottom:22px;
-    "
->
-    Open the email and click the
-    verification link to activate
-    your <span>JulaDirect</span><svg class="brand-bag-icon" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="width:20px;height:20px;margin:0 1px;display:inline-block;vertical-align:middle;"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg> account.
-</p>
-
-
-<button
-    class="primary-btn"
-    id="verifyButton"
-    type="button"
->
-    I've verified my email
-
-    <svg
-        viewBox="0 0 24 24"
-        fill="none"
-    >
-
-        <path
-            d="M5 12H19"
-            stroke="currentColor"
-            stroke-width="1.8"
-            stroke-linecap="round"
-        />
-
-        <path
-            d="M13 6L19 12L13 18"
-            stroke="currentColor"
-            stroke-width="1.8"
-            stroke-linecap="round"
-        />
-
-    </svg>
-
-</button>
+<form id="emailOtpForm" class="auth-form" style="margin-top:18px;">
+    <label for="emailOtpCode" class="field-label">Six-digit code</label>
+    <input id="emailOtpCode" name="token" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" minlength="6" required placeholder="000000" style="width:100%;text-align:center;letter-spacing:.45em;font-size:24px;font-weight:700;padding:16px;border:1px solid var(--border);border-radius:12px;">
+    <p id="emailOtpError" role="alert" hidden style="color:#dc2626;font-size:13px;margin:10px 0;"></p>
+    <button class="primary-btn" id="verifyButton" type="submit" style="margin-top:14px;">Verify code</button>
+</form>
 
 
 <button
@@ -223,7 +178,7 @@
     type="button"
     style="margin-top:10px;"
 >
-    Resend verification email
+    Resend code
 </button>
 
 
@@ -231,12 +186,7 @@
 
     Entered the wrong email?
 
-    <a
-        href="signup.html"
-        class="auth-link"
-    >
-        Change email
-    </a>
+    <a href="login.html" class="auth-link">Back to login</a>
 
 </div>
 
