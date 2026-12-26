@@ -5,6 +5,7 @@ const read = path => readFile(new URL(path, import.meta.url), "utf8");
 const admin = await read("../js/admin.js");
 const html = await read("../admin/index.html");
 const migration = await read("../supabase/migrations/20261226170000_admin_role_management_repair.sql");
+const auth = await read("../js/supabase.js");
 const robots = await read("../functions/robots.txt.js");
 const llms = await read("../functions/llms.txt.js");
 
