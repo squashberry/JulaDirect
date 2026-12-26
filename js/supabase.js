@@ -700,6 +700,28 @@
         },
 
         /**
+         * Verify the one-time recovery code sent by Supabase Auth.
+         */
+        verifyPasswordRecoveryCode: async function (email, token) {
+            await this.ready();
+            const client = this.getClient();
+            if (!client) return { data: null, error: { message: "JulaDirect is temporarily unable to connect." } };
+            try {
+                const { data, error } = await client.auth.verifyOtp({
+                    email: String(email || "").trim().toLowerCase(),
+                    token: String(token || "").trim(),
+                    type: "recovery"
+                });
+                if (error) throw error;
+                currentSession = data.session || currentSession;
+                currentUser = data.user || currentUser;
+                return { data, error: null };
+            } catch (err) {
+                return { data: null, error: err };
+            }
+        },
+
+        /**
          * Update Password.
          */
         updatePassword: async function (newPassword) {
