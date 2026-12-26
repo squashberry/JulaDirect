@@ -121,6 +121,7 @@ begin
  if tg_op='INSERT' then
   perform public.juladirect_queue_email('order.created',new.id::text,be,new.buyer_id,payload);
   if new.payment_status='paid' then
+   perform public.juladirect_queue_email('payment.succeeded',new.id::text,be,new.buyer_id,payload);
    perform public.juladirect_queue_email('seller.new_order',new.id::text,se,new.seller_id,payload);
   end if;
  elsif new.payment_status is distinct from old.payment_status and new.payment_status='paid' then
@@ -287,7 +288,7 @@ as $function$
 declare c public.conversations%rowtype; nm text;
 begin
  select * into c from public.conversations where id=new.conversation_id;
- if not found or c.kind <> 'support' or c.support_user_id is null or new.sender_id is distinct from c.support_user_id then return new; end if;
+ if not found or c.kind <> 'support' or c.support_user_id is null or new.sender_id is not distinct from c.support_user_id then return new; end if;
  select concat_ws(' ',first_name,last_name) into nm from public.profiles where id=new.sender_id;
  perform public.juladirect_queue_email('support.new_message',new.id::text,'support@juladirect.com',null,
   jsonb_build_object('conversation_id',new.conversation_id,'message_id',new.id,'sender_name',nm,'message_preview',left(new.message_text,500)));
