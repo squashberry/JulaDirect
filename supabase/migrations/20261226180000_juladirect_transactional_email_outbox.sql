@@ -221,6 +221,66 @@ $function$;
 drop trigger if exists juladirect_email_seller_application on public.seller_applications;
 create trigger juladirect_email_seller_application after insert on public.seller_applications for each row execute function public.juladirect_email_seller_application();
 
+create table if not exists public.juladirect_email_announcements (
+ id uuid primary key default gen_random_uuid(),
+ announcement_key text not null unique,
+ title text not null,
+ message text not null,
+ audience text not null check(audience in ('all','buyers','sellers')),
+ created_by uuid references auth.users(id) on delete set null,
+ created_at timestamptz not null default now()
+);
+alter table public.juladirect_email_announcements enable row level security;
+revoke all on public.juladirect_email_announcements from public,anon,authenticated;
+grant select,insert,update,delete on public.juladirect_email_announcements to service_role;
+
+create or replace function public.juladirect_queue_platform_announcement(
+ p_announcement_key text,p_title text,p_message text,p_audience text default 'all'
+) returns jsonb
+language plpgsql security definer set search_path to ''
+as $function$
+declare v_id uuid; v_count integer:=0; recipient record; v_audience text:=lower(trim(coalesce(p_audience,'all')));
+begin
+ if not public.is_juladirect_admin() then raise exception 'FORBIDDEN'; end if;
+ if nullif(trim(coalesce(p_announcement_key,'')),'') is null
+   or nullif(trim(coalesce(p_title,'')),'') is null
+   or nullif(trim(coalesce(p_message,'')),'') is null then
+  raise exception 'ANNOUNCEMENT_FIELDS_REQUIRED';
+ end if;
+ if v_audience not in ('all','buyers','sellers') then raise exception 'INVALID_AUDIENCE'; end if;
+
+ insert into public.juladirect_email_announcements(announcement_key,title,message,audience,created_by)
+ values(left(trim(p_announcement_key),200),left(trim(p_title),180),left(trim(p_message),5000),v_audience,auth.uid())
+ on conflict(announcement_key) do nothing returning id into v_id;
+ if v_id is null then
+  return jsonb_build_object('success',true,'duplicate',true,'queued',0);
+ end if;
+
+ for recipient in
+  select p.id,p.email
+  from public.profiles p
+  where nullif(trim(coalesce(p.email,'')),'') is not null
+    and (
+      v_audience='all'
+      or (v_audience='buyers' and public.has_role(p.id,'buyer'::character varying))
+      or (v_audience='sellers' and (
+        public.has_role(p.id,'seller'::character varying)
+        or public.has_role(p.id,'supplier'::character varying)
+      ))
+    )
+ loop
+  perform public.juladirect_queue_email(
+   'platform.announcement',v_id::text,recipient.email,recipient.id,
+   jsonb_build_object('announcement_id',v_id,'title',left(trim(p_title),180),'message',left(trim(p_message),5000))
+  );
+  v_count:=v_count+1;
+ end loop;
+ return jsonb_build_object('success',true,'announcement_id',v_id,'audience',v_audience,'queued',v_count);
+end;
+$function$;
+revoke all on function public.juladirect_queue_platform_announcement(text,text,text,text) from public,anon;
+grant execute on function public.juladirect_queue_platform_announcement(text,text,text,text) to authenticated;
+
 create or replace function public.juladirect_email_support_message()
 returns trigger language plpgsql security definer set search_path to ''
 as $function$
