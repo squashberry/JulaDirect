@@ -627,7 +627,7 @@
                         })
                     );
 
-                    window.location.href = "verify-email.html";
+                    window.location.href = "verify-email.html?mode=signup&email=" + encodeURIComponent(email);
                 } catch (err) {
                     showError(window.getAuthErrorMessage ? window.getAuthErrorMessage(err) : "Something went wrong. Please try again.");
                     button.disabled = false;
@@ -713,69 +713,41 @@
             });
         }
 
-        loginForm.addEventListener(
-            "submit",
-            async function (event) {
+        // Email-only login: Supabase sends a six-digit OTP through Brevo SMTP.
+        const passwordField = document.getElementById("loginPassword")?.closest(".field");
+        if (passwordField) passwordField.hidden = true;
+        const loginButtonLabel = document.getElementById("loginButton");
+        if (loginButtonLabel) loginButtonLabel.textContent = "Send login code";
 
-                event.preventDefault();
-
-                const email = document.getElementById("loginEmail").value.trim();
-                const password = document.getElementById("loginPassword").value;
-                const error = document.getElementById("loginError");
-
-                error.classList.remove("show");
-
-                if (!isValidEmail(email)) {
-                    error.textContent = "Please enter a valid email address.";
-                    error.classList.add("show");
-                    return;
-                }
-
-                if (!password) {
-                    error.textContent = "Please enter your password.";
-                    error.classList.add("show");
-                    return;
-                }
-
-                const button = document.getElementById("loginButton");
-                const originalHtml = button.innerHTML;
-                button.disabled = true;
-                button.innerHTML = `
-                    <span class="btn-spinner"></span>
-                    Logging in...
-                `;
-
-                try {
-                    let result;
-                    if (!window.GamBasketAuth || !window.GamBasketAuth.isConfigured()) {
-                        throw new Error("Sign-in is unavailable because JulaDirect authentication is not configured.");
-                    }
-                    result = await window.GamBasketAuth.signIn({ email, password });
-
-                    if (result.error) {
-                        error.textContent = window.getAuthErrorMessage ? window.getAuthErrorMessage(result.error) : "Incorrect email or password. Please check your details and try again.";
-                        error.classList.add("show");
-                        button.disabled = false;
-                        button.innerHTML = originalHtml;
-                        return;
-                    }
-
-                    // Check redirect parameter safely
-                    const urlParams = new URLSearchParams(window.location.search);
-                    const rawRedirect = urlParams.get("redirect") || "index.html";
-                    const safeRedirect = window.GamBasketGuard && window.GamBasketGuard.getSafeRedirect 
-                        ? window.GamBasketGuard.getSafeRedirect(rawRedirect)
-                        : (rawRedirect.startsWith("http") && !rawRedirect.startsWith(window.location.origin) ? "index.html" : rawRedirect);
-                    window.location.href = safeRedirect;
-                } catch (err) {
-                    error.textContent = window.getAuthErrorMessage ? window.getAuthErrorMessage(err) : "Something went wrong while signing you in. Please try again.";
-                    error.classList.add("show");
-                    button.disabled = false;
-                    button.innerHTML = originalHtml;
-                }
+        loginForm.addEventListener("submit", async function (event) {
+            event.preventDefault();
+            const email = document.getElementById("loginEmail").value.trim().toLowerCase();
+            const error = document.getElementById("loginError");
+            error.classList.remove("show");
+            if (!isValidEmail(email)) {
+                error.textContent = "Please enter a valid email address.";
+                error.classList.add("show");
+                return;
             }
-        );
-
+            const button = document.getElementById("loginButton");
+            const originalHtml = button.innerHTML;
+            button.disabled = true;
+            button.textContent = "Sending code...";
+            try {
+                if (!window.GamBasketAuth || !window.GamBasketAuth.isConfigured()) {
+                    throw new Error("Sign-in is unavailable because JulaDirect authentication is not configured.");
+                }
+                const result = await window.GamBasketAuth.signInWithEmailOtp(email);
+                if (result.error) throw result.error;
+                const redirect = new URLSearchParams(window.location.search).get("redirect") || "index.html";
+                window.location.href = "verify-email.html?mode=login&email=" + encodeURIComponent(email) + "&redirect=" + encodeURIComponent(redirect);
+            } catch (err) {
+                error.textContent = window.getAuthErrorMessage ? window.getAuthErrorMessage(err) : (err.message || "Could not send your login code.");
+                error.classList.add("show");
+                button.disabled = false;
+                button.innerHTML = originalHtml;
+            }
+        });
     }
 
 
@@ -896,45 +868,75 @@
        EMAIL VERIFICATION
     ===================================================== */
 
-    const verifyButton = document.getElementById("verifyButton");
-
-    if (verifyButton) {
-
-        const pendingUser = JSON.parse(
-            localStorage.getItem("gambasket_pending_user") || "null"
-        );
-
+    const verifyForm = document.getElementById("emailOtpForm");
+    if (verifyForm) {
+        const params = new URLSearchParams(window.location.search);
+        const mode = params.get("mode") === "login" ? "login" : "signup";
+        const pending = JSON.parse(localStorage.getItem("gambasket_pending_user") || "null");
+        const email = String(params.get("email") || pending?.email || "").trim().toLowerCase();
         const emailDisplay = document.getElementById("verificationEmail");
+        const tokenInput = document.getElementById("emailOtpCode");
+        const verifyButton = document.getElementById("verifyButton");
+        const resendButton = document.getElementById("resendEmail");
+        const error = document.getElementById("emailOtpError");
+        if (emailDisplay) emailDisplay.textContent = email || "your email address";
+        if (tokenInput) tokenInput.focus();
 
-        if (pendingUser && emailDisplay) {
-            emailDisplay.textContent = pendingUser.email;
+        function showOtpError(message) {
+            if (!error) return;
+            error.textContent = message;
+            error.hidden = false;
         }
 
-        verifyButton.addEventListener(
-            "click",
-            async function () {
-
-                verifyButton.disabled = true;
-                verifyButton.innerHTML = `
-                    <span class="btn-spinner"></span>
-                    Verifying...
-                `;
-
-                if (window.GamBasketAuth) {
-                    const session = await window.GamBasketAuth.getSession();
-                    if (session) {
-                        window.location.href = "index.html";
-                        return;
-                    }
-                }
-
-                // If not automatically logged in, redirect to login page
-                window.location.href = "login.html";
+        verifyForm.addEventListener("submit", async event => {
+            event.preventDefault();
+            if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+                showOtpError("Your email address is missing. Return to sign in and try again.");
+                return;
             }
-        );
+            const token = String(tokenInput?.value || "").replace(/\\D/g, "");
+            if (!/^\\d{6}$/.test(token)) {
+                showOtpError("Enter the six-digit code from your email.");
+                tokenInput?.focus();
+                return;
+            }
+            error.hidden = true;
+            verifyButton.disabled = true;
+            verifyButton.textContent = "Verifying...";
+            try {
+                const result = await window.GamBasketAuth.verifyEmailOtp({
+                    email, token, type: mode === "signup" ? "signup" : "email"
+                });
+                if (result.error) throw result.error;
+                localStorage.removeItem("gambasket_pending_user");
+                const raw = params.get("redirect") || "index.html";
+                const safe = window.GamBasketGuard?.getSafeRedirect
+                    ? window.GamBasketGuard.getSafeRedirect(raw)
+                    : (raw.startsWith("http") && !raw.startsWith(window.location.origin) ? "index.html" : raw);
+                window.location.replace(safe);
+            } catch (err) {
+                showOtpError(window.getAuthErrorMessage ? window.getAuthErrorMessage(err) : (err.message || "That code could not be verified."));
+                verifyButton.disabled = false;
+                verifyButton.textContent = "Verify code";
+            }
+        });
 
+        resendButton?.addEventListener("click", async () => {
+            resendButton.disabled = true;
+            const original = resendButton.textContent;
+            resendButton.textContent = "Sending...";
+            try {
+                const result = await window.GamBasketAuth.resendEmailOtp({ email, type: mode });
+                if (result.error) throw result.error;
+                resendButton.textContent = "Code sent";
+                setTimeout(() => { resendButton.disabled = false; resendButton.textContent = original; }, 30000);
+            } catch (err) {
+                showOtpError(window.getAuthErrorMessage ? window.getAuthErrorMessage(err) : (err.message || "Could not resend the code."));
+                resendButton.disabled = false;
+                resendButton.textContent = original;
+            }
+        });
     }
-
 
     /* =====================================================
        RESEND EMAIL
