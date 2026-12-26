@@ -22,6 +22,8 @@
     let products = [];
     let links = [];
     let commissions = [];
+    let payoutRequests = [];
+    let payoutMinimum = 100;
 
     const loader =
         $("#affiliateLoader");
@@ -183,6 +185,12 @@
 
         $("#affiliateCodeReadonly").value =
             affiliateProfile.affiliate_code;
+
+        $("#affiliatePayoutMethod").value =
+            affiliateProfile.payout_method || "";
+
+        $("#affiliatePayoutAccount").value =
+            affiliateProfile.payout_account || "";
 
         $("#overviewAffiliateCode").textContent =
             affiliateProfile.affiliate_code;
@@ -621,9 +629,59 @@
                 .getCommissions()
                 .catch(() => []);
 
+        const [payoutResult, settingsResult] = await Promise.all([
+            client.from("affiliate_payout_requests")
+                .select("id,amount,payment_method,payment_account,status,created_at,paid_at")
+                .eq("affiliate_id", affiliateProfile.id)
+                .order("created_at", { ascending: false }),
+            client.from("affiliate_settings")
+                .select("minimum_payout")
+                .eq("id", true)
+                .maybeSingle()
+        ]);
+
+        payoutRequests = payoutResult.error ? [] : (payoutResult.data || []);
+        payoutMinimum = Number(settingsResult.data?.minimum_payout || 100);
+
         renderCommissionStats();
+        renderPayoutHistory();
         renderCommissions();
         renderRecentCommissions();
+    }
+
+
+    function getAffiliateAvailableBalance() {
+        const approved = commissions
+            .filter(item => item.status === "approved")
+            .reduce((sum, item) => sum + Number(item.commission_amount || 0), 0);
+        const reserved = payoutRequests
+            .filter(item => ["pending", "approved", "paid"].includes(item.status))
+            .reduce((sum, item) => sum + Number(item.amount || 0), 0);
+        return Math.max(approved - reserved, 0);
+    }
+
+
+    function renderPayoutHistory() {
+        const container = $("#affiliatePayoutHistory");
+        if (!container) return;
+        if (!payoutRequests.length) {
+            container.innerHTML = '<p class="affiliate-muted">No payout requests yet.</p>';
+            return;
+        }
+        container.innerHTML = payoutRequests.map(item => {
+            const account = String(item.payment_account || "");
+            const masked = account.length > 4 ? "••••" + account.slice(-4) : account;
+            const method = String(item.payment_method || "").replace(/_/g, " ");
+            const status = String(item.status || "pending").replace(/_/g, " ");
+            const date = item.created_at ? new Date(item.created_at).toLocaleDateString() : "";
+            return `<div class="affiliate-record">
+                <div class="affiliate-record-main">
+                    <strong>${money(item.amount)} · ${escapeHtml(method)}</strong>
+                    <span>${escapeHtml(masked)} · ${escapeHtml(date)}</span>
+                </div>
+                <span class="affiliate-record-status">${escapeHtml(status)}</span>
+            </div>`;
+        }).join("");
     }
 
 
@@ -703,10 +761,23 @@
             money(paid)
         );
 
-        setText(
-            "payoutAvailable",
-            money(paid)
+        const available = getAffiliateAvailableBalance();
+        setText("payoutAvailable", money(available));
+
+        const hasPayoutDetails = Boolean(
+            affiliateProfile?.payout_method && affiliateProfile?.payout_account
         );
+        const payoutButton = $("#requestPayoutButton");
+        if (payoutButton) payoutButton.disabled = available < payoutMinimum || !hasPayoutDetails;
+
+        const hint = $("#payoutStatusHint");
+        if (hint) {
+            hint.textContent = !hasPayoutDetails
+                ? "Add a payout method and account in Affiliate Settings before requesting payment."
+                : available < payoutMinimum
+                    ? `The minimum payout request is ${money(payoutMinimum)}.`
+                    : "Requests are reviewed by JulaDirect. Your balance is reserved while a request is pending or approved.";
+        }
     }
 
 
@@ -1435,18 +1506,23 @@
             "click",
             async () => {
 
-                const name =
-                    $("#affiliateDisplayName")
-                        .value
-                        .trim();
+                const name = $("#affiliateDisplayName").value.trim();
+                const payoutMethod = $("#affiliatePayoutMethod").value;
+                const payoutAccount = $("#affiliatePayoutAccount").value.trim();
+
+                if (Boolean(payoutMethod) !== Boolean(payoutAccount)) {
+                    toast("Payout details incomplete", "Choose a payout method and enter its matching account details, or clear both fields.");
+                    return;
+                }
 
                 const { error } =
                     await client
                         .from("affiliate_profiles")
                         .update({
                             display_name: name,
-                            updated_at:
-                                new Date().toISOString()
+                            payout_method: payoutMethod || null,
+                            payout_account: payoutAccount || null,
+                            updated_at: new Date().toISOString()
                         })
                         .eq(
                             "id",
@@ -1468,8 +1544,10 @@
                     return;
                 }
 
-                affiliateProfile.display_name =
-                    name;
+                affiliateProfile.display_name = name;
+                affiliateProfile.payout_method = payoutMethod || null;
+                affiliateProfile.payout_account = payoutAccount || null;
+                renderCommissionStats();
 
                 toast(
                     "Saved",
@@ -1512,21 +1590,37 @@
 
 
     /* ========================================================
-       PAYOUT PLACEHOLDER
+       AFFILIATE PAYOUT REQUEST
     ======================================================== */
 
-    $("#requestPayoutButton")
-        ?.addEventListener(
-            "click",
-            () => {
+    $("#requestPayoutButton")?.addEventListener("click", async () => {
+        const method = affiliateProfile?.payout_method;
+        const account = affiliateProfile?.payout_account;
+        const amount = getAffiliateAvailableBalance();
+        const button = $("#requestPayoutButton");
 
-                toast(
-                    "Payout system",
-                    "Your approved affiliate balance is ready for payout once the payout workflow is connected."
-                );
+        if (!method || !account) {
+            toast("Payout details needed", "Add your payout method and account in Affiliate Settings.");
+            openTab("settings");
+            return;
+        }
+        if (amount < payoutMinimum) {
+            toast("Minimum not reached", `The minimum payout request is ${money(payoutMinimum)}.`);
+            return;
+        }
 
-            }
-        );
+        if (button) button.disabled = true;
+        try {
+            await window.GamBasketAffiliate.requestPayout(amount, method, account);
+            await loadCommissions();
+            toast("Request submitted", "Your payout request has been sent to JulaDirect for review.");
+        } catch (error) {
+            console.error("[Affiliate payout request]", error);
+            toast("Request failed", error?.message || "Your payout request could not be submitted.");
+        } finally {
+            renderCommissionStats();
+        }
+    });
 
 
     /* ========================================================

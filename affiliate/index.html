@@ -1162,8 +1162,7 @@
                     <span>SETTLEMENT</span>
                     <h2>Payouts</h2>
                     <p>
-                        Track your affiliate earnings and
-                        payout requests.
+                        Track your approved earnings and request a payout. Requests are reviewed and processed by JulaDirect.
                     </p>
                 </div>
             </div>
@@ -1182,7 +1181,7 @@
                     </strong>
 
                     <p>
-                        Your current approved affiliate balance.
+                        Approved commission available after outstanding payout requests.
                     </p>
 
                 </div>
@@ -1194,6 +1193,7 @@
                 >
                     Request payout
                 </button>
+                <p id="payoutStatusHint" class="affiliate-muted" style="margin:10px 0 0;max-width:420px;">Add payout details in Settings to request an available balance.</p>
 
             </div>
 
@@ -1284,12 +1284,23 @@
 
                     <label>
                         <span>Affiliate code</span>
+                        <input id="affiliateCodeReadonly" type="text" disabled>
+                    </label>
 
-                        <input
-                            id="affiliateCodeReadonly"
-                            type="text"
-                            disabled
-                        >
+                    <label>
+                        <span>Payout method</span>
+                        <select id="affiliatePayoutMethod">
+                            <option value="">Choose a payout method</option>
+                            <option value="wave">Wave</option>
+                            <option value="qmoney">QMoney</option>
+                            <option value="afrimoney">Afrimoney</option>
+                            <option value="bank_transfer">Bank transfer</option>
+                        </select>
+                    </label>
+
+                    <label>
+                        <span>Payout account / wallet number</span>
+                        <input id="affiliatePayoutAccount" type="text" maxlength="250" autocomplete="off" placeholder="Enter your wallet number or bank account details">
                     </label>
 
                 </div>
