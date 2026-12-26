@@ -269,3 +269,39 @@ body.is-homepage { background: #f3f6fc; }
   .hm-head { align-items: flex-start; }
 }
 @media (prefers-reduced-motion: reduce) { .hm-vc, .hm-cat, .hm-rank, .hm-seller { transition: none; } .hm-fl, .hm-shop, .hm-dot { animation: none; } }
+
+/* ---------- Homepage adapts to how many products exist (js/jd-home.js sets html[data-market]) ---------- */
+html[data-market="empty"] .hm-sl__ui { display: none; }
+html[data-market="empty"] .hm-sl__track { scroll-snap-type: none; }
+
+.hm-empty[hidden], .hm-nudge[hidden] { display: none; }
+.hm-empty__card { display: grid; justify-items: center; gap: 14px; text-align: center; padding: clamp(28px, 5vw, 56px) clamp(18px, 4vw, 48px); border-radius: 28px; background: #fff; box-shadow: 0 2px 18px rgba(10, 26, 63, .06); border: 1px solid var(--jd-line, #e4e9f4); }
+.hm-empty__ico { display: grid; place-items: center; width: 72px; height: 72px; border-radius: 22px; background: var(--jd-blue-050, #eaf1ff); color: var(--jd-blue-600, #1f6bff); }
+.hm-empty__card h2 { margin: 0; font-size: clamp(1.5rem, 3.4vw, 2.2rem); line-height: 1.15; letter-spacing: -.02em; max-width: 22ch; }
+.hm-empty__lead { margin: 0; max-width: 56ch; color: var(--jd-ink-3, #5b6882); font-size: 1.02rem; }
+.hm-empty__btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 4px; }
+.hm-empty__steps { list-style: none; margin: 14px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; width: 100%; max-width: 860px; text-align: left; }
+.hm-empty__steps li { display: flex; gap: 12px; align-items: flex-start; padding: 16px; border-radius: 18px; background: var(--jd-bg-soft, #f5f8ff); }
+.hm-empty__steps b { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--jd-blue-600, #1f6bff); color: #fff; font-size: 14px; }
+.hm-empty__steps strong { display: block; }
+.hm-empty__steps small { display: block; margin-top: 2px; color: var(--jd-ink-3, #5b6882); font-size: 13px; line-height: 1.4; }
+.hm-empty__foot { margin: 6px 0 0; font-size: 13.5px; color: var(--jd-ink-3, #5b6882); }
+
+/* A handful of products: compact category tiles and a card grid that does not stretch */
+html[data-market="few"] .hm-cats { grid-template-columns: repeat(auto-fill, minmax(150px, 200px)); justify-content: start; }
+html[data-market="few"] .hm-cat { aspect-ratio: 5 / 3; }
+.hm-nudge { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-top: 18px; padding: 16px 18px; border-radius: 18px; background: var(--jd-blue-050, #eaf1ff); }
+.hm-nudge div { display: grid; gap: 2px; min-width: 0; flex: 1 1 240px; }
+.hm-nudge span { color: var(--jd-ink-3, #5b6882); font-size: 14px; }
+html[data-market="few"] #hm-picks { grid-template-columns: repeat(auto-fill, minmax(214px, 260px)); justify-content: start; }
+
+html.dark .hm-empty__card { background: #101a2c; border-color: #243553; }
+html.dark .hm-empty__steps li { background: #15213a; }
+html.dark .hm-empty__ico, html.dark .hm-nudge { background: #17284a; }
+@media (max-width: 720px) {
+  .hm-empty__steps { grid-template-columns: 1fr; }
+  .hm-empty__btns .jd-btn { flex: 1 1 100%; }
+  html[data-market="few"] .hm-cats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  html[data-market="few"] #hm-picks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hm-nudge .jd-btn { width: 100%; }
+}

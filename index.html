@@ -108,7 +108,7 @@
                         <div class="hm-sl__nav"><button type="button" id="hm-sl-prev" aria-label="Previous banner"></button><button type="button" id="hm-sl-next" aria-label="Next banner"></button></div>
                     </div>
                 </div>
-                <div class="hm-trending" aria-label="Popular searches"><span>Popular</span>
+                <div class="hm-trending" id="hm-trending" aria-label="Popular searches"><span>Popular</span>
                     <a href="explore.html?q=iPhone">iPhone</a><a href="explore.html?q=Samsung">Samsung</a><a href="explore.html?q=Solar">Solar</a><a href="explore.html?q=Toyota">Toyota</a><a href="explore.html?q=Sneakers">Sneakers</a>
                 </div>
             </div>
@@ -122,6 +122,23 @@
                 <li><span id="hm-t3"></span><div><b>Delivery across Greater Banjul</b><small>Track it, confirm with a code</small></div></li>
                 <li><span id="hm-t4"></span><div><b>Message before you buy</b><small>Ask sellers anything first</small></div></li>
             </ul>
+            <!-- Shown only while the marketplace has no approved products (js/jd-home.js decides) -->
+            <section class="hm-sec hm-empty" id="hm-empty" aria-labelledby="hm-empty-h" hidden>
+                <div class="hm-empty__card">
+                    <span class="hm-empty__ico" id="hm-empty-ico" aria-hidden="true"></span>
+                    <p class="hm-eyebrow"><span></span>Opening soon</p>
+                    <h2 id="hm-empty-h">No products yet. Be the first to sell.</h2>
+                    <p class="hm-empty__lead">Nobody has listed anything on JulaDirect yet. Open your shop now and your products are the first shoppers across The Gambia will see.</p>
+                    <div class="hm-empty__btns"><a class="jd-btn jd-btn--primary jd-btn--lg" href="supplier/index.html">Start selling</a><a class="jd-btn jd-btn--outline jd-btn--lg" href="quick-sell.html">List your first product</a></div>
+                    <ol class="hm-empty__steps">
+                        <li><b>1</b><div><strong>List a product</strong><small>Photos, a price and a short description. Free to list.</small></div></li>
+                        <li><b>2</b><div><strong>We review it</strong><small>Our team checks every listing before it goes live.</small></div></li>
+                        <li><b>3</b><div><strong>Sell and get delivered</strong><small>Couriers handle delivery. You track orders and earnings in one place.</small></div></li>
+                    </ol>
+                    <p class="hm-empty__foot">Looking to buy? Products will appear here as soon as the first sellers go live.</p>
+                </div>
+            </section>
+
 
             <!-- Sponsored banner (JulaDirect Ads). Stays empty and hidden when no paid, approved campaign is running. -->
             <div id="adHome" class="jda-home" hidden></div>
@@ -133,7 +150,7 @@
             </section>
 
             <!-- Shortcuts: budget + places -->
-            <section class="hm-sec hm-short" aria-label="Shortcuts">
+            <section class="hm-sec hm-short" id="hm-short-sec" aria-label="Shortcuts">
                 <div>
                     <h2 class="hm-mini">Shop by budget</h2>
                     <div class="hm-pills">
@@ -152,7 +169,7 @@
             </section>
 
             <!-- Picks with tabs -->
-            <section class="hm-sec" aria-labelledby="hm-picks-h">
+            <section class="hm-sec" id="hm-picks-sec" aria-labelledby="hm-picks-h">
                 <div class="hm-head">
                     <div><h2 id="hm-picks-h">Picked for you</h2><p>Fresh, ready to deliver and easy on the wallet.</p></div>
                     <a class="jd-link" id="hm-picks-all" href="explore.html?sort=newest">See all <span class="hm-arrow"></span></a>
@@ -164,6 +181,7 @@
                     <button role="tab" id="tab-new2" aria-controls="hm-picks" aria-selected="false" tabindex="-1" data-tab="like">Like new &amp; refurbished</button>
                 </div>
                 <div class="jd-grid" id="hm-picks" role="tabpanel" aria-labelledby="tab-new" aria-live="polite"></div>
+                <aside class="hm-nudge" id="hm-nudge" hidden><div><strong>More products are on the way</strong><span>JulaDirect is growing. Have something to sell? List it free and reach buyers here.</span></div><a class="jd-btn jd-btn--primary" href="supplier/index.html">Start selling</a></aside>
             </section>
 
             <!-- Best sellers rail -->

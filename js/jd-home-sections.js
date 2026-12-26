@@ -104,25 +104,33 @@
   }
   async function fill(sec, s) {
     try {
-      if (s.kind === "tiles") return await paintTiles(sec, s);
+      if (s.kind === "tiles") { if (few) { sec.hidden = true; return; } return await paintTiles(sec, s); }
       if (s.kind === "brands") return paintBrands(sec, s);
       if (s.kind === "stores") return await paintStores(sec, s);
       if (s.kind === "flash") countdown(sec, s);
       if (sec.hidden) return;
       const rows = await productsFor(s);
-      if (!rows.length) { sec.hidden = true; return; }
+      /* With only a few products every rail would repeat the same cards, so a rail shows only what no section above it has shown. */
+      if (few) rows = rows.filter(r => !shown.has(r.id));
+      if (!rows.length) { sec.hidden = true; return; }   /* empty catalogue list: hide it. It appears by itself once products match. */
+      rows.forEach(r => shown.add(r.id));
       paintRail(sec, s, rows);
     } catch (e) { console.warn("[JulaDirect] home section", s.id, e && e.message); sec.hidden = true; }
   }
 
   /* ---- boot ---- */
+  let few = false; const shown = new Set();
   async function boot() {
+    const market = await (window.JD_HOME_MARKET || Promise.resolve({ mode: "many" }));
+    if (market.mode === "empty") { host.hidden = true; return; }   /* nothing listed: the homepage shows its "be the first to sell" state */
+    few = market.mode === "few";
+    if (few && window.JD_HOME_SHOWN_P) (await window.JD_HOME_SHOWN_P).forEach(id => shown.add(id));
     const list = await loadConfig();
     host.innerHTML = ""; timers.forEach(clearInterval); timers = [];
     const io = "IntersectionObserver" in window ? new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; io.unobserve(e.target); fill(e.target, e.target._s); }), { rootMargin: "500px 0px" }) : null;
     list.forEach(s => {
       const sec = shell(s); sec._s = s;
-      if (s.kind === "brands") { host.appendChild(sec); fill(sec, s); return; }
+      if (s.kind === "brands") { host.appendChild(sec); if (few) sec.hidden = true; else fill(sec, s); return; }   /* brand shortcuts are searches, pointless on a tiny catalogue */
       host.appendChild(sec); if (io) io.observe(sec); else fill(sec, s);
     });
   }

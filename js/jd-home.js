@@ -48,6 +48,38 @@
     const pp = $("hm-pp"); if (pp) pp.innerHTML = JD.icon("pause", 16);
     $("hm-sl-prev").innerHTML = JD.icon("chevronRight", 20); $("hm-sl-next").innerHTML = JD.icon("chevronRight", 20);
   }
+  /* ---------- how full is the marketplace? ----------
+     "empty": no approved products   "few": under FEW_MAX   "many": the normal full homepage.
+     Everything below adapts to this so a new marketplace never shows rows of empty rails. */
+  const FEW_MAX = 12;
+  window.JD_HOME_MARKET = (async () => {
+    let r = { mode: "many", stats: null };
+    try {
+      const s = await Promise.race([JD.data.categoryStats(), new Promise((_, rej) => setTimeout(() => rej(new Error("slow")), 3500))]);
+      r = { mode: s.total === 0 ? "empty" : s.total < FEW_MAX ? "few" : "many", stats: s };
+    } catch (e) { /* unknown: show the normal page, each section has its own error state */ }
+    document.documentElement.setAttribute("data-market", r.mode);
+    return r;
+  })();
+  function applyMarket(m) {
+    const drop = sel => JD.$$(sel).forEach(el => el.remove());
+    if (m.mode === "empty") {
+      drop(".hm-slide[data-t=navy], .hm-slide[data-t=sky], .hm-slide[data-t=blue]");
+      ["hm-cats-sec", "hm-short-sec", "hm-picks-sec", "hm-best-sec", "hm-sellers-sec", "hm-recent-sec", "hm-trending", "hm-dyn"].forEach(id => { const el = $(id); if (el) el.hidden = true; });
+      const h1 = JD.$(".hm-slide__h"); if (h1 && h1.tagName === "H2") { const n = document.createElement("h1"); n.className = h1.className; n.innerHTML = h1.innerHTML; h1.replaceWith(n); }
+      const e = $("hm-empty"); if (e) { e.hidden = false; const ic = $("hm-empty-ico"); if (ic) ic.innerHTML = JD.icon("bag", 34); }
+    } else if (m.mode === "few") {
+      drop(".hm-slide[data-t=sky]");
+      /* The picks grid already shows the newest products; the rails below must not repeat them. */
+      window.JD_HOME_SHOWN_P = newest().then(rows => rows.map(r => r.id)).catch(() => []);
+      ["hm-short-sec"].forEach(id => { const el = $(id); if (el) el.hidden = true; });
+      JD.$$(".hm-tabs").forEach(t => { t.hidden = true; });
+      const h = $("hm-picks-h"); if (h) h.textContent = "New on JulaDirect";
+      const sub = h && h.parentElement.querySelector("p"); if (sub && m.stats) sub.textContent = NF(m.stats.total) + (m.stats.total === 1 ? " product" : " products") + (m.stats.sellers ? " from " + NF(m.stats.sellers) + (m.stats.sellers === 1 ? " seller" : " sellers") : "") + ", and more arriving soon.";
+      const n = $("hm-nudge"); if (n) n.hidden = false;
+    }
+  }
+
   function slider() {
     const sl = $("hm-sl"), tr = $("hm-track"), dotsBox = $("hm-dots"), pp = $("hm-pp");
     if (!sl || !tr) return;
@@ -137,6 +169,7 @@
     setGrid(grid, JD.skeletonCards(4), true);
     const paint = rows => {
       if (my !== tabReq) return;
+      if (!rows.length && tab !== "new") { const b = JD.$(".hm-tabs [data-tab=" + tab + "]"); if (b) b.hidden = true; const first = JD.$(".hm-tabs [data-tab=new]"); if (first) selectTab(first); return; }
       if (!rows.length) { setGrid(grid, JD.empty({ icon: "bag", title: "Nothing here yet", text: "Check another tab or browse everything.", actions: '<a class="jd-btn jd-btn--primary" href="explore.html">Browse the marketplace</a>' }), false); return; }
       setGrid(grid, rows.map(JD.productCard).join(""), true);
       JD.syncWishlist(grid); JD.syncCompare();
@@ -158,7 +191,7 @@
   }
   async function loadBest() {
     const sec = $("hm-best-sec"), rail = $("hm-best");
-    const paint = rows => { if (!rows.length) { sec.hidden = true; return; } sec.hidden = false; rail.innerHTML = rows.map(rank).join(""); };
+    const paint = rows => { if (rows.length < 4) { sec.hidden = true; return; } sec.hidden = false; rail.innerHTML = rows.map(rank).join(""); };
     try { await JD.swr("home:best", async () => (await JD.data.list("popular", 10)).filter(r => Number(r.sales_count || 0) > 0), paint); }
     catch (e) { console.warn("[JulaDirect] home best", e && e.message); sec.hidden = true; }
   }
@@ -309,11 +342,16 @@
 
   JD.mountShell({ active: "home" });
   JD.bindProductActions(document);
-  heroIcons(); slider();
+  heroIcons();
   [["hm-t1", "wallet"], ["hm-t2", "shield"], ["hm-t3", "truck"], ["hm-t4", "message"], ["hm-ico-work", "truck"]].forEach(p => { const el = $(p[0]); if (el) el.innerHTML = JD.icon(p[1], 24); });
   $("hm-prev").innerHTML = JD.icon("arrowRight", 20); $("hm-next").innerHTML = JD.icon("arrowRight", 20);
   JD.$$(".hm-arrow").forEach(el => { el.innerHTML = JD.icon("arrowRight", 16); });
   if (JD.isPhone()) { JD.takeover.set(null); } else bootBanner();
   if (JD.ads) JD.ads.slot($("adHome"), { placement: "homepage_banner" });
-  loadHeroArt(); loadStats(); loadPicks(); loadBest(); loadRecent(); loadSellers();
+  window.JD_HOME_MARKET.then(m => {
+    applyMarket(m);
+    slider();
+    if (m.mode === "empty") return;   /* nothing to load: the empty state is the page */
+    loadHeroArt(); loadStats(); loadPicks(); if (m.mode === "many") loadBest(); loadRecent(); loadSellers();
+  });
 })();
