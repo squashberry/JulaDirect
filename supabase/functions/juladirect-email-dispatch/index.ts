@@ -68,8 +68,8 @@ async function claim(limit: number): Promise<OutboxRow[]> {
 async function complete(row: OutboxRow, provider: "brevo" | "resend", messageId: string) {
   await rpc("juladirect_complete_email_outbox", { p_id: row.id, p_provider: provider, p_message_id: messageId });
 }
-async function fail(row: OutboxRow, error: string, retrySeconds = 300, uncertain = false) {
-  await rpc("juladirect_fail_email_outbox", { p_id: row.id, p_error: error, p_retry_seconds: retrySeconds, p_uncertain: uncertain });
+async function fail(row: OutboxRow, error: string, retrySeconds = 300, uncertain = false, permanent = false) {
+  await rpc("juladirect_fail_email_outbox", { p_id: row.id, p_error: error, p_retry_seconds: retrySeconds, p_uncertain: uncertain, p_permanent: permanent });
 }
 
 async function sendBrevo(row: OutboxRow, mail: ReturnType<typeof content>) {
@@ -125,13 +125,13 @@ async function processRow(row: OutboxRow) {
       const r = await sendResend(row, mail);
       if (r.kind === "sent") return await complete(row, "resend", r.messageId);
       if (r.kind === "retry") return await fail(row, r.error, 180);
-      return await fail(row, r.error, 900, r.kind === "uncertain");
+      return await fail(row, r.error, 900, r.kind === "uncertain", r.kind === "permanent");
     }
     const r = await sendBrevo(row, mail);
     if (r.kind === "sent") return await complete(row, "brevo", r.messageId);
     if (r.kind === "retry") return await fail(row, r.error, 180);
     if (r.kind === "uncertain") return await fail(row, r.error, 900, true);
-    if (!env("RESEND_API_KEY")) return await fail(row, r.error + "; reserve provider is not configured", 900);
+    if (!env("RESEND_API_KEY")) return await fail(row, r.error + "; reserve provider is not configured", 900, false, true);
 
     const url = env("SUPABASE_URL").replace(/\/$/, "");
     const serviceKey = env("SUPABASE_SERVICE_ROLE_KEY");
@@ -144,7 +144,7 @@ async function processRow(row: OutboxRow) {
     const reserve = await sendResend(row, mail);
     if (reserve.kind === "sent") return await complete(row, "resend", reserve.messageId);
     if (reserve.kind === "retry") return await fail(row, reserve.error, 300);
-    return await fail(row, reserve.error, 900, reserve.kind === "uncertain");
+    return await fail(row, reserve.error, 900, reserve.kind === "uncertain", reserve.kind === "permanent");
   } catch (error) {
     // A timeout may happen after provider acceptance. Do not switch providers or retry blindly.
     await fail(row, "Provider request outcome uncertain: " + String((error as Error)?.message || error).slice(0,250), 900, true);
