@@ -443,17 +443,17 @@
       ["Payment due", free ? "D 0" : money(data.monthly_fee)]
     ];
     el.innerHTML =
-      '<section class="sx-hero"><div><p class="sx-eyebrow">YOUR SELLER ACCOUNT</p><h2>' + (free ? "Max access, included." : esc(plan) + " plan") + '</h2><p>' +
+      '<section class="sx-hero"><div><p style="font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase">YOUR SELLER ACCOUNT</p><h2>' + (free ? "Max access, included." : esc(plan) + " plan") + '</h2><p>' +
       (free ? "You are on JulaDirect’s free seller promotion. Your Max plan access is included automatically." : "Here are the current details of your seller plan.") +
       '</p><div class="sx-chips" style="margin-top:14px"><span class="sx-pill sx-pill--' + (free ? "good" : "info") + '">' + (free ? "MAX PLAN · FREE" : "CURRENT PLAN") + '</span></div></div></section>' +
       '<section class="sx-card" style="margin-top:18px"><div class="sx-card__head"><h2>Plan overview</h2><span class="sx-pill sx-pill--' + (free ? "good" : "info") + '">' + (free ? "Included" : "Active") + '</span></div><div class="sx-card__body"><div class="sx-grid sx-grid--kpi">' +
-      stats.map(([k,v]) => '<article class="sx-kpi"><span>' + esc(k) + '</span><strong>' + esc(v) + '</strong></article>').join("") +
-      '</div><div style="margin-top:20px"><h3>' + esc(free ? "Max Plan — Free Access" : plan + " Plan") + '</h3><p class="sx-muted">' +
+      stats.map(([k,v]) => '<article class="sx-card sx-kpi"><div class="sx-kpi__label">' + esc(k) + '</div><div class="sx-kpi__value sx-num">' + esc(v) + '</div></article>').join("") +
+      '</div><div style="margin-top:20px"><h3>' + esc(free ? "Max Plan — Free Access" : plan + " Plan") + '</h3><p class="sx-kpi__meta">' +
       esc(free ? "No subscription payment or renewal is due while the promotion is active. Max access is applied automatically to eligible seller accounts." : (data.description || "Your current seller plan and pricing apply.")) +
       '</p></div></div></section>' +
-      '<section class="sx-card" style="margin-top:16px"><div class="sx-card__head"><h2>About your plan</h2></div><div class="sx-card__body"><p class="sx-muted">' +
+      '<section class="sx-card" style="margin-top:16px"><div class="sx-card__head"><h2>About your plan</h2></div><div class="sx-card__body"><p class="sx-kpi__meta">' +
       esc(free ? "When the free seller promotion is switched off by JulaDirect, standard seller plan and pricing rules resume. Your orders, payment records and seller balances are not changed." : "Subscription billing and plan changes are managed by JulaDirect.") +
-      '</p><p class="sx-muted">Your plan does not make payment processing, delivery charges, seller payouts or refunds free.</p></div></section>';
+      '</p><p class="sx-kpi__meta">Your plan does not make payment processing, delivery charges, seller payouts or refunds free.</p></div></section>';
   }
 
   /* =======================================================
