@@ -845,61 +845,98 @@
     const resetForm = document.getElementById("resetForm");
 
     if (resetForm) {
+        const codeStep = document.getElementById("recoveryCodeStep");
+        const passwordStep = document.getElementById("newPasswordStep");
+        const codeInput = document.getElementById("recoveryCode");
+        const verifyButton = document.getElementById("verifyRecoveryCodeButton");
+        const resetButton = document.getElementById("resetButton");
+        const error = document.getElementById("resetError");
+        const recoveryEmail = new URLSearchParams(window.location.search).get("email") || "";
+        let recoveryVerified = false;
 
-        resetForm.addEventListener(
-            "submit",
-            async function (event) {
+        function showRecoveryError(message) {
+            error.textContent = message;
+            error.classList.add("show");
+        }
 
-                event.preventDefault();
+        verifyButton?.addEventListener("click", async function () {
+            const recoveryCode = String(codeInput?.value || "").trim();
 
-                const password = document.getElementById("resetPassword").value;
-                const confirm = document.getElementById("resetConfirm").value;
-                const recoveryCode = document.getElementById("recoveryCode")?.value.trim() || "";
-                const recoveryEmail = new URLSearchParams(window.location.search).get("email") || "";
-                const error = document.getElementById("resetError");
-
-                error.classList.remove("show");
-
-                if (password.length < 8) {
-                    error.textContent = "Your password is too weak. Use at least 8 characters with a mix of letters and numbers.";
-                    error.classList.add("show");
-                    return;
-                }
-
-                if (password !== confirm) {
-                    error.textContent = "Passwords do not match.";
-                    error.classList.add("show");
-                    return;
-                }
-
-                const button = document.getElementById("resetButton");
-                const originalHtml = button.innerHTML;
-                button.disabled = true;
-                button.innerHTML = `
-                    <span class="btn-spinner"></span>
-                    Updating password...
-                `;
-
-                try {
-                    if (!window.GamBasketAuth || !window.GamBasketAuth.isConfigured()) {
-                        throw new Error("Password recovery is temporarily unavailable.");
-                    }
-                    const { error: verifyErr } = await window.GamBasketAuth.verifyPasswordRecoveryCode(recoveryEmail, recoveryCode);
-                    if (verifyErr) throw verifyErr;
-                    const { error: resetErr } = await window.GamBasketAuth.updatePassword(password);
-                    if (resetErr) throw resetErr;
-
-                    resetForm.style.display = "none";
-                    document.getElementById("resetSuccess").style.display = "block";
-                } catch (err) {
-                    error.textContent = window.getAuthErrorMessage ? window.getAuthErrorMessage(err) : "Failed to update password. Please try again.";
-                    error.classList.add("show");
-                    button.disabled = false;
-                    button.innerHTML = originalHtml;
-                }
+            error.classList.remove("show");
+            if (!recoveryEmail) {
+                showRecoveryError("The recovery email is missing. Please request a new recovery code.");
+                return;
             }
-        );
+            if (!/^\\d{6}$/.test(recoveryCode)) {
+                showRecoveryError("Enter the six-digit recovery code from your email.");
+                codeInput?.focus();
+                return;
+            }
+            if (!window.GamBasketAuth || !window.GamBasketAuth.isConfigured()) {
+                showRecoveryError("Password recovery is temporarily unavailable. Please try again.");
+                return;
+            }
 
+            const originalHtml = verifyButton.innerHTML;
+            verifyButton.disabled = true;
+            verifyButton.innerHTML = '<span class="btn-spinner"></span> Verifying code...';
+
+            try {
+                const { error: verifyErr } = await window.GamBasketAuth.verifyPasswordRecoveryCode(recoveryEmail, recoveryCode);
+                if (verifyErr) throw verifyErr;
+
+                recoveryVerified = true;
+                codeStep.hidden = true;
+                passwordStep.hidden = false;
+                resetButton.hidden = false;
+                document.querySelector(".auth-heading h1").textContent = "Choose a new password";
+                document.querySelector(".auth-heading p").textContent = "Your email is verified. Create a new password for your JulaDirect account.";
+                document.getElementById("resetPassword")?.focus();
+            } catch (err) {
+                showRecoveryError(window.getAuthErrorMessage ? window.getAuthErrorMessage(err) : "That code could not be verified. Check it and try again.");
+                verifyButton.disabled = false;
+                verifyButton.innerHTML = originalHtml;
+                codeInput?.focus();
+            }
+        });
+
+        resetForm.addEventListener("submit", async function (event) {
+            event.preventDefault();
+            error.classList.remove("show");
+
+            if (!recoveryVerified) {
+                showRecoveryError("Verify your email recovery code before choosing a new password.");
+                return;
+            }
+
+            const password = document.getElementById("resetPassword").value;
+            const confirm = document.getElementById("resetConfirm").value;
+
+            if (password.length < 8) {
+                showRecoveryError("Your password must contain at least 8 characters.");
+                return;
+            }
+            if (password !== confirm) {
+                showRecoveryError("Passwords do not match.");
+                return;
+            }
+
+            const originalHtml = resetButton.innerHTML;
+            resetButton.disabled = true;
+            resetButton.innerHTML = '<span class="btn-spinner"></span> Updating password...';
+
+            try {
+                const { error: resetErr } = await window.GamBasketAuth.updatePassword(password);
+                if (resetErr) throw resetErr;
+
+                resetForm.style.display = "none";
+                document.getElementById("resetSuccess").style.display = "block";
+            } catch (err) {
+                showRecoveryError(window.getAuthErrorMessage ? window.getAuthErrorMessage(err) : "Failed to update password. Please try again.");
+                resetButton.disabled = false;
+                resetButton.innerHTML = originalHtml;
+            }
+        });
     }
 
 
