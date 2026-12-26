@@ -2464,54 +2464,19 @@
                     application => `
 
                         <div class="admin-list-item">
-
-                            <div class="admin-list-icon">
-                                S
-                            </div>
-
+                            <div class="admin-list-icon">S</div>
                             <div class="admin-list-copy">
-
-                                <strong>
-                                    Seller application
-                                </strong>
-
-                                <span>
-                                    ${escapeHtml(
-                                        application.status ||
-                                        "pending"
-                                    )}
-                                    ·
-                                    ${date(
-                                        application.created_at
-                                    )}
-                                </span>
-
+                                <strong>${escapeHtml(application.business_name || application.full_name || "Seller application")}</strong>
+                                <span>${escapeHtml(application.full_name || "Applicant")} · ${escapeHtml(application.business_category || "Business")} · ${escapeHtml(application.status || "pending")}</span>
+                                <span>${escapeHtml(application.phone || "")} · ${escapeHtml(application.store_location || "")}</span>
+                                ${application.review_notes ? `<span>Review note: ${escapeHtml(application.review_notes)}</span>` : ""}
                             </div>
-
                             <div class="admin-list-actions">
-
-                                <button
-                                    class="admin-small-button green"
-                                    data-approve-seller="${escapeHtml(
-                                        application.id
-                                    )}"
-                                    type="button"
-                                >
-                                    Approve
-                                </button>
-
-                                <button
-                                    class="admin-small-button red"
-                                    data-reject-seller="${escapeHtml(
-                                        application.id
-                                    )}"
-                                    type="button"
-                                >
-                                    Reject
-                                </button>
-
+                                ${(application.status || "pending") === "pending" ? `
+                                    <button class="admin-small-button green" data-approve-seller="${escapeHtml(application.id)}" type="button">Approve</button>
+                                    <button class="admin-small-button red" data-reject-seller="${escapeHtml(application.id)}" type="button">Reject</button>
+                                ` : ""}
                             </div>
-
                         </div>
                     `
                 )
@@ -2565,73 +2530,30 @@
         }
 
 
-        let reason = null;
-
-
+        let notes = null;
         if (!approved) {
-
-            reason =
-                prompt(
-                    "Reason for rejecting this seller application:"
-                );
-
-
-            if (
-                reason === null
-            ) {
+            notes = prompt("Reason for rejecting this seller application:");
+            if (notes === null) return;
+            if (!notes.trim()) {
+                alert("Please enter a rejection reason.");
                 return;
             }
         }
-
-
-        await request(
-            "seller_applications",
-            {
-                method:"PATCH",
-
-                query:{
-                    id:
-                        `eq.${id}`
-                },
-
-                body:{
-                    status:
-                        approved
-                            ? "approved"
-                            : "rejected",
-
-                    rejection_reason:
-                        reason
-                }
-            }
-        );
-
-
-        if (approved) {
-
-            await rpc(
-                "admin_set_user_role",
-                {
-                    p_user_id:
-                        application.user_id,
-
-                    p_role_id:
-                        "seller",
-
-                    p_enabled:true
-                }
-            );
-
+        try {
+            await rpc("admin_review_seller_application", {
+                p_application_id: id,
+                p_decision: approved ? "approved" : "rejected",
+                p_notes: notes
+            });
+            await loadUsers();
+            await loadSellers();
+            renderSellers();
+            renderUsers();
+            alert(approved ? "Seller approved and seller access granted." : "Seller application rejected.");
+        } catch (error) {
+            console.error("[Seller application review]", error);
+            alert("Could not update this application: " + (error.message || "Unknown error"));
         }
-
-
-        await loadUsers();
-
-        await loadSellers();
-
-        renderSellers();
-
-        renderUsers();
     }
 
 
@@ -2693,61 +2615,56 @@
                     item => `
 
                         <div class="admin-list-item">
-
-                            <div class="admin-list-icon">
-                                W
-                            </div>
-
+                            <div class="admin-list-icon">W</div>
                             <div class="admin-list-copy">
-
-                                <strong>
-                                    ${escapeHtml(
-                                        item.worker_type ||
-                                        "Worker application"
-                                    )}
-                                </strong>
-
-                                <span>
-                                    Status:
-                                    ${escapeHtml(
-                                        item.status ||
-                                        "pending"
-                                    )}
-                                </span>
-
+                                <strong>${escapeHtml(item.full_name || item.worker_type || "Worker applicant")}</strong>
+                                <span>${escapeHtml(item.worker_type || "Worker")} · ${escapeHtml(item.status || "pending")} · ${date(item.created_at)}</span>
+                                <span>${escapeHtml(item.phone || "")} · ${escapeHtml(item.location || "")}</span>
+                                <span>Vehicle: ${escapeHtml(item.vehicle_type || "Not supplied")} · Plate: ${escapeHtml(item.plate_number || "Not supplied")}</span>
+                                <span>Experience: ${escapeHtml(item.experience_notes || "Not supplied")}</span>
+                                <span>Identity document: ${item.identity_document_path ? "Submitted" : "Missing"} · Selfie: ${item.selfie_path ? "Submitted" : "Missing"}</span>
+                                ${item.review_notes ? `<span>Review note: ${escapeHtml(item.review_notes)}</span>` : ""}
                             </div>
-
                             <div class="admin-list-actions">
-
-                                <button
-                                    class="admin-small-button"
-                                    type="button"
-                                    data-review-worker="${escapeHtml(
-                                        item.id
-                                    )}"
-                                >
-                                    Review
-                                </button>
-
+                                ${item.status !== "withdrawn" ? `<button class="admin-small-button" type="button" data-review-worker="${escapeHtml(item.id)}">Review</button>` : ""}
                             </div>
-
                         </div>
                     `
                 )
                 .join("");
 
 
-        $$("[data-review-worker]")
-            .forEach(
-                button =>
-                    button.addEventListener(
-                        "click",
-                        () =>
-                            alert(
-                                "Open the applicant's user profile to review their full application."
-                            )
-                    )
-            );
+        $("[data-review-worker]").forEach(button => {
+            button.addEventListener("click", async () => {
+                const item = workers.find(row => String(row.id) === String(button.dataset.reviewWorker));
+                if (!item) return;
+                const decision = prompt("Review worker application:\n1 = Request more information\n2 = Approve\n3 = Reject\n4 = Suspend\n\nEnter 1, 2, 3 or 4:");
+                if (decision === null) return;
+                const decisions = {"1":"needs_info","2":"approved","3":"rejected","4":"suspended"};
+                if (!decisions[decision.trim()]) { alert("Choose 1, 2, 3 or 4."); return; }
+                const notes = prompt("Review notes / reason (required for more information, rejection or suspension):");
+                if (notes === null) return;
+                if (decisions[decision.trim()] !== "approved" && !notes.trim()) {
+                    alert("Please enter a note explaining this decision.");
+                    return;
+                }
+                try {
+                    await rpc("admin_review_worker_application", {
+                        p_application_id: item.id,
+                        p_decision: decisions[decision.trim()],
+                        p_notes: notes
+                    });
+                    await loadWorkers();
+                    renderWorkers();
+                    await loadUsers();
+                    renderUsers();
+                    alert(decisions[decision.trim()] === "approved" ? "Worker approved and access granted." : "Worker application updated.");
+                } catch (error) {
+                    console.error("[Worker application review]", error);
+                    alert("Could not update this application: " + (error.message || "Unknown error"));
+                }
+            });
+        });
     }
 
 
@@ -3170,17 +3087,42 @@
 
                             </div>
 
-                            <button
-                                class="admin-small-button"
-                                type="button"
-                            >
-                                Review
-                            </button>
+                            <button class="admin-small-button" type="button" data-review-report="${escapeHtml(report.id)}">Review</button>
 
                         </div>
                     `
                 )
                 .join("");
+
+        $("[data-review-report]").forEach(button => {
+            button.addEventListener("click", async () => {
+                const report = reports.find(row => String(row.id) === String(button.dataset.reviewReport));
+                if (!report) return;
+                const decision = prompt("Report action:\n1 = Investigating\n2 = Resolve\n3 = Dismiss\n\nEnter 1, 2 or 3:");
+                if (decision === null) return;
+                const decisions = {"1":"investigating","2":"resolved","3":"dismissed"};
+                if (!decisions[decision.trim()]) { alert("Choose 1, 2 or 3."); return; }
+                const resolution = prompt("Add review notes / resolution:");
+                if (resolution === null) return;
+                if (decisions[decision.trim()] !== "investigating" && !resolution.trim()) {
+                    alert("Enter a resolution before closing or dismissing this report.");
+                    return;
+                }
+                try {
+                    await rpc("admin_review_marketplace_report", {
+                        p_report_id: report.id,
+                        p_decision: decisions[decision.trim()],
+                        p_resolution: resolution
+                    });
+                    await loadReports();
+                    renderReports();
+                    alert("Report updated.");
+                } catch (error) {
+                    console.error("[Report moderation]", error);
+                    alert("Could not update this report: " + (error.message || "Unknown error"));
+                }
+            });
+        });
     }
 
 
@@ -3358,40 +3300,41 @@
                             </div>
 
                             <div class="admin-list-copy">
-
-                                <strong>
-                                    Rating:
-                                    ${escapeHtml(
-                                        review.rating ||
-                                        "—"
-                                    )}
-                                </strong>
-
-                                <span>
-                                    ${escapeHtml(
-                                        review.comment ||
-                                        review.body ||
-                                        "No comment"
-                                    )}
-                                </span>
-
+                                <strong>Rating: ${escapeHtml(review.rating || "—")} · ${review.is_hidden ? "Hidden" : "Public"}</strong>
+                                <span>${escapeHtml(review.comment || review.body || "No comment")}</span>
+                                ${review.moderation_reason ? `<span>Moderation note: ${escapeHtml(review.moderation_reason)}</span>` : ""}
+                                <span>Product: ${escapeHtml(review.product_id || "—")} · ${date(review.created_at)}</span>
                             </div>
-
-                            <span
-                                style="
-                                    color:var(--text-secondary);
-                                    font-size:7px;
-                                "
-                            >
-                                ${date(
-                                    review.created_at
-                                )}
-                            </span>
+                            <div class="admin-list-actions">
+                                <button class="admin-small-button ${review.is_hidden ? "green" : "red"}" type="button" data-moderate-review="${escapeHtml(review.id)}" data-hide-review="${review.is_hidden ? "false" : "true"}">${review.is_hidden ? "Restore" : "Hide"}</button>
+                            </div>
 
                         </div>
                     `
                 )
                 .join("");
+
+        $("[data-moderate-review]").forEach(button => {
+            button.addEventListener("click", async () => {
+                const hide = button.dataset.hideReview === "true";
+                const reason = hide ? prompt("Reason for hiding this review:") : "Restored by administrator";
+                if (reason === null) return;
+                if (hide && !reason.trim()) { alert("Enter a reason before hiding a review."); return; }
+                try {
+                    await rpc("admin_moderate_review", {
+                        p_review_id: button.dataset.moderateReview,
+                        p_hide: hide,
+                        p_reason: reason
+                    });
+                    await loadReviews();
+                    renderReviews();
+                    alert(hide ? "Review hidden from public view." : "Review restored.");
+                } catch (error) {
+                    console.error("[Review moderation]", error);
+                    alert("Could not moderate this review: " + (error.message || "Unknown error"));
+                }
+            });
+        });
     }
 
 
