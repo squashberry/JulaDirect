@@ -16,14 +16,12 @@
     order_updates_enabled: true,
     seller_updates_enabled: true,
     platform_announcements_enabled: true,
-    security_alerts_enabled: true,
     marketing_consent: false
   };
   var EMAIL_PREF_CONTROLS = {
     order_updates_enabled: "emailOrderUpdates",
     seller_updates_enabled: "emailSellerUpdates",
     platform_announcements_enabled: "emailPlatformAnnouncements",
-    security_alerts_enabled: "emailSecurityAlerts",
     marketing_consent: "emailMarketingConsent"
   };
   var emailPrefs = Object.assign({}, EMAIL_PREF_DEFAULTS);
