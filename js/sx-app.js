@@ -28,7 +28,7 @@
   }
   const stars = n => '<span class="sx-stars" aria-label="' + n + ' out of 5">' + "★".repeat(Math.round(n)) + "<i>" + "★".repeat(5 - Math.round(n)) + "</i></span>";
 
-  const ROUTES = { overview: "Overview", orders: "Orders", products: "Products", customers: "Customers", reviews: "Reviews", earnings: "Earnings", more: "More" };
+  const ROUTES = { overview: "Overview", orders: "Orders", products: "Products", customers: "Customers", reviews: "Reviews", earnings: "Earnings", more: "More", subscription: "Subscription & plan" };
   const state = { days: 30, route: "", store: null, summary: null, orderFilter: "all", orderQ: "", prodFilter: "all", prodQ: "", edits: new Map(), selected: new Set(), revFilter: "all", custQ: "" };
 
   /* ---------- small UI helpers ---------- */
@@ -421,14 +421,45 @@
   }
 
   function viewMore(el) {
-    const L = [["Customers", "#/customers"], ["Money & payouts", "#/payouts"], ["Subscription & plan", "subscription.html"], ["Messages", "#/messages"], ["JulaAI assistant", "#/ai"], ["Add a product", "#/add"], ["Store profile", "#/store"], ["Business website", "#/website"], ["Pickup & delivery", "#/delivery"], ["Settings", "#/settings"], ["Seller guide", "#/help"], ["Back to marketplace", "../index.html"]];
+    const L = [["Customers", "#/customers"], ["Money & payouts", "#/payouts"], ["Subscription & plan", "#/subscription"], ["Messages", "#/messages"], ["JulaAI assistant", "#/ai"], ["Add a product", "#/add"], ["Store profile", "#/store"], ["Business website", "#/website"], ["Pickup & delivery", "#/delivery"], ["Settings", "#/settings"], ["Seller guide", "#/help"], ["Back to marketplace", "../index.html"]];
     el.innerHTML = '<section class="sx-card"><div class="sx-card__body"><div class="sx-todo">' + L.map(l => '<a href="' + l[1] + '"><span>' + esc(l[0]) + "</span><b>→</b></a>").join("") + "</div></div></section>";
+  }
+
+  /* =======================================================
+     SUBSCRIPTION
+     ======================================================= */
+  async function viewSubscription(el) {
+    el.innerHTML = skel(2);
+    const { data, error } = await D.client().rpc("get_my_seller_entitlement");
+    if (error) throw error;
+    if (!data) throw new Error("Your seller plan is not available.");
+    const free = data.free_promotion === true;
+    const plan = data.name || (free ? "Max" : "Starter");
+    const limit = num(data.active_listing_limit);
+    const stats = [
+      ["Monthly subscription", free ? "Free" : money(data.monthly_fee)],
+      ["Marketplace commission", free ? "0%" : fmt(data.commission_rate) + "%"],
+      ["Active product limit", limit.toLocaleString("en-GB")],
+      ["Payment due", free ? "D 0" : money(data.monthly_fee)]
+    ];
+    el.innerHTML =
+      '<section class="sx-hero"><div><p class="sx-eyebrow">YOUR SELLER ACCOUNT</p><h2>' + (free ? "Max access, included." : esc(plan) + " plan") + '</h2><p>' +
+      (free ? "You are on JulaDirect’s free seller promotion. Your Max plan access is included automatically." : "Here are the current details of your seller plan.") +
+      '</p><div class="sx-chips" style="margin-top:14px"><span class="sx-pill sx-pill--' + (free ? "good" : "info") + '">' + (free ? "MAX PLAN · FREE" : "CURRENT PLAN") + '</span></div></div></section>' +
+      '<section class="sx-card" style="margin-top:18px"><div class="sx-card__head"><h2>Plan overview</h2><span class="sx-pill sx-pill--' + (free ? "good" : "info") + '">' + (free ? "Included" : "Active") + '</span></div><div class="sx-card__body"><div class="sx-grid sx-grid--kpi">' +
+      stats.map(([k,v]) => '<article class="sx-kpi"><span>' + esc(k) + '</span><strong>' + esc(v) + '</strong></article>').join("") +
+      '</div><div style="margin-top:20px"><h3>' + esc(free ? "Max Plan — Free Access" : plan + " Plan") + '</h3><p class="sx-muted">' +
+      esc(free ? "No subscription payment or renewal is due while the promotion is active. Max access is applied automatically to eligible seller accounts." : (data.description || "Your current seller plan and pricing apply.")) +
+      '</p></div></div></section>' +
+      '<section class="sx-card" style="margin-top:16px"><div class="sx-card__head"><h2>About your plan</h2></div><div class="sx-card__body"><p class="sx-muted">' +
+      esc(free ? "When the free seller promotion is switched off by JulaDirect, standard seller plan and pricing rules resume. Your orders, payment records and seller balances are not changed." : "Subscription billing and plan changes are managed by JulaDirect.") +
+      '</p><p class="sx-muted">Your plan does not make payment processing, delivery charges, seller payouts or refunds free.</p></div></section>';
   }
 
   /* =======================================================
      ROUTER
      ======================================================= */
-  const VIEWS = { overview: viewOverview, orders: viewOrders, products: viewProducts, customers: viewCustomers, reviews: viewReviews, earnings: viewEarnings, more: viewMore };
+  const VIEWS = { overview: viewOverview, orders: viewOrders, products: viewProducts, customers: viewCustomers, reviews: viewReviews, earnings: viewEarnings, more: viewMore, subscription: viewSubscription };
   /* Extra views (js/sx-manage.js) register here so they live inside the studio. */
   SX.register = (name, title, fn) => { ROUTES[name] = title; VIEWS[name] = fn; };
   SX.reload = () => route(true);
@@ -441,9 +472,9 @@
     toast("Downloaded " + a.download, "good");
   }
   SX.ui = { pill, csv, openDrawer, closeDrawer, state, D, esc, num, money, ago, dayTime, label, safeUrl, thumb, hydrate, skel, empty, ask, toast, errMsg, $, $$ };
-  const MORE_ROUTES = ["messages", "store", "website", "website-classic", "delivery", "settings", "add", "payouts", "help"];
+  const MORE_ROUTES = ["messages", "store", "website", "website-classic", "delivery", "settings", "add", "payouts", "help", "subscription"];
   /* Jelly direction follows the rail order; anything that is not a rail tab arrives from the right. */
-  const TAB_ORDER = ["overview", "orders", "products", "customers", "reviews", "earnings", "messages", "store", "website", "website-classic", "payouts", "delivery", "settings"];
+  const TAB_ORDER = ["overview", "orders", "products", "customers", "reviews", "earnings", "messages", "store", "website", "website-classic", "payouts", "delivery", "settings", "subscription"];
   function jellyDir(from, to) {
     const a = TAB_ORDER.indexOf(from), b = TAB_ORDER.indexOf(to);
     return a < 0 || b < 0 || a === b ? "right" : b < a ? "left" : "right";
