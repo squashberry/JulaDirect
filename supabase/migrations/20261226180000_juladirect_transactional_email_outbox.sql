@@ -93,21 +93,21 @@ as $function$
   provider_message_id=nullif(p_message_id,''),last_error=null,accepted_at=coalesce(accepted_at,now()),
   sent_at=now(),updated_at=now() where id=p_id and status='processing';
 $function$;
-create or replace function public.juladirect_fail_email_outbox(p_id uuid,p_error text,p_retry_seconds integer default 300,p_uncertain boolean default false)
+create or replace function public.juladirect_fail_email_outbox(p_id uuid,p_error text,p_retry_seconds integer default 300,p_uncertain boolean default false,p_permanent boolean default false)
 returns void language sql security definer set search_path to ''
 as $function$
  update public.juladirect_email_outbox set
-  status=case when coalesce(p_uncertain,false) then 'uncertain' when attempts>=max_attempts then 'failed' else 'pending' end,
+  status=case when coalesce(p_uncertain,false) then 'uncertain' when coalesce(p_permanent,false) or attempts>=max_attempts then 'failed' else 'pending' end,
   last_error=left(coalesce(p_error,'Email delivery failed'),1000),
   next_attempt_at=now()+make_interval(secs=>greatest(coalesce(p_retry_seconds,300),30)),updated_at=now()
  where id=p_id and status='processing';
 $function$;
 revoke all on function public.juladirect_claim_email_outbox(integer) from public,anon,authenticated;
 revoke all on function public.juladirect_complete_email_outbox(uuid,text,text) from public,anon,authenticated;
-revoke all on function public.juladirect_fail_email_outbox(uuid,text,integer,boolean) from public,anon,authenticated;
+revoke all on function public.juladirect_fail_email_outbox(uuid,text,integer,boolean,boolean) from public,anon,authenticated;
 grant execute on function public.juladirect_claim_email_outbox(integer) to service_role;
 grant execute on function public.juladirect_complete_email_outbox(uuid,text,text) to service_role;
-grant execute on function public.juladirect_fail_email_outbox(uuid,text,integer,boolean) to service_role;
+grant execute on function public.juladirect_fail_email_outbox(uuid,text,integer,boolean,boolean) to service_role;
 
 create or replace function public.juladirect_email_order_events()
 returns trigger language plpgsql security definer set search_path to ''
