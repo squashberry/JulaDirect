@@ -33,7 +33,8 @@ function content(row: OutboxRow) {
     "seller.payout_processed": { subject: "Your JulaDirect payout was processed", heading: "Payout processed", message: "Hi " + name + ", your seller payout has been confirmed." },
     "security.login": { subject: "New sign-in to your JulaDirect account", heading: "New sign-in detected", message: "Hi " + name + ", your JulaDirect account was just signed in. If this wasn't you, secure your account and contact support." },
     "seller.application_received": { subject: "New seller application — " + esc(p.business_name || ""), heading: "New seller application", message: esc(p.applicant_name || "A user") + " submitted a seller application." },
-    "support.new_message": { subject: "New JulaDirect support message", heading: "New support message", message: name + " sent a message to JulaDirect support." }
+    "support.new_message": { subject: "New JulaDirect support message", heading: "New support message", message: name + " sent a message to JulaDirect support." },
+    "platform.announcement": { subject: "JulaDirect announcement: " + esc(p.title || ""), heading: esc(p.title || "JulaDirect announcement"), message: esc(p.message || "") }
   };
   const item = copy[row.event_type] || { subject: "JulaDirect account update", heading: "Account update", message: "Hi " + name + ", there's an update to your JulaDirect account." };
   const extra = [
