@@ -15,6 +15,26 @@ INSERT INTO public.roles (id, name, description) VALUES
 ON CONFLICT (id) DO UPDATE
 SET name = EXCLUDED.name, description = EXCLUDED.description;
 
+-- Match the database has_role helper: legacy NULL is_active rows remain active.
+CREATE OR REPLACE FUNCTION public.get_my_active_roles()
+RETURNS text[]
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
+  SELECT COALESCE(
+    array_agg(ur.role_id ORDER BY ur.role_id),
+    ARRAY[]::text[]
+  )
+  FROM public.user_roles ur
+  WHERE ur.user_id = auth.uid()
+    AND COALESCE(ur.is_active, true) IS TRUE;
+$function$;
+
+REVOKE ALL ON FUNCTION public.get_my_active_roles() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.get_my_active_roles() TO authenticated;
+
 CREATE OR REPLACE FUNCTION public.admin_set_user_role(
   p_user_id uuid,
   p_role_id text,
@@ -91,7 +111,9 @@ BEGIN
               updated_at = now();
       END IF;
 
-      PERFORM public.sync_public_profile_business_fields(p_user_id);
+      IF pg_catalog.to_regprocedure('public.sync_public_profile_business_fields(uuid)') IS NOT NULL THEN
+        EXECUTE 'SELECT public.sync_public_profile_business_fields($1)' USING p_user_id;
+      END IF;
     END IF;
   ELSE
     UPDATE public.user_roles
@@ -104,12 +126,16 @@ BEGIN
       UPDATE public.seller_profiles
       SET is_active = false, updated_at = now()
       WHERE user_id = p_user_id;
-      PERFORM public.sync_public_profile_business_fields(p_user_id);
+      IF pg_catalog.to_regprocedure('public.sync_public_profile_business_fields(uuid)') IS NOT NULL THEN
+        EXECUTE 'SELECT public.sync_public_profile_business_fields($1)' USING p_user_id;
+      END IF;
     ELSIF p_role_id = 'supplier' THEN
       UPDATE public.supplier_profiles
       SET is_active = false, updated_at = now()
       WHERE user_id = p_user_id;
-      PERFORM public.sync_public_profile_business_fields(p_user_id);
+      IF pg_catalog.to_regprocedure('public.sync_public_profile_business_fields(uuid)') IS NOT NULL THEN
+        EXECUTE 'SELECT public.sync_public_profile_business_fields($1)' USING p_user_id;
+      END IF;
     END IF;
   END IF;
 
