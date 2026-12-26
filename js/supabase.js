@@ -484,22 +484,31 @@
             }
 
             try {
+                // Prefer the SECURITY DEFINER helper so role reads follow
+                // the same COALESCE(is_active, true) rule as has_role().
+                const { data: roleData, error: roleError } = await client.rpc("get_my_active_roles");
+                if (!roleError && Array.isArray(roleData)) {
+                    currentUserRoles = roleData.map(String).filter(Boolean);
+                    return currentUserRoles;
+                }
+
+                // Backward-compatible fallback while an environment is
+                // waiting for the role-management migration to be applied.
+                if (roleError && !["PGRST202", "42883"].includes(roleError.code)) {
+                    throw roleError;
+                }
                 const { data, error } = await client
                     .from("user_roles")
                     .select("role_id, is_active")
                     .eq("user_id", user.id)
-                    .eq("is_active", true);
-
-                if (!error && data) {
-                    currentUserRoles = data.map(r => r.role_id).filter(Boolean);
-                    return currentUserRoles;
-                }
+                    .or("is_active.eq.true,is_active.is.null");
+                if (error) throw error;
+                currentUserRoles = (data || []).map(row => row.role_id).filter(Boolean);
+                return currentUserRoles;
             } catch (err) {
-                console.warn("[JulaDirect Roles Fetch Notice]", err.message);
+                console.warn("[JulaDirect Roles Fetch Error]", err.message);
+                throw err;
             }
-
-            currentUserRoles = [];
-            return currentUserRoles;
         },
 
         /**
