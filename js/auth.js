@@ -939,50 +939,6 @@
     }
 
     /* =====================================================
-       RESEND EMAIL
-    ===================================================== */
-
-    const resendButton =
-        document.getElementById(
-            "resendEmail"
-        );
-
-
-    if (resendButton) {
-
-        resendButton.addEventListener(
-            "click",
-            function () {
-
-                const original =
-                    this.textContent;
-
-
-                this.disabled = true;
-
-                this.textContent =
-                    "Email sent ✓";
-
-
-                setTimeout(
-                    () => {
-
-                        this.disabled = false;
-
-                        this.textContent =
-                            original;
-
-                    },
-                    3000
-                );
-
-            }
-        );
-
-    }
-
-
-    /* =====================================================
        EMAIL VALIDATOR
     ===================================================== */
 
