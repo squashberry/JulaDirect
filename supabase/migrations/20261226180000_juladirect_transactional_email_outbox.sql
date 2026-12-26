@@ -46,7 +46,12 @@ alter table public.juladirect_email_outbox enable row level security;
 revoke all on public.juladirect_email_outbox from anon,authenticated;
 grant select,insert,update,delete on public.juladirect_email_outbox to service_role;
 grant select,insert,update,delete on public.email_notification_preferences to service_role;
-grant select,insert,update on public.email_notification_preferences to authenticated;
+grant select on public.email_notification_preferences to authenticated;
+revoke insert,update on public.email_notification_preferences from authenticated;
+grant insert (user_id,order_updates_enabled,seller_updates_enabled,platform_announcements_enabled,marketing_consent,updated_at)
+ on public.email_notification_preferences to authenticated;
+grant update (user_id,order_updates_enabled,seller_updates_enabled,platform_announcements_enabled,marketing_consent,updated_at)
+ on public.email_notification_preferences to authenticated;
 
 create or replace function public.juladirect_queue_email(p_event_type text,p_event_key text,p_recipient_email text,p_recipient_user_id uuid,p_payload jsonb default '{}'::jsonb)
 returns void language plpgsql security definer set search_path to ''
