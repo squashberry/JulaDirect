@@ -500,6 +500,12 @@
                 }
 
 
+                if (!recoveryEmail || !recoveryCode) {
+                    error.textContent = "Enter the recovery code sent to your email. Request a new code if you no longer have it.";
+                    error.classList.add("show");
+                    return;
+                }
+
                 if (password.length < 8) {
 
                     showError(
@@ -848,6 +854,8 @@
 
                 const password = document.getElementById("resetPassword").value;
                 const confirm = document.getElementById("resetConfirm").value;
+                const recoveryCode = document.getElementById("recoveryCode")?.value.trim() || "";
+                const recoveryEmail = new URLSearchParams(window.location.search).get("email") || "";
                 const error = document.getElementById("resetError");
 
                 error.classList.remove("show");
@@ -873,10 +881,13 @@
                 `;
 
                 try {
-                    if (window.GamBasketAuth && window.GamBasketAuth.isConfigured()) {
-                        const { error: resetErr } = await window.GamBasketAuth.updatePassword(password);
-                        if (resetErr) throw resetErr;
+                    if (!window.GamBasketAuth || !window.GamBasketAuth.isConfigured()) {
+                        throw new Error("Password recovery is temporarily unavailable.");
                     }
+                    const { error: verifyErr } = await window.GamBasketAuth.verifyPasswordRecoveryCode(recoveryEmail, recoveryCode);
+                    if (verifyErr) throw verifyErr;
+                    const { error: resetErr } = await window.GamBasketAuth.updatePassword(password);
+                    if (resetErr) throw resetErr;
 
                     resetForm.style.display = "none";
                     document.getElementById("resetSuccess").style.display = "block";
