@@ -1,6 +1,8 @@
 /* JulaDirect Ads: shared core (client, API, helpers). No framework. */
 (function () {
   "use strict";
+  /* The same files are served from the root of ads.juladirect.com and from /ads/ on juladirect.com. */
+  var BASE = /^\/ads(\/|$)/.test(location.pathname) ? "/ads/" : "/";
   var CFG = window.JULADIRECT_CONFIG || {};
   var MARKET = "https://juladirect.com";
   var SUPABASE_CDN = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js";
@@ -174,10 +176,10 @@
   }
   async function requireAuth() {
     var s = await session();
-    if (!s) { location.replace("/login.html?next=" + encodeURIComponent(location.pathname + location.search + location.hash)); return null; }
+    if (!s) { location.replace(BASE + "login.html?next=" + encodeURIComponent(location.pathname + location.search + location.hash)); return null; }
     return s;
   }
-  async function signOut() { var c = await client(); await c.auth.signOut(); location.href = "/"; }
+  async function signOut() { var c = await client(); await c.auth.signOut(); location.href = BASE; }
 
   async function uploadCreative(file, placement, device, onProgress) {
     var s = await session(); if (!s) throw new Error("AUTH_REQUIRED");
@@ -212,5 +214,5 @@
 
   window.Ads = { CFG: CFG, MARKET: MARKET, esc: esc, friendly: friendly, codeOf: codeOf, money: money, num: num, fmtDate: fmtDate, fmtDateTime: fmtDateTime,
     iso: iso, addDays: addDays, today: today, pDate: pDate, pill: pill, payPill: payPill, STATUS: STATUS, icon: icon, toast: toast, confirm: confirmDialog,
-    client: client, session: session, rpc: rpc, from: from, safeNext: safeNext, requireAuth: requireAuth, signOut: signOut, uploadCreative: uploadCreative, startCheckout: startCheckout };
+    base: BASE, client: client, session: session, rpc: rpc, from: from, safeNext: safeNext, requireAuth: requireAuth, signOut: signOut, uploadCreative: uploadCreative, startCheckout: startCheckout };
 })();

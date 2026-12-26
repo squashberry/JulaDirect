@@ -30,9 +30,9 @@
       if (!pl.data || !pl.data.length) throw new Error("none");
       grid.innerHTML = pl.data.map(function (p) { return card(p, prices.filter(function (x) { return x.placement_id === p.id; })); }).join("");
     } catch (e) {
-      grid.innerHTML = '<div class="card card__b" style="grid-column:1/-1"><div class="empty"><h3>Formats and prices will appear here</h3><p>We could not load the live price list just now. You can still start a campaign and see the exact price before you pay.</p><a class="btn btn--primary" href="/app/#/new">Create campaign</a></div></div>';
+      grid.innerHTML = '<div class="card card__b" style="grid-column:1/-1"><div class="empty"><h3>Formats and prices will appear here</h3><p>We could not load the live price list just now. You can still start a campaign and see the exact price before you pay.</p><a class="btn btn--primary" href="app/#/new">Create campaign</a></div></div>';
     }
   }
   load();
-  A.session().then(function (s) { if (s) { var b = document.getElementById("signin"); b.textContent = "Dashboard"; b.href = "/app/"; } }).catch(function () {});
+  A.session().then(function (s) { if (s) { var b = document.getElementById("signin"); b.textContent = "Dashboard"; b.href = A.base + "app/"; } }).catch(function () {});
 })();

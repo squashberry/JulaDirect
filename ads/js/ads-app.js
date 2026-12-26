@@ -54,7 +54,7 @@
     $("who").textContent = App.adv && App.adv.display_name || ""; $("boot").hidden = true; $("shell").hidden = false;
     window.addEventListener("hashchange", route); route();
   }
-  A.client().then(function (c) { c.auth.onAuthStateChange(function (ev) { if (ev === "SIGNED_OUT") location.replace("/login.html"); }); }).catch(function () {});
+  A.client().then(function (c) { c.auth.onAuthStateChange(function (ev) { if (ev === "SIGNED_OUT") location.replace(A.base + "login.html"); }); }).catch(function () {});
   // Views register themselves in scripts loaded after this one, so start routing only once everything has loaded.
   if (document.readyState === "complete") boot(); else window.addEventListener("load", boot);
 })();
