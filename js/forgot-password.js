@@ -32,7 +32,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function showError(message) {
         if (!errorBox || !errorText) return;
-        errorText.textContent = message || "We couldn't send the reset email. Please try again.";
+        errorText.textContent = message || "We couldn't send the recovery code email. Please try again.";
         errorBox.hidden = false;
     }
 
@@ -58,7 +58,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!sendButton) return;
         sendButton.disabled = loading;
         sendButton.classList.toggle("loading", loading);
-        if (buttonLabel) buttonLabel.textContent = loading ? "Sending..." : "Send reset link";
+        if (buttonLabel) buttonLabel.textContent = loading ? "Sending..." : "Send recovery code";
     }
 
     function startResendCooldown() {
@@ -91,6 +91,8 @@ document.addEventListener("DOMContentLoaded", () => {
     function showSuccess(email) {
         lastSubmittedEmail = email;
         if (maskedEmail) maskedEmail.textContent = maskEmail(email);
+        const continueLink = successState?.querySelector(".recovery-primary-link");
+        if (continueLink) continueLink.href = `reset-password.html?email=${encodeURIComponent(email)}`;
         if (requestState) requestState.hidden = true;
         if (successState) successState.hidden = false;
         startResendCooldown();
@@ -116,7 +118,7 @@ document.addEventListener("DOMContentLoaded", () => {
             showSuccess(email);
         } catch (error) {
             console.error("[JulaDirect Recovery]", error);
-            showError(window.getAuthErrorMessage ? window.getAuthErrorMessage(error) : "We couldn't send the reset email right now. Please try again.");
+            showError(window.getAuthErrorMessage ? window.getAuthErrorMessage(error) : "We couldn't send the recovery code email right now. Please try again.");
         } finally {
             setLoading(false);
         }
@@ -130,11 +132,11 @@ document.addEventListener("DOMContentLoaded", () => {
         if (label) label.textContent = "Sending...";
         try {
             await sendResetEmail(lastSubmittedEmail);
-            if (label) label.textContent = "Resend email";
+            if (label) label.textContent = "Resend code";
             startResendCooldown();
         } catch (error) {
             console.error("[JulaDirect Recovery Resend]", error);
-            if (label) label.textContent = "Resend email";
+            if (label) label.textContent = "Resend code";
             resendButton.disabled = false;
             if (requestState) requestState.hidden = false;
             if (successState) successState.hidden = true;
