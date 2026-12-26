@@ -1,6 +1,6 @@
-// Builds the ads.juladirect.com Cloudflare Pages output into dist-ads/.
-// Cloudflare Pages settings for the ads project:  Build command: node scripts/build-ads.mjs   Output directory: dist-ads
-// Pages Functions still compile from the repo-root /functions folder; ads/_routes.json limits the ads site to /api/ads-media/*.
+// Builds the promote.juladirect.com Cloudflare Pages output into dist-ads/.
+// Cloudflare Pages settings for the promote project:  Build command: node scripts/build-ads.mjs   Output directory: dist-ads
+// Pages Functions still compile from the repo-root /functions folder; ads/_routes.json limits the promote site to /api/ads-media/*.
 import { cpSync, mkdirSync, rmSync, existsSync, copyFileSync, readdirSync, statSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -12,7 +12,7 @@ mkdirSync(join(out, "js"), { recursive: true });
 
 cpSync(join(root, "ads"), out, { recursive: true, filter: (src) => !/[\\/](functions|node_modules)([\\/]|$)/.test(src) });
 
-// Shared files the ads site reuses from the marketplace (single source of truth).
+// Shared files the promote site reuses from the marketplace (single source of truth).
 const shared = [["js/config.js", "js/config.js"], ["js/jd-sso-storage.js", "js/jd-sso-storage.js"], ["assets/logo.png", "assets/logo.png"], ["favicon.svg", "favicon.svg"], ["favicon.ico", "favicon.ico"]];
 for (const [from, to] of shared) {
   const src = join(root, from);
