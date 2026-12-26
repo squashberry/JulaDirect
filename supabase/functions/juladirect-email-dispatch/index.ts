@@ -1,5 +1,3 @@
-import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-
 type OutboxRow = {
   id: string;
   event_type: string;
