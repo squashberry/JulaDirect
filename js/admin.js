@@ -3077,13 +3077,10 @@
                                     )}
                                 </strong>
 
-                                <span>
-                                    Status:
-                                    ${escapeHtml(
-                                        report.status ||
-                                        "open"
-                                    )}
-                                </span>
+                                <span>Status: ${escapeHtml(report.status || "pending")} · Target: ${escapeHtml(report.target_type || "—")} / ${escapeHtml(report.target_id || "—")}</span>
+                                <span>Reporter: ${escapeHtml(report.reporter_id || "—")} · ${date(report.created_at)}</span>
+                                <span>${escapeHtml(report.description || "No additional description supplied.")}</span>
+                                ${report.resolution ? `<span>Resolution: ${escapeHtml(report.resolution)}</span>` : ""}
 
                             </div>
 
@@ -4628,43 +4625,32 @@
                 };
 
 
-                await request(
-                    "admin_settings",
-                    {
-                        method:"POST",
-
-                        query:{
-                            on_conflict:
-                                "key"
-                        },
-
-                        body:[
-                            {
-                                key:"platform",
-                                value:platform,
-                                updated_at:
-                                    new Date()
-                                        .toISOString()
-                            },
-
-                            {
-                                key:"delivery",
-                                value:delivery,
-                                updated_at:
-                                    new Date()
-                                        .toISOString()
-                            }
+                const button = $("#savePlatformSettings");
+                if (button) {
+                    button.disabled = true;
+                    button.textContent = "Saving…";
+                }
+                try {
+                    await request("admin_settings", {
+                        method: "POST",
+                        query: { on_conflict: "key" },
+                        body: [
+                            { key: "platform", value: platform, updated_at: new Date().toISOString() },
+                            { key: "delivery", value: delivery, updated_at: new Date().toISOString() }
                         ],
-
-                        prefer:
-                            "resolution=merge-duplicates,return=representation"
+                        prefer: "resolution=merge-duplicates,return=representation"
+                    });
+                    await loadSettings();
+                    alert("Platform and delivery settings saved and reloaded.");
+                } catch (error) {
+                    console.error("[Admin settings save]", error);
+                    alert("Settings were not saved: " + (error.message || "Unknown database error"));
+                } finally {
+                    if (button) {
+                        button.disabled = false;
+                        button.textContent = "Save platform settings";
                     }
-                );
-
-
-                alert(
-                    "Platform settings saved."
-                );
+                }
             }
         );
 
