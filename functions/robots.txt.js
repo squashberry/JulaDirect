@@ -21,7 +21,9 @@ export async function onRequestGet({ request }) {
   };
   addGroup("*");
   addGroup("Googlebot");
-  // Google Search and AI Overviews use Googlebot. Google-Extended is a separate\n  // Gemini training/non-Search grounding control, so leave that opt-in off.\n  lines.push("User-agent: Google-Extended", "Disallow: /", "");
+  // Google Search and AI Overviews use Googlebot. Google-Extended is a separate
+  // Gemini training/non-Search grounding control, so leave that opt-in off.
+  lines.push("User-agent: Google-Extended", "Disallow: /", "");
   addGroup("OAI-SearchBot");
   addGroup("ChatGPT-User");
   lines.push("User-agent: GPTBot", "Disallow: /", "");
