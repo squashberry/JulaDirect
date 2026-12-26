@@ -1239,3 +1239,33 @@ dialog h2, dialog h3 { color: inherit; }
 dialog .jd-muted { color: #5f6e86; }
 html.dark dialog .jd-muted { color: #9aa8c2; }
 .jd-menu { max-height: calc(100vh - 90px); overflow-y: auto; }
+
+/* ---------- Install app popup (js/jd-install.js) ---------- */
+.jdi { position: fixed; z-index: 8500; right: 20px; bottom: 20px; width: min(380px, calc(100vw - 24px)); box-sizing: border-box; padding: 18px; border-radius: 20px; background: #fff; color: #0b1530; border: 1px solid #e3e8f2; box-shadow: 0 18px 50px rgba(10, 26, 63, .22); display: grid; gap: 12px; opacity: 0; transform: translateY(16px); transition: opacity .22s ease, transform .22s ease; }
+.jdi.is-in { opacity: 1; transform: none; }
+.jdi__x { position: absolute; top: 8px; right: 8px; width: 36px; height: 36px; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; color: #5b6882; cursor: pointer; }
+.jdi__x:hover { background: #f1f4fa; }
+.jdi__head { display: flex; gap: 12px; align-items: center; padding-right: 30px; }
+.jdi__logo { width: 52px; height: 52px; border-radius: 14px; object-fit: contain; background: #f5f8ff; padding: 6px; flex: none; }
+.jdi__head strong { display: block; font-size: 1.05rem; letter-spacing: -.01em; }
+.jdi__head span { color: #5b6882; font-size: 13.5px; }
+.jdi__list { margin: 0; padding: 0; list-style: none; display: grid; gap: 7px; font-size: 14px; color: #33405c; }
+.jdi__list li { position: relative; padding-left: 22px; }
+.jdi__list li::before { content: ""; position: absolute; left: 3px; top: .38em; width: 6px; height: 11px; border: solid #1f6bff; border-width: 0 2.4px 2.4px 0; transform: rotate(45deg); }
+.jdi__steps { margin: 0; padding-left: 20px; display: grid; gap: 8px; font-size: 14px; color: #33405c; }
+.jdi__share { display: inline-grid; place-items: center; vertical-align: -4px; color: #1f6bff; }
+.jdi__btns { display: flex; gap: 8px; }
+.jdi__btn { flex: 1; min-height: 46px; border-radius: 12px; border: 1.5px solid #dbe2f0; background: #fff; color: #0b1530; font: inherit; font-weight: 700; cursor: pointer; }
+.jdi__btn:hover { background: #f5f8ff; }
+.jdi__btn--p { background: #1f6bff; border-color: #1f6bff; color: #fff !important; }
+.jdi__btn--p:hover { background: #1451e6; }
+.jdi__btn:focus-visible, .jdi__x:focus-visible { outline: 3px solid rgba(31, 107, 255, .45); outline-offset: 2px; }
+@media (max-width: 720px) {
+  .jdi { left: 12px; right: 12px; width: auto; bottom: calc(76px + env(safe-area-inset-bottom)); }
+}
+html.dark .jdi { background: #101a2c; color: #eef3fc; border-color: #243553; }
+html.dark .jdi__head span, html.dark .jdi__list, html.dark .jdi__steps { color: #aab6cc; }
+html.dark .jdi__logo { background: #17284a; } html.dark .jdi__x:hover { background: #17284a; }
+html.dark .jdi__btn { background: #101a2c; color: #eef3fc; border-color: #243553; }
+html.dark .jdi__btn--p { background: #5b93ff; border-color: #5b93ff; color: #0b1530; }
+@media (prefers-reduced-motion: reduce) { .jdi { transition: none; } }

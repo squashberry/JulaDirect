@@ -854,12 +854,16 @@
     syncCompare();
   };
 
+  /* The browser fires beforeinstallprompt once, early. Keep it so the install popup (loaded later) can still use it. */
+  window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); window.__jdInstallEvt = e; document.dispatchEvent(new Event("jd:installable")); });
+  window.addEventListener("appinstalled", function () { window.__jdInstallEvt = null; });
   JD.mountShell = function (opts) {
     const o = opts || {};
     /* A tab opened inside the running app calls this again: the shell is already there. */
     if (JD._shellMounted) { if (JD.refreshShell) JD.refreshShell(); return; }
     JD._shellMounted = true;
     if (!o.noBodyClass) document.body.classList.add("jd");
+    if (!document.querySelector('script[src*="jd-install.js"]')) { const sc = document.createElement("script"); sc.src = "/js/jd-install.js?v=1"; sc.defer = true; document.head.appendChild(sc); }
     if (JD.root) {
       const fix = el => { const h = el.getAttribute("href"); if (h && !/^(#|\/|[a-z][a-z0-9+.-]*:)/i.test(h) && !el.dataset.jdFixed) { el.setAttribute("href", JD.root + h); el.dataset.jdFixed = "1"; } };
       const scan = n => { if (n.nodeType !== 1) return; if (n.matches("a[href]")) fix(n); n.querySelectorAll("a[href]").forEach(fix); };
