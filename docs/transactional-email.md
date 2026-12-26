@@ -38,7 +38,7 @@ Supabase Auth's own templates handle signup confirmation, OTP/magic link, passwo
 
 The outbox uses a unique event/recipient idempotency key, provider message IDs, retry limits and an `uncertain` state for ambiguous provider outcomes. The same event is not intentionally sent through both providers. The outbox is service-role only.
 
-Users can manage their own `email_notification_preferences` row. Security alerts default on; marketing consent defaults off. This PR adds the preference storage and RLS but does not yet add a settings-page UI. Platform announcements are not automatically emailed from announcement bars; a dedicated admin announcement workflow is still needed to select the relevant audience.
+Users can manage their own email preferences from the account settings page. Order updates, seller updates and platform-announcement preferences default on; marketing consent defaults off. Supabase Auth security-change emails remain enabled independently of ordinary notification preferences. Platform announcements are not automatically emailed from announcement bars; a dedicated admin announcement workflow is still needed to select the relevant audience.
 
 ## Not yet activated
 
