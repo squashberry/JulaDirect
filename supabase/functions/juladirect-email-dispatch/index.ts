@@ -130,6 +130,20 @@ async function sendResend(row: OutboxRow, mail: ReturnType<typeof content>) {
 }
 
 async function processRow(row: OutboxRow) {
+  if (row.event_type.startsWith("order.") || row.event_type === "seller.new_order") {
+    const orderId = String(row.payload?.order_id || "");
+    const key = env("SUPABASE_SERVICE_ROLE_KEY");
+    const url = env("SUPABASE_URL").replace(/\/$/, "");
+    if (orderId && key && url) {
+      const itemsResponse = await fetch(url + "/rest/v1/order_items?select=title,quantity,price,subtotal&order_id=eq." + encodeURIComponent(orderId), {
+        headers: { apikey: key, Authorization: "Bearer " + key }
+      });
+      if (itemsResponse.ok) {
+        const items = await itemsResponse.json();
+        row = { ...row, payload: { ...row.payload, items } };
+      }
+    }
+  }
   const mail = content(row);
   try {
     if (row.provider === "resend") {
