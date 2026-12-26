@@ -4640,6 +4640,8 @@
             {};
 
 
+        $("#settingFreeSellerPromotion").checked = platform.free_seller_promotion === true;
+
         $("#settingSignups")
             .checked =
             platform.allow_new_signups !== false;
@@ -4673,6 +4675,7 @@
 
                 const platform = {
 
+                    free_seller_promotion: $("#settingFreeSellerPromotion").checked,
                     maintenance_mode:
                         $("#settingMaintenance")
                             .checked,
