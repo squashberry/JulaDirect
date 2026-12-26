@@ -35,6 +35,59 @@ $function$;
 REVOKE ALL ON FUNCTION public.get_my_active_roles() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.get_my_active_roles() TO authenticated;
 
+-- Keep the users table consistent with the role helpers for legacy NULL flags.
+CREATE OR REPLACE FUNCTION public.admin_list_users()
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
+DECLARE
+  result jsonb;
+BEGIN
+  IF NOT public.is_juladirect_admin() THEN
+    RAISE EXCEPTION 'Administrator access required';
+  END IF;
+
+  SELECT COALESCE(
+    jsonb_agg(
+      jsonb_build_object(
+        'id', p.id,
+        'first_name', p.first_name,
+        'last_name', p.last_name,
+        'email', p.email,
+        'phone', p.phone,
+        'country', p.country,
+        'region', p.region,
+        'area', p.area,
+        'is_banned', p.is_banned,
+        'ban_reason', p.ban_reason,
+        'created_at', p.created_at,
+        'roles', COALESCE((
+          SELECT jsonb_agg(ur.role_id ORDER BY ur.role_id)
+          FROM public.user_roles ur
+          WHERE ur.user_id = p.id
+            AND COALESCE(ur.is_active, true) IS TRUE
+        ), '[]'::jsonb),
+        'product_count', (SELECT count(*) FROM public.products pr WHERE pr.seller_id = p.id),
+        'store_count', (SELECT count(*) FROM public.stores st WHERE st.seller_id = p.id),
+        'website_count', (SELECT count(*) FROM public.business_websites bw WHERE bw.user_id = p.id),
+        'order_count', (SELECT count(*) FROM public.orders o WHERE o.buyer_id = p.id OR o.seller_id = p.id)
+      )
+      ORDER BY p.created_at DESC
+    ),
+    '[]'::jsonb
+  )
+  INTO result
+  FROM public.profiles p;
+
+  RETURN result;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.admin_list_users() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.admin_list_users() TO authenticated;
+
 CREATE OR REPLACE FUNCTION public.admin_set_user_role(
   p_user_id uuid,
   p_role_id text,
