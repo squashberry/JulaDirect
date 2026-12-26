@@ -1,8 +1,8 @@
 /* JulaDirect Ads: shared core (client, API, helpers). No framework. */
 (function () {
   "use strict";
-  /* The same files are served from the root of promote.juladirect.com and from /ads/ on juladirect.com. */
-  var BASE = /^\/ads(\/|$)/.test(location.pathname) ? "/ads/" : "/";
+  /* The Promote portal is hosted at promote.juladirect.com. */
+  var BASE = "/";
   var CFG = window.JULADIRECT_CONFIG || {};
   var MARKET = "https://juladirect.com";
   var SUPABASE_CDN = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js";
