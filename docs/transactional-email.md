@@ -30,9 +30,10 @@ Deploy `supabase/functions/juladirect-email-dispatch`. Invoke it with POST, a va
 - Refund confirmed: buyer, only when the refund case reaches `succeeded`.
 - Seller payout confirmed: seller, only when the payout request reaches `succeeded`.
 - Seller application submitted: admins.
-- New message in a support conversation: `support@juladirect.com`.
+- New customer sign-in: the signed-in user, keyed by the Supabase session ID.
+- New customer message in a support conversation: `support@juladirect.com`.
 
-Supabase Auth's own templates handle signup confirmation, OTP/magic link, password recovery and supported security-change notifications. New-login alerts are not emitted by these database triggers.
+Supabase Auth's own templates handle signup confirmation, OTP/magic link, password recovery and supported security-change notifications. A verified sign-in event also queues a new-login alert through the dedicated Edge Function.
 
 ## Safety and preferences
 
