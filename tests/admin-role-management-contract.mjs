@@ -26,6 +26,7 @@ assert.match(migration, /verification_status, is_active/);
 assert.match(migration, /SET is_active = false, updated_at = now\(\)/);
 assert.match(migration, /last active administrator cannot be removed/);
 assert.match(robots, /addGroup\("Googlebot"\)/);
+assert.match(robots, /addGroup\("Google-Extended"\)/);
 assert.match(robots, /addGroup\("OAI-SearchBot"\)/);
 assert.match(robots, /User-agent: GPTBot/);
 assert.match(llms, /JulaDirect/);
