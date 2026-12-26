@@ -120,6 +120,9 @@ begin
   'fulfillment_type',new.fulfillment_type,'buyer_name',bn,'seller_name',sn);
  if tg_op='INSERT' then
   perform public.juladirect_queue_email('order.created',new.id::text,be,new.buyer_id,payload);
+  if new.payment_status='paid' then
+   perform public.juladirect_queue_email('seller.new_order',new.id::text,se,new.seller_id,payload);
+  end if;
  elsif new.payment_status is distinct from old.payment_status and new.payment_status='paid' then
   perform public.juladirect_queue_email('payment.succeeded',new.id::text,be,new.buyer_id,payload);
   perform public.juladirect_queue_email('seller.new_order',new.id::text,se,new.seller_id,payload);
@@ -142,13 +145,29 @@ begin
  select orders.* into o from public.delivery_requests d join public.orders on orders.id=d.order_id where d.id=new.delivery_request_id;
  if not found then return new; end if;
  select email,concat_ws(' ',first_name,last_name) into em,nm from public.profiles where id=o.buyer_id;
- perform public.juladirect_queue_email(ev,new.delivery_request_id::text||':'||new.status,em,o.buyer_id,
+ perform public.juladirect_queue_email(ev,o.id::text,em,o.buyer_id,
   jsonb_build_object('order_id',o.id,'order_number',o.order_number,'buyer_name',nm,'delivery_status',new.status,'notes',new.notes));
  return new;
 end;
 $function$;
 drop trigger if exists juladirect_email_delivery_status on public.delivery_status_history;
 create trigger juladirect_email_delivery_status after insert on public.delivery_status_history for each row execute function public.juladirect_email_delivery_events();
+
+create or replace function public.juladirect_email_order_status_events()
+returns trigger language plpgsql security definer set search_path to ''
+as $function$
+declare em text; nm text;
+begin
+ if new.order_status is distinct from old.order_status and new.order_status in ('delivered','completed') then
+  select email,concat_ws(' ',first_name,last_name) into em,nm from public.profiles where id=new.buyer_id;
+  perform public.juladirect_queue_email('order.delivered',new.id::text,em,new.buyer_id,
+   jsonb_build_object('order_id',new.id,'order_number',new.order_number,'buyer_name',nm,'delivery_status',new.order_status));
+ end if;
+ return new;
+end;
+$function$;
+drop trigger if exists juladirect_email_order_status on public.orders;
+create trigger juladirect_email_order_status after update of order_status on public.orders for each row execute function public.juladirect_email_order_status_events();
 
 create or replace function public.juladirect_email_refund_events()
 returns trigger language plpgsql security definer set search_path to ''
@@ -220,12 +239,14 @@ create trigger juladirect_email_support_message after insert on public.messages 
 
 revoke all on function public.juladirect_email_order_events() from public,anon,authenticated;
 revoke all on function public.juladirect_email_delivery_events() from public,anon,authenticated;
+revoke all on function public.juladirect_email_order_status_events() from public,anon,authenticated;
 revoke all on function public.juladirect_email_refund_events() from public,anon,authenticated;
 revoke all on function public.juladirect_email_payout_events() from public,anon,authenticated;
 revoke all on function public.juladirect_email_seller_application() from public,anon,authenticated;
 revoke all on function public.juladirect_email_support_message() from public,anon,authenticated;
 grant execute on function public.juladirect_email_order_events() to service_role;
 grant execute on function public.juladirect_email_delivery_events() to service_role;
+grant execute on function public.juladirect_email_order_status_events() to service_role;
 grant execute on function public.juladirect_email_refund_events() to service_role;
 grant execute on function public.juladirect_email_payout_events() to service_role;
 grant execute on function public.juladirect_email_seller_application() to service_role;
