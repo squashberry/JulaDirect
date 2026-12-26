@@ -4406,25 +4406,27 @@
     ======================================================== */
 
     async function loadLogs() {
-
-        try {
-
-            logs =
-                await request(
-                    "activity_logs",
-                    {
-                        query:{
-                            select:"*",
-                            order:
-                                "created_at.desc",
-                            limit:"100"
-                        }
-                    }
-                ) || [];
-
-        } catch (_) {
-
-            logs = [];
+        const results = await Promise.allSettled([
+            request("activity_logs", {
+                query: { select: "*", order: "created_at.desc", limit: "100" }
+            }),
+            request("platform_audit_logs", {
+                query: { select: "*", order: "created_at.desc", limit: "100" }
+            })
+        ]);
+        const activity = results[0].status === "fulfilled" ? (results[0].value || []).map(row => ({ ...row, audit_source: "activity" })) : [];
+        const platform = results[1].status === "fulfilled" ? (results[1].value || []).map(row => ({
+            ...row,
+            user_id: row.actor_id,
+            event: row.action,
+            audit_source: "platform",
+            detail: [row.entity_type, row.entity_id, row.metadata ? JSON.stringify(row.metadata) : ""].filter(Boolean).join(" · ")
+        })) : [];
+        logs = [...activity, ...platform]
+            .sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0))
+            .slice(0, 150);
+        if (results.every(result => result.status === "rejected")) {
+            throw new Error("Neither activity nor platform audit logs could be loaded.");
         }
     }
 
@@ -4466,10 +4468,8 @@
                             </strong>
 
                             <span>
-                                ${escapeHtml(
-                                    log.user_id ||
-                                    "System"
-                                )}
+                                ${escapeHtml(log.user_id || "System")}
+                                ${log.detail ? ` · ${escapeHtml(log.detail)}` : ""}
                             </span>
 
                         </div>
