@@ -867,7 +867,7 @@
                 showRecoveryError("The recovery email is missing. Please request a new recovery code.");
                 return;
             }
-            if (!/^\\d{6}$/.test(recoveryCode)) {
+            if (!/^\d{6}$/.test(recoveryCode)) {
                 showRecoveryError("Enter the six-digit recovery code from your email.");
                 codeInput?.focus();
                 return;
