@@ -40,4 +40,22 @@
     // application-wide auth/config namespace migration is complete.
     window.GamBasketConfig = window.JULADIRECT_CONFIG;
     window.GAMBASKET_CONFIG = window.JULADIRECT_CONFIG;
+
+    // Send one server-verified security alert for each newly created Supabase session.
+    window.addEventListener("gambasket:auth:change", function (event) {
+        const detail = event && event.detail || {};
+        const session = detail.session;
+        if (detail.event !== "SIGNED_IN" || !session || !session.access_token) return;
+        const client = window.GamBasketAuth && window.GamBasketAuth.getClient
+            ? window.GamBasketAuth.getClient()
+            : null;
+        if (!client || !client.functions) return;
+        client.functions.invoke("juladirect-login-alert", {
+            headers: { Authorization: "Bearer " + session.access_token }
+        }).then(function (result) {
+            if (result && result.error) console.warn("[JulaDirect] Login alert could not be queued:", result.error.message || result.error);
+        }).catch(function (error) {
+            console.warn("[JulaDirect] Login alert could not be queued:", error && error.message);
+        });
+    });
 })();
