@@ -1775,7 +1775,7 @@
             `;
 
 
-        $("[data-toggle-role]").forEach(button => {
+        $$("[data-toggle-role]").forEach(button => {
             button.addEventListener("click", async () => {
                 const role = button.dataset.toggleRole;
                 const currentlyActive = activeRoleIds.has(role);
