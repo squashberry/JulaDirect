@@ -1310,11 +1310,12 @@
         const roleObjects = selectedUser.roles || [];
         // NULL legacy flags are treated as active, matching database helpers.
         const activeRoleIds = new Set(roleObjects.filter(role => role.is_active !== false).map(role => role.role_id));
+        // Buyer is the default account type, not an optional permission.
+        // Seller access is governed by the seller application/verification lifecycle.
         const roleGroups = [
-            { title: "Account", roles: [{ id: "buyer", label: "Buyer" }] },
-            { title: "Commerce", roles: [{ id: "seller", label: "Seller" }, { id: "supplier", label: "Supplier" }, { id: "restaurant", label: "Restaurant" }] },
-            { title: "Operations", roles: [{ id: "delivery_worker", label: "Delivery worker" }, { id: "marketplace_worker", label: "Marketplace worker" }] },
-            { title: "Growth", roles: [{ id: "affiliate", label: "Affiliate" }] }
+            { title: "Business access", roles: [{ id: "supplier", label: "Supplier" }, { id: "restaurant", label: "Restaurant" }] },
+            { title: "Operations access", roles: [{ id: "delivery_worker", label: "Delivery worker" }, { id: "marketplace_worker", label: "Marketplace worker" }] },
+            { title: "Growth access", roles: [{ id: "affiliate", label: "Affiliate" }] }
         ];
 
 
@@ -1465,9 +1466,20 @@
                 <div class="admin-drawer-section">
 
                     <h3>
-                        Role capabilities
+                        Account access
                     </h3>
 
+                    <div class="admin-role-control" style="margin-bottom:12px;">
+                        <span><strong>Buyer account</strong><small style="display:block;color:var(--text-secondary);font-size:9px;margin-top:3px;">Default access for every registered customer. This is not an assignable or removable role.</small></span>
+                        <span class="admin-status-badge">Standard</span>
+                    </div>
+
+                    <div class="admin-role-control" style="margin-bottom:12px;">
+                        <span><strong>Seller access</strong><small style="display:block;color:var(--text-secondary);font-size:9px;margin-top:3px;">${activeRoleIds.has("seller") ? "Seller role is active." : "No active seller role."} Managed through seller applications and verification, not this role inspector.</small></span>
+                        <span class="admin-status-badge">${activeRoleIds.has("seller") ? "Seller" : "Buyer only"}</span>
+                    </div>
+
+                    <h4 style="margin:14px 0 8px;color:var(--text-secondary);font-size:10px;text-transform:uppercase;letter-spacing:.08em;">Additional permissions</h4>
                     <div class="admin-role-controls">
                         ${roleGroups.map(group => `
                             <section class="admin-role-group" style="width:100%;margin:0 0 14px;">
@@ -1789,6 +1801,12 @@
             button.addEventListener("click", async () => {
                 const role = button.dataset.roleId;
                 const enable = button.dataset.roleAction === "assign";
+                if (role === "buyer" || role === "seller") {
+                    alert(role === "buyer"
+                        ? "Buyer is the default account type and cannot be assigned or removed."
+                        : "Seller access is managed through seller applications and verification, not manual role toggles.");
+                    return;
+                }
                 const isAdminRole = role === "admin";
                 const actionLabel = isAdminRole
                     ? (enable ? "grant administrator access" : "revoke administrator access")

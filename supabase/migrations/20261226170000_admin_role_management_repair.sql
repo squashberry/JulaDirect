@@ -112,6 +112,9 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM public.profiles p WHERE p.id = p_user_id) THEN
     RAISE EXCEPTION 'User account not found';
   END IF;
+  IF p_role_id = 'buyer' THEN
+    RAISE EXCEPTION 'Buyer is the default account type and cannot be manually assigned or revoked';
+  END IF;
   IF NOT EXISTS (SELECT 1 FROM public.roles r WHERE r.id = p_role_id) THEN
     RAISE EXCEPTION 'Unknown role: %', p_role_id;
   END IF;
