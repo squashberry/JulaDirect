@@ -115,6 +115,7 @@
     globe: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.4 3.8 5.2 3.8 8.5s-1.2 6.1-3.8 8.5c-2.6-2.4-3.8-5.2-3.8-8.5S9.4 5.9 12 3.5Z"/>',
     share: '<circle cx="6" cy="12" r="2.3"/><circle cx="17.5" cy="6" r="2.3"/><circle cx="17.5" cy="18" r="2.3"/><path d="m8 11 7.5-3.9M8 13l7.5 3.9"/>',
     lock: '<rect x="5" y="10.5" width="14" height="9.5" rx="2.2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/>',
+    megaphone: '<path d="M3 10.5v3a1 1 0 0 0 1 1h2.5l7 4.5V5L6.5 9.5H4a1 1 0 0 0-1 1z"/><path d="M17.5 9a4 4 0 0 1 0 6"/><path d="M7 14.5 8.2 19a1 1 0 0 0 1 .8h1"/>',
     bookmark: '<path d="M7 4.5h10a1 1 0 0 1 1 1V20l-6-3.8L6 20V5.5a1 1 0 0 1 1-1Z"/>'
   };
   PATHS.menu = '<path d="M4 7h16M4 12h16M4 17h10"/>';
@@ -630,7 +631,7 @@
     box.innerHTML = '<button class="jd-act" type="button" id="jd-account-btn" aria-haspopup="true" aria-expanded="false" aria-controls="jd-menu"><span class="jd-avatar" aria-hidden="true">' + JD.esc(name.charAt(0).toUpperCase()) + "</span><span>" + JD.esc(name) + "</span></button>" +
       '<div class="jd-menu" id="jd-menu" hidden><div class="jd-menu__label">My JulaDirect</div>' +
       link("me.html", "user", "My account") + link("orders.html", "package", "Orders &amp; tracking") + link("wishlist.html", "heart", "Wishlist") +
-      link("messages.html", "message", "Messages") + link("saved-searches.html", "bookmark", "Saved searches") +
+      link("messages.html", "message", "Messages") + link("saved-searches.html", "bookmark", "Saved searches") + link("ads/app/", "megaphone", "Advertise") +
       (work ? '<hr><div class="jd-menu__label">Workspaces</div>' + work : "") +
       '<hr><button type="button" id="jd-signout">' + JD.icon("logout", 18) + "Sign out</button></div>";
     const btn = document.getElementById("jd-account-btn");
