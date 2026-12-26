@@ -25,7 +25,8 @@ export async function onRequestGet({ request }) {
   addGroup("OAI-SearchBot");
   addGroup("ChatGPT-User");
   lines.push("User-agent: GPTBot", "Disallow: /", "");
-  lines.push("Sitemap: " + origin + "/sitemap.xml", "");
+  lines.push("Sitemap: " + origin + "/sitemap.xml");
+  lines.push("# AI-readable overview: " + origin + "/llms.txt", "");
   return new Response(lines.join("\n"), {
     headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, max-age=3600" }
   });
