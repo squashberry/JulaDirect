@@ -31,6 +31,7 @@ function content(row: OutboxRow) {
     "order.delivered": { subject: "Your order has been delivered — " + order, heading: "Order delivered", message: "Hi " + name + ", delivery for order " + order + " has been marked complete." },
     "refund.issued": { subject: "Refund issued — " + order, heading: "Your refund has been issued", message: "Hi " + name + ", a refund for order " + order + " has been confirmed." },
     "seller.payout_processed": { subject: "Your JulaDirect payout was processed", heading: "Payout processed", message: "Hi " + name + ", your seller payout has been confirmed." },
+    "security.login": { subject: "New sign-in to your JulaDirect account", heading: "New sign-in detected", message: "Hi " + name + ", your JulaDirect account was just signed in. If this wasn't you, secure your account and contact support." },
     "seller.application_received": { subject: "New seller application — " + esc(p.business_name || ""), heading: "New seller application", message: esc(p.applicant_name || "A user") + " submitted a seller application." },
     "support.new_message": { subject: "New JulaDirect support message", heading: "New support message", message: name + " sent a message to JulaDirect support." }
   };
