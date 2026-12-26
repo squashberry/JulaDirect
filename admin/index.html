@@ -504,36 +504,14 @@
                         </div>
 
 
-                        <select id="userRoleFilter">
-
-                            <option value="all">
-                                All users
-                            </option>
-
-                            <option value="buyer">
-                                Buyer
-                            </option>
-
-                            <option value="seller">
-                                Seller
-                            </option>
-
-                            <option value="delivery_worker">
-                                Delivery Worker
-                            </option>
-
-                            <option value="marketplace_worker">
-                                Marketplace Worker
-                            </option>
-
-                            <option value="admin">
-                                Admin
-                            </option>
-
-                            <option value="banned">
-                                Banned
-                            </option>
-
+                        <select id="userRoleFilter" aria-label="Filter users by role">
+                            <option value="all">All users</option>
+                            <optgroup label="Account"><option value="buyer">Buyer</option></optgroup>
+                            <optgroup label="Commerce"><option value="seller">Seller</option><option value="supplier">Supplier</option><option value="restaurant">Restaurant</option></optgroup>
+                            <optgroup label="Operations"><option value="delivery_worker">Delivery worker</option><option value="marketplace_worker">Marketplace worker</option></optgroup>
+                            <optgroup label="Growth"><option value="affiliate">Affiliate</option></optgroup>
+                            <optgroup label="Platform"><option value="admin">Administrator</option></optgroup>
+                            <option value="banned">Banned users</option>
                         </select>
 
                     </div>
@@ -2140,7 +2118,7 @@
     <script src="../js/admin-embed.js?v=2"></script>
     <script src="../js/admin-charts.js?v=2"></script>
     <script>AdminNav.render(document.getElementById("adminNav"), "overview", "console");</script>
-    <script src="../js/admin.js"></script>
+    <script src="../js/admin.js?v=20261226-role-fix1"></script>
     <script src="../js/admin-affiliate.js"></script>
     <script src="../js/admin-business-trust-growth.js?v=2"></script>
     <script src="../js/admin-center.js?v=2"></script>
