@@ -140,6 +140,7 @@
       if (!rows.length) { setGrid(grid, JD.empty({ icon: "bag", title: "Nothing here yet", text: "Check another tab or browse everything.", actions: '<a class="jd-btn jd-btn--primary" href="explore.html">Browse the marketplace</a>' }), false); return; }
       setGrid(grid, rows.map(JD.productCard).join(""), true);
       JD.syncWishlist(grid); JD.syncCompare();
+      if (tab === "new" && JD.ads) JD.ads.sponsor(grid, { max: 2, first: 3 });
     };
     try { await JD.swr("home:picks:" + tab, t.load, paint); }
     catch (e) { if (my !== tabReq) return; console.warn("[JulaDirect] home picks", e && e.message); setGrid(grid, errorState(e && e.message, "picks"), false); }
@@ -313,5 +314,6 @@
   $("hm-prev").innerHTML = JD.icon("arrowRight", 20); $("hm-next").innerHTML = JD.icon("arrowRight", 20);
   JD.$$(".hm-arrow").forEach(el => { el.innerHTML = JD.icon("arrowRight", 16); });
   if (JD.isPhone()) { JD.takeover.set(null); } else bootBanner();
+  if (JD.ads) JD.ads.slot($("adHome"), { placement: "homepage_banner" });
   loadHeroArt(); loadStats(); loadPicks(); loadBest(); loadRecent(); loadSellers();
 })();

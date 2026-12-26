@@ -291,6 +291,26 @@
     const products = await D.products(true);
     state.edits.clear(); state.selected.clear();
     paintProducts(el, products);
+    loadPromos(products).then(() => { if (el.isConnected && location.hash.indexOf("#/products") === 0) paintProducts(el, products); });
+  }
+  /* Advertising lives on ads.juladirect.com. One RPC tells us which products already have a promotion; if the ads
+     backend is not installed yet the call fails and the plain Promote link is shown instead. */
+  const ADS_URL = "https://ads.juladirect.com";
+  state.promos = state.promos || {};
+  async function loadPromos(products) {
+    try {
+      const ids = products.map(p => p.id); if (!ids.length) return;
+      const { data, error } = await D.client().rpc("ads_product_promotions", { p_product_ids: ids });
+      if (error || !Array.isArray(data)) return;
+      state.promos = {}; data.forEach(r => { if (r && r.product_id && !state.promos[r.product_id]) state.promos[r.product_id] = r; });
+    } catch (e) { /* ads not installed or offline: keep the plain Promote link */ }
+  }
+  function promoCell(p) {
+    const pr = state.promos[p.id];
+    if (pr) return '<a class="sx-btn sx-btn--sm" href="' + ADS_URL + '/app/#/campaigns/' + esc(pr.campaign_id) + '" title="This product already has a promotion. Open it to see how it is doing.">View promotion</a> ';
+    if (p.status === "rejected") return "";
+    const ret = encodeURIComponent(location.origin + "/supplier/#/products");
+    return '<a class="sx-btn sx-btn--sm" href="' + ADS_URL + '/app/#/new?product=' + esc(p.id) + '&return_to=' + ret + '" title="' + (p.status === "approved" ? "Run a paid promotion for this product" : "You can set up the promotion now. It only starts once this product is approved.") + '">Promote</a> ';
   }
   function paintProducts(el, products) {
     const counts = {}; Object.keys(PGROUP).forEach(k => { counts[k] = products.filter(PGROUP[k]).length; });
@@ -300,7 +320,7 @@
       '<div class="sx-toolbar" id="sxBulk" style="display:none"><span style="font-weight:700" id="sxBulkCount"></span><button class="sx-btn sx-btn--sm" data-bulk="stock" type="button">Set stock…</button><button class="sx-btn sx-btn--sm" data-bulk="addstock" type="button">Add stock…</button><button class="sx-btn sx-btn--sm" data-bulk="price" type="button">Change price %…</button></div>' +
       '<section class="sx-card"><div class="sx-table-wrap">' + (rows.length ? '<table class="sx-table" data-kind="products"><thead><tr><th style="width:36px"><input type="checkbox" id="sxSelAll" aria-label="Select all"></th><th>Product</th><th>Status</th><th class="r">Price (D)</th><th>Stock</th><th class="r">Sold</th><th class="r">Views</th><th></th></tr></thead><tbody>' +
         rows.map(p => { const e = state.edits.get(p.id) || {}, st = PSTAT[p.status] || ["", label(p.status)]; return '<tr data-pid="' + esc(p.id) + '"><td><input type="checkbox" data-sel="' + esc(p.id) + '" ' + (state.selected.has(p.id) ? "checked" : "") + ' aria-label="Select ' + esc(p.title) + '"></td><td><div class="sx-cell">' + thumb(p.main_image, p.title) + "<div><b>" + esc(p.title) + "</b><small>" + esc(p.category_id || "") + "</small></div></div>" +
-          (p.status === "rejected" && p.rejection_reason ? '<small style="color:var(--sx-bad);display:block;margin-top:4px">Rejected: ' + esc(p.rejection_reason) + "</small>" : "") + '</td><td><span class="sx-pill sx-pill--' + st[0] + '">' + esc(st[1]) + '</span></td><td class="r"><input class="sx-price sx-num ' + (e.price != null ? "sx-dirty" : "") + '" type="number" min="0" step="any" inputmode="decimal" data-price="' + esc(p.id) + '" value="' + esc(e.price != null ? e.price : p.price) + '" aria-label="Price"></td><td><div class="sx-step"><button type="button" data-dec="' + esc(p.id) + '" aria-label="Decrease stock">−</button><input class="sx-num ' + (e.stock != null ? "sx-dirty" : "") + '" type="number" min="0" step="1" inputmode="numeric" data-stock="' + esc(p.id) + '" value="' + esc(e.stock != null ? e.stock : p.stock) + '" aria-label="Stock"><button type="button" data-inc="' + esc(p.id) + '" aria-label="Increase stock">+</button></div></td><td class="r sx-num">' + num(p.sales_count) + '</td><td class="r sx-num">' + num(p.views_count) + '</td><td class="r"><a class="sx-btn sx-btn--sm" href="#/add?id=' + esc(p.id) + '">Edit</a></td></tr>'; }).join("") + "</tbody></table>"
+          (p.status === "rejected" && p.rejection_reason ? '<small style="color:var(--sx-bad);display:block;margin-top:4px">Rejected: ' + esc(p.rejection_reason) + "</small>" : "") + '</td><td><span class="sx-pill sx-pill--' + st[0] + '">' + esc(st[1]) + '</span></td><td class="r"><input class="sx-price sx-num ' + (e.price != null ? "sx-dirty" : "") + '" type="number" min="0" step="any" inputmode="decimal" data-price="' + esc(p.id) + '" value="' + esc(e.price != null ? e.price : p.price) + '" aria-label="Price"></td><td><div class="sx-step"><button type="button" data-dec="' + esc(p.id) + '" aria-label="Decrease stock">−</button><input class="sx-num ' + (e.stock != null ? "sx-dirty" : "") + '" type="number" min="0" step="1" inputmode="numeric" data-stock="' + esc(p.id) + '" value="' + esc(e.stock != null ? e.stock : p.stock) + '" aria-label="Stock"><button type="button" data-inc="' + esc(p.id) + '" aria-label="Increase stock">+</button></div></td><td class="r sx-num">' + num(p.sales_count) + '</td><td class="r sx-num">' + num(p.views_count) + '</td><td class="r">' + promoCell(p) + '<a class="sx-btn sx-btn--sm" href="#/add?id=' + esc(p.id) + '">Edit</a></td></tr>'; }).join("") + "</tbody></table>"
         : empty(products.length ? "No products match" : "No products yet", products.length ? "Try another filter." : "Add your first product to start selling.", products.length ? "" : '<p><a class="sx-btn sx-btn--primary" href="#/add">Add product</a></p>')) + "</div></section>" +
       '<div class="sx-savebar" id="sxSaveBar"><span id="sxSaveText"></span><button class="sx-btn sx-btn--sm" id="sxDiscard" type="button">Discard</button><button class="sx-btn sx-btn--primary sx-btn--sm" id="sxSave" type="button">Save changes</button></div>';
     hydrate(el); refreshSaveBar(); refreshBulk();

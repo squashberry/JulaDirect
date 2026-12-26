@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Advertiser dashboard | JulaDirect Ads</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/ads.css?v=1">
+</head>
+<body>
+<div class="shell" id="shell" hidden>
+  <aside class="side" aria-label="Advertiser menu">
+    <a class="brand" href="/"><img src="/assets/logo.png" alt="JulaDirect"><b>Ads</b></a>
+    <a class="nav" href="#/overview" data-r="overview" id="nOv"></a>
+    <a class="nav" href="#/campaigns" data-r="campaigns" id="nCa"></a>
+    <a class="nav" href="#/new" data-r="new" id="nNe"></a>
+    <a class="nav" href="#/billing" data-r="billing" id="nBi"></a>
+    <a class="nav" href="#/guidelines" data-r="guidelines" id="nGu"></a>
+    <a class="nav" href="#/settings" data-r="settings" id="nSe"></a>
+    <div class="side__f"><a class="nav" href="https://juladirect.com/" id="nBk"></a><button class="btn btn--ghost" id="out" type="button" style="justify-content:flex-start"></button></div>
+  </aside>
+  <div class="main">
+    <header class="bar"><h1 id="pageT">Overview</h1><div class="bar__r"><span class="small muted" id="who"></span><a class="btn btn--primary btn--sm" href="#/new" id="barNew">Create campaign</a></div></header>
+    <main class="view" id="view" tabindex="-1" aria-live="polite"></main>
+  </div>
+  <nav class="bnav" aria-label="Advertiser menu" id="bnav"></nav>
+</div>
+<div id="boot" style="display:grid;place-items:center;min-height:100vh"><span class="spin" role="status" aria-label="Loading"></span></div>
+<script src="/js/config.js"></script>
+<script src="/js/jd-sso-storage.js"></script>
+<script src="/js/ads-core.js"></script>
+<script src="/js/ads-app.js"></script>
+<script src="/js/ads-views.js"></script>
+<script src="/js/ads-wizard.js"></script>
+</body>
+</html>

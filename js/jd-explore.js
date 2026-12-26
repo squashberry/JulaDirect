@@ -149,8 +149,10 @@
     return output.join("");
   }
 
+  let adCat = "";
   async function load() {
     const my = ++reqId; heading();
+    if (JD.ads) { if (state.category && state.category !== "All" && !state.visual) { if (adCat !== state.category) { adCat = state.category; JD.ads.slot($("adCat"), { placement: "category_banner", scope: state.category, max: 3 }); } } else { adCat = ""; JD.ads.clear($("adCat")); } }
     $("ex-sort").value = state.sort; $("jd-count").textContent = "Searching…";
     setGrid(JD.skeletonCards(8), true); $("jd-pagination").innerHTML = "";
     const snap = Object.assign({}, state);
@@ -164,6 +166,7 @@
       if (!res.rows.length) { setGrid(emptyState(), false); $("jd-pagination").innerHTML = ""; return; }
       setGrid(res.rows.map(JD.productCard).join(""), true);
       pagination(res); JD.syncWishlist($("productGrid")); JD.syncCompare();
+      if (JD.ads && Number(res.page || snap.page || 1) <= 1 && !state.visual) JD.ads.sponsor($("productGrid"), { max: 4 });
     };
     try {
       if (snap.visual) {

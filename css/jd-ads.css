@@ -1,0 +1,17 @@
+/* JulaDirect Ads: marketplace slots. Ads are always labelled Sponsored. */
+.jda-home,.jda-cat{margin:14px 0 4px}.jda-home[hidden],.jda-cat[hidden]{display:none}
+.jda-banner{position:relative;border-radius:16px;overflow:hidden;background:var(--jd-soft,#f4f7fd);border:1px solid var(--jd-line,#e1e8f5)}
+.jda-track{position:relative;aspect-ratio:16/5}
+.jda-slide{position:absolute;inset:0;display:block;opacity:0;visibility:hidden;transition:opacity .35s}
+.jda-slide.is-on{opacity:1;visibility:visible;z-index:1}
+.jda-slide img{width:100%;height:100%;object-fit:cover;display:block}
+.jda-tag,.jda-spbadge{position:absolute;z-index:3;top:8px;left:8px;background:rgba(255,255,255,.95);color:#41527a;font:700 11px/1 var(--jd-font,system-ui,sans-serif);padding:4px 8px;border-radius:6px;box-shadow:0 1px 3px rgba(10,26,63,.18);pointer-events:none}
+.jda-ctl{position:absolute;z-index:3;right:10px;bottom:10px;display:flex;gap:6px}
+.jda-nav{width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.92);color:#0a1a3f;cursor:pointer;display:grid;place-items:center;box-shadow:0 1px 4px rgba(10,26,63,.25)}
+.jda-nav:hover{background:#fff}.jda-nav svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.jda-dots{position:absolute;z-index:3;left:12px;bottom:12px;display:flex;gap:6px}.jda-dots i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.6)}.jda-dots i.is-on{background:#fff;box-shadow:0 0 0 1px rgba(10,26,63,.3)}
+@media(max-width:700px){.jda-track{aspect-ratio:4/3}.jda-banner{border-radius:12px}.jda-nav{width:40px;height:40px}}
+@media(prefers-reduced-motion:reduce){.jda-slide{transition:none}}
+.jd-pcard.jda-sp{position:relative;outline:1px solid var(--jd-blue-200,#b9d0ff);outline-offset:-1px}
+.jd-pcard.jda-sp .jda-spbadge{top:8px;left:8px}
+html.dark .jda-tag,html.dark .jda-spbadge{background:rgba(15,23,42,.92);color:#cbd5e1}

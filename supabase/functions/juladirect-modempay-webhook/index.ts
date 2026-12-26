@@ -105,6 +105,9 @@ Deno.serve(async (req: Request) => {
     if ((eventType.startsWith("charge.") || eventType.startsWith("payment.")) && payload?.metadata?.gift_order_id) {
       // Gift card purchases are verified and issued by their own transactional function.
       result = await rpc("gift_process_payment", { p_event_id: eventId, p_event_type: eventType, p_payload: payload });
+    } else if ((eventType.startsWith("charge.") || eventType.startsWith("payment.")) && payload?.metadata?.ads_payment_id) {
+      // JulaDirect Ads campaign payments are verified and activated by their own transactional function.
+      result = await rpc("ads_process_payment", { p_event_id: eventId, p_event_type: eventType, p_payload: payload });
     } else if (eventType.startsWith("charge.") || eventType.startsWith("payment.")) {
       result = await rpc("juladirect_process_modempay_charge",
         { p_event_id: eventId, p_event_type: eventType, p_payload: payload });

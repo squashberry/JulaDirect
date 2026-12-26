@@ -81,6 +81,7 @@
       { k: "business-growth", t: "Growth tools", i: "chart", page: "business-growth" },
       { k: "websites", t: "Business websites", i: "globe", page: "websites" },
       { k: "hosting", t: "Website hosting", i: "globe", href: "hosting.html" },
+      { k: "ads", t: "Advertising", i: "mega", href: "ads.html" },
       { k: "affiliates", t: "Affiliate programme", i: "link", href: "affiliates.html" }
     ] },
     { t: "System", items: [

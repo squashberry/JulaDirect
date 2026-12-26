@@ -256,6 +256,52 @@
   const opts = (list, cur) => list.map(o => '<option value="' + esc(o[0]) + '"' + (o[0] === cur ? " selected" : "") + ">" + esc(o[1]) + "</option>").join("");
   const FEE = 5;
 
+  /* ---- Optional promotion (ads.juladirect.com). Never required, never blocks a listing. ---- */
+  const ADS_URL = "https://ads.juladirect.com";
+  function adsLink(pid, choice) {
+    const q = new URLSearchParams({ product: pid, return_to: location.origin + "/supplier/#/products" });
+    if (choice && choice.placement) { q.set("placement", choice.placement); if (choice.duration) q.set("duration", String(choice.duration)); }
+    return ADS_URL + "/app/#/new?" + q.toString();
+  }
+  function mountPromo(host) {
+    let st = { placement: "", duration: 0, plans: [] };
+    const api = { choice: () => (st.placement ? { placement: st.placement, duration: st.duration } : null) };
+    (async () => {
+      try {
+        const c = client();
+        const [pl, pr] = await Promise.all([
+          c.from("ads_placements").select("id,name,description,needs_product,allows_external,needs_creative,sort_order").order("sort_order"),
+          c.from("ads_placement_prices").select("placement_id,duration_days,price").eq("is_active", true).order("duration_days")
+        ]);
+        if (pl.error || pr.error || !pl.data || !pr.data) return;
+        st.plans = pl.data.filter(x => pr.data.some(r => r.placement_id === x.id && Number(r.price) > 0)).map(x => Object.assign({}, x, { prices: pr.data.filter(r => r.placement_id === x.id && Number(r.price) > 0) }));
+        if (!st.plans.length) return;   /* promotions are not priced yet: show nothing rather than a dead option */
+        paint();
+      } catch (e) { /* ads backend not available: the listing form works exactly as before */ }
+    })();
+    function total() { const pl = st.plans.find(x => x.id === st.placement); const r = pl && pl.prices.find(x => x.duration_days === st.duration); return r ? Number(r.price) : 0; }
+    function paint() {
+      const pl = st.plans.find(x => x.id === st.placement);
+      host.innerHTML = '<details class="sx-promo"' + (st.placement ? " open" : "") + '><summary><b>Promote this product</b> <span class="sx-hint" style="margin:0">Optional, costs extra</span></summary>' +
+        '<p class="sx-hint">Promotion is separate from your listing. Your product is published for free after review either way, and you can promote it later from your product list.</p>' +
+        '<label class="sx-promo__opt"><input type="radio" name="apPromoPick" value="" ' + (st.placement ? "" : "checked") + '> Continue without promotion</label>' +
+        st.plans.map(x => '<label class="sx-promo__opt"><input type="radio" name="apPromoPick" value="' + esc(x.id) + '" ' + (x.id === st.placement ? "checked" : "") + '> <span><b>' + esc(x.name) + '</b>' + (x.description ? '<small style="display:block">' + esc(x.description) + "</small>" : "") + "</span></label>").join("") +
+        (pl ? '<div class="sm-two" style="margin-top:10px"><label class="sx-field"><span>Duration</span><select class="sx-select" id="apPromoDur">' + pl.prices.map(r => '<option value="' + r.duration_days + '"' + (r.duration_days === st.duration ? " selected" : "") + ">" + r.duration_days + " days</option>").join("") + '</select></label><div><span class="sx-hint" style="margin:0">Estimated total</span><div style="font-weight:800;font-size:18px">D ' + Number(total()).toLocaleString() + '</div></div></div>' +
+          '<p class="sx-hint">Nothing is charged here. After you submit, you will review the campaign and pay on JulaDirect Ads. Promotion does not guarantee a number of views or sales.</p>' : "") + "</details>";
+      host.querySelectorAll("input[name=apPromoPick]").forEach(r => r.addEventListener("change", () => { st.placement = r.value; const pl2 = st.plans.find(x => x.id === st.placement); st.duration = pl2 ? pl2.prices[0].duration_days : 0; paint(); }));
+      const d = host.querySelector("#apPromoDur"); if (d) d.addEventListener("change", () => { st.duration = +d.value; paint(); });
+    }
+    return api;
+  }
+  function showSubmitted(el, pid, title, img, choice) {
+    el.innerHTML = '<section class="sx-card" style="max-width:560px;margin:24px auto"><div class="sx-card__body" style="text-align:center;padding:28px 20px">' +
+      (img ? '<img src="' + esc(img) + '" alt="" style="width:96px;height:96px;object-fit:cover;border-radius:12px;margin-bottom:12px">' : "") +
+      '<h2 style="margin:0 0 6px">Submitted for review</h2><p class="sx-hint" style="margin:0 0 4px"><b>' + esc(title) + '</b> goes live once our team approves it.</p>' +
+      '<p class="sx-hint" style="margin:0 0 18px">' + (choice ? "You picked a promotion option. Continue to set it up on JulaDirect Ads. An ad only starts after the product is approved." : "Want more people to see it? You can promote it now or any time later.") + '</p>' +
+      '<div class="sm-actions" style="justify-content:center;flex-wrap:wrap"><a class="sx-btn sx-btn--primary" href="' + esc(adsLink(pid, choice)) + '">Promote product</a>' +
+      '<a class="sx-btn" href="../product.html?id=' + esc(pid) + '" target="_blank" rel="noopener">View product</a><a class="sx-btn" href="#/products">Return to products</a></div></div></section>';
+  }
+
   SX.register("add", "Add product", async function (el) {
     const qs0 = new URLSearchParams(location.hash.split("?")[1] || ""), copyId = qs0.get("copy"), id = qs0.get("id") || copyId;
     let p = null;
@@ -280,7 +326,7 @@
       '<section id="apVoice"></section><section class="sx-card"><div class="sx-card__body" id="apAttrs"></div></section></div>' +
       '<aside class="sm-stack" style="max-width:none"><section class="sx-card"><div class="sx-card__head"><h2>Photos</h2><span class="sx-hint" style="margin:0">Up to 8 · first is the cover</span></div><div class="sx-card__body"><div class="sm-photos" id="apPhotos"></div><input type="file" id="apFile" accept="image/jpeg,image/png,image/webp,image/gif" multiple class="sx-sr"></div></section>' +
       '<section class="sx-card"><div class="sx-card__body"><dl class="sx-kv" style="grid-template-columns:1fr auto"><dt>Price</dt><dd id="apPv">—</dd><dt>Est. fee (' + FEE + '%)</dt><dd id="apFee">—</dd><dt>You receive</dt><dd id="apNet"><b>—</b></dd></dl><p class="sx-hint">Estimate only. New listings and price changes are reviewed before buyers see them.</p>' +
-      '<div class="sm-actions"><button class="sx-btn sx-btn--primary" type="submit" id="apSave">' + (p.id ? "Save changes" : "Submit for review") + '</button>' +
+      '<div id="apPromo"></div>' + '<div class="sm-actions"><button class="sx-btn sx-btn--primary" type="submit" id="apSave">' + (p.id ? "Save changes" : "Submit for review") + '</button>' +
       (p.id ? '<button class="sx-btn sx-btn--danger" type="button" id="apDelete">Delete listing</button>' : "") +
       '<a class="sx-btn" href="#/products">Cancel</a></div></div></section></aside></form>';
     const paintPhotos = () => {
@@ -288,6 +334,7 @@
         (photos.length < 8 ? '<label class="sm-ph sm-ph--add" for="apFile"><span>+</span>Add photo</label>' : "");
     };
     paintPhotos();
+    const promo = p.id ? null : mountPromo($("#apPromo"));
     $("#apPhotos").onclick = ev => { const b = ev.target.closest("[data-ph]"); if (!b) return; const i = +b.getAttribute("data-i"); if (b.getAttribute("data-ph") === "del") photos.splice(i, 1); else photos.unshift(photos.splice(i, 1)[0]); paintPhotos(); };
     $("#apFile").onchange = ev => {
       for (const f of Array.from(ev.target.files)) {
@@ -345,7 +392,9 @@
         if (urls.length > 1) { const { error } = await client().from("product_images").insert(urls.slice(1).map((image_url, i) => ({ product_id: pid, image_url, sort_order: i + 1 }))); if (error) throw new Error("Saved, but the extra photos could not be attached: " + error.message); }
         let vmsg = "";
         if (window.SXVoice) { const vr = await window.SXVoice.save(pid); if (vr.failed.length) vmsg = " But the " + vr.failed.join(" / ") + " voice note could not be sent. Open the product and try again."; }
-        D.invalidate(); toast((p.id ? "Product updated" : "Submitted for review. It goes live once approved.") + vmsg, vmsg ? "bad" : "good"); location.hash = "#/products";
+        D.invalidate();
+        if (!p.id) { toast(vmsg ? "Submitted for review." + vmsg : "Submitted for review.", vmsg ? "bad" : "good"); return void showSubmitted(el, pid, title, urls[0], promo && promo.choice()); }
+        toast("Product updated" + vmsg, vmsg ? "bad" : "good"); location.hash = "#/products";
       } catch (err) {
         const m = errMsg(err); toast(/seller or supplier|row-level security/i.test(m) ? "Your account isn't enabled to sell yet. Complete seller verification first." : m, "bad");
         btn.disabled = false; btn.textContent = label;

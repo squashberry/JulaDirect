@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sign in to JulaDirect Ads</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1451e6">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/ads.css?v=1">
+</head>
+<body>
+<header class="top"><div class="wrap top__in"><a class="brand" href="/"><img src="/assets/logo.png" alt="JulaDirect"><b>Ads</b></a><div class="top__r"><a class="btn btn--ghost" href="/">Back to JulaDirect Ads</a></div></div></header>
+<main class="auth"><div class="card auth__card">
+  <h1 id="ttl">Sign in</h1>
+  <p class="muted">Use your JulaDirect account. If you already sell on JulaDirect, you are ready to advertise.</p>
+  <div class="tabs" role="tablist" aria-label="Sign in or create account">
+    <button type="button" role="tab" id="tabIn" aria-selected="true">Sign in</button>
+    <button type="button" role="tab" id="tabUp" aria-selected="false">Create account</button>
+  </div>
+  <button type="button" class="btn btn--block" id="google"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23 12.3c0-.8-.1-1.5-.2-2.2H12v4.2h6.2a5.3 5.3 0 01-2.3 3.5v2.9h3.7c2.2-2 3.4-5 3.4-8.4z"/><path fill="#34A853" d="M12 24c3.1 0 5.7-1 7.6-2.8l-3.7-2.9c-1 .7-2.3 1.1-3.9 1.1-3 0-5.5-2-6.4-4.7H1.8v3A12 12 0 0012 24z"/><path fill="#FBBC05" d="M5.6 14.7a7.2 7.2 0 010-4.6v-3H1.8a12 12 0 000 10.6z"/><path fill="#EA4335" d="M12 4.8c1.7 0 3.2.6 4.4 1.7l3.3-3.3A12 12 0 001.8 7.1l3.8 3c.9-2.7 3.4-4.7 6.4-4.7z"/></svg>Continue with Google</button>
+  <div class="or">or use email</div>
+  <form id="f" novalidate>
+    <div class="field" id="nameF" hidden><label for="nm">Your name</label><input class="input" id="nm" autocomplete="name" maxlength="120"></div>
+    <div class="field"><label for="em">Email</label><input class="input" id="em" type="email" autocomplete="email" inputmode="email" required></div>
+    <div class="field"><label for="pw">Password</label><input class="input" id="pw" type="password" autocomplete="current-password" minlength="8" required><span class="hint" id="pwH" hidden>At least 8 characters.</span></div>
+    <p class="err" id="e" role="alert" hidden></p>
+    <p class="note note--good" id="ok" role="status" hidden></p>
+    <button class="btn btn--primary btn--block btn--lg" id="go" type="submit">Sign in</button>
+  </form>
+  <p class="small muted" style="margin-top:14px;text-align:center"><a href="https://juladirect.com/forgot-password.html">Forgot your password?</a></p>
+</div></main>
+<script src="/js/config.js"></script>
+<script src="/js/jd-sso-storage.js"></script>
+<script src="/js/ads-core.js"></script>
+<script src="/js/ads-login.js"></script>
+</body>
+</html>

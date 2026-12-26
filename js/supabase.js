@@ -23,6 +23,16 @@
         document.head.appendChild(script);
     }
 
+    // Shared sign-in with ads.juladirect.com (cookie mirror of the session, production hosts only).
+    if (!window.JDSessionStorage && !document.querySelector("script[data-jd-sso]")) {
+        const sso = document.createElement("script");
+        const base = document.currentScript?.src || new URL("js/supabase.js", window.location.href).href;
+        sso.src = new URL("jd-sso-storage.js", base).href;
+        sso.async = false;
+        sso.dataset.jdSso = "true";
+        document.head.appendChild(sso);
+    }
+
     if (!window.__gambasketOfflineHandlingReady) {
         window.gambasketGoOffline = () => {
             if (window.GamBasketNetwork) {
@@ -126,16 +136,20 @@
 
         if (!supabaseClient && window.supabase && typeof window.supabase.createClient === "function") {
             try {
+                // Wait briefly for the shared-session adapter so the first read sees the shared cookie.
+                for (let waited = 0; !window.JDSessionStorage && waited < 1500; waited += 50) {
+                    await new Promise(r => setTimeout(r, 50));
+                }
+                const authOptions = {
+                    persistSession: true,
+                    autoRefreshToken: true,
+                    detectSessionInUrl: true
+                };
+                if (window.JDSessionStorage) authOptions.storage = window.JDSessionStorage;
                 supabaseClient = window.supabase.createClient(
                     config.SUPABASE_URL,
                     clientKey,
-                    {
-                        auth: {
-                            persistSession: true,
-                            autoRefreshToken: true,
-                            detectSessionInUrl: true
-                        }
-                    }
+                    { auth: authOptions }
                 );
             } catch (err) {
                 console.warn("[JulaDirect] Supabase Client Initialization Error:", err.message);
