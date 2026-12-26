@@ -2623,6 +2623,10 @@
                                 <span>Vehicle: ${escapeHtml(item.vehicle_type || "Not supplied")} · Plate: ${escapeHtml(item.plate_number || "Not supplied")}</span>
                                 <span>Experience: ${escapeHtml(item.experience_notes || "Not supplied")}</span>
                                 <span>Identity document: ${item.identity_document_path ? "Submitted" : "Missing"} · Selfie: ${item.selfie_path ? "Submitted" : "Missing"}</span>
+                                <div class="admin-list-actions">
+                                    ${item.identity_document_path ? `<button class="admin-small-button" type="button" data-worker-document="${escapeHtml(item.identity_document_path)}">View ID</button>` : ""}
+                                    ${item.selfie_path ? `<button class="admin-small-button" type="button" data-worker-document="${escapeHtml(item.selfie_path)}">View selfie</button>` : ""}
+                                </div>
                                 ${item.review_notes ? `<span>Review note: ${escapeHtml(item.review_notes)}</span>` : ""}
                             </div>
                             <div class="admin-list-actions">
@@ -2634,6 +2638,31 @@
                 .join("");
 
 
+        $("[data-worker-document]").forEach(button => {
+            button.addEventListener("click", async () => {
+                const path = button.dataset.workerDocument;
+                if (!path || path.startsWith("/") || path.includes("..")) {
+                    alert("Invalid private document reference.");
+                    return;
+                }
+                button.disabled = true;
+                try {
+                    const client = await getAdminClient();
+                    const { data, error } = await client.storage.from("verification-documents").createSignedUrl(path, 300);
+                    if (error) throw error;
+                    if (!data?.signedUrl) throw new Error("A secure document link could not be created.");
+                    const link = document.createElement("a");
+                    link.href = data.signedUrl;
+                    link.target = "_blank";
+                    link.rel = "noopener noreferrer";
+                    link.click();
+                } catch (error) {
+                    alert("Could not open the private document: " + (error.message || "Access denied"));
+                } finally {
+                    button.disabled = false;
+                }
+            });
+        });
         $("[data-review-worker]").forEach(button => {
             button.addEventListener("click", async () => {
                 const item = workers.find(row => String(row.id) === String(button.dataset.reviewWorker));
