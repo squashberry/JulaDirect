@@ -108,5 +108,5 @@
         main.insertAdjacentHTML("beforeend", '<section class="admin-section" data-section="business-trust"><div class="admin-page-heading"><div><div class="admin-heading-label">TRUST &amp; SAFETY</div><h1>Trust &amp; Safety</h1><p>Verification, reports, disputes, and account actions are server-authorized and audited.</p></div></div><p class="business-admin-notice" role="status"></p><div id="businessTrustContent" class="admin-grid"></div></section><section class="admin-section" data-section="business-growth"><div class="admin-page-heading"><div><div class="admin-heading-label">GROWTH</div><h1>Growth tools</h1><p>Featured products, campaigns, seller promotions, and targeted notifications.</p></div></div><p class="business-admin-notice" role="status"></p><div id="businessGrowthContent" class="admin-grid"></div></section>');
         window.AdminBusiness = { "business-trust": loadTrust, "business-growth": loadGrowth };
     }
-    document.addEventListener("DOMContentLoaded", setup);
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", setup, { once: true }); else setup();
 })();
