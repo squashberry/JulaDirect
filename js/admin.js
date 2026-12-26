@@ -1314,8 +1314,7 @@
             { title: "Account", roles: [{ id: "buyer", label: "Buyer" }] },
             { title: "Commerce", roles: [{ id: "seller", label: "Seller" }, { id: "supplier", label: "Supplier" }, { id: "restaurant", label: "Restaurant" }] },
             { title: "Operations", roles: [{ id: "delivery_worker", label: "Delivery worker" }, { id: "marketplace_worker", label: "Marketplace worker" }] },
-            { title: "Growth", roles: [{ id: "affiliate", label: "Affiliate" }] },
-            { title: "Platform", roles: [{ id: "admin", label: "Administrator" }] }
+            { title: "Growth", roles: [{ id: "affiliate", label: "Affiliate" }] }
         ];
 
 
@@ -1471,20 +1470,31 @@
 
                     <div class="admin-role-controls">
                         ${roleGroups.map(group => `
-                            <section class="admin-role-group" style="width:100%;margin:0 0 12px;">
+                            <section class="admin-role-group" style="width:100%;margin:0 0 14px;">
                                 <h4 style="margin:0 0 7px;color:var(--text-secondary);font-size:9px;text-transform:uppercase;letter-spacing:.08em;">${escapeHtml(group.title)}</h4>
                                 ${group.roles.map(item => {
                                     const active = activeRoleIds.has(item.id);
                                     return `
                                         <div class="admin-role-control">
-                                            <span>${escapeHtml(item.label)}</span>
-                                            <button class="${active ? "active" : ""}" data-toggle-role="${escapeHtml(item.id)}" type="button" aria-pressed="${active ? "true" : "false"}">${active ? "Disable" : "Enable"}</button>
+                                            <span>${escapeHtml(item.label)} <small style="display:block;color:var(--text-secondary);font-size:9px;margin-top:3px;">${active ? "Currently assigned" : "Not assigned"}</small></span>
+                                            <button class="${active ? "admin-small-button red" : "admin-small-button"}" data-role-action="${active ? "remove" : "assign"}" data-role-id="${escapeHtml(item.id)}" type="button">${active ? "Remove role" : "Assign role"}</button>
                                         </div>
                                     `;
                                 }).join("")}
                             </section>
                         `).join("")}
                     </div>
+
+                    <section class="admin-role-group admin-admin-access" style="width:100%;margin-top:18px;padding:13px;border:1px solid var(--border,#ddd);border-radius:10px;">
+                        <h4 style="margin:0 0 5px;font-size:11px;">Administrator access</h4>
+                        <p style="margin:0 0 10px;color:var(--text-secondary);font-size:10px;line-height:1.5;">Platform-wide control of users, settings, payments and marketplace operations. Only grant this access to trusted administrators.</p>
+                        <div class="admin-role-control">
+                            <span><strong>Administrator</strong><small style="display:block;color:var(--text-secondary);font-size:9px;margin-top:3px;">${activeRoleIds.has("admin") ? "Administrator access is assigned" : "No administrator access"}</small></span>
+                            ${activeRoleIds.has("admin")
+                                ? '<button class="admin-small-button red" data-role-action="remove" data-role-id="admin" type="button">Revoke admin access</button>'
+                                : '<button class="admin-small-button" data-role-action="assign" data-role-id="admin" type="button">Grant admin access</button>'}
+                        </div>
+                    </section>
 
                 </div>
 
@@ -1775,13 +1785,23 @@
             `;
 
 
-        $$("[data-toggle-role]").forEach(button => {
+        $("[data-role-action]").forEach(button => {
             button.addEventListener("click", async () => {
-                const role = button.dataset.toggleRole;
-                const currentlyActive = activeRoleIds.has(role);
+                const role = button.dataset.roleId;
+                const enable = button.dataset.roleAction === "assign";
+                const isAdminRole = role === "admin";
+                const actionLabel = isAdminRole
+                    ? (enable ? "grant administrator access" : "revoke administrator access")
+                    : (enable ? "assign this role" : "remove this role");
+                const warning = isAdminRole
+                    ? "\\n\\nAdministrator access gives this account platform-wide privileges."
+                    : role === "seller" && enable
+                        ? "\\n\\nThis creates/reactivates a seller profile in pending verification status. It does not approve the seller."
+                        : "";
+                if (!window.confirm(`Are you sure you want to ${actionLabel} for ${name}?${warning}`)) return;
                 button.disabled = true;
                 try {
-                    const result = await rpc("admin_set_user_role", { p_user_id: profile.id, p_role_id: role, p_enabled: !currentlyActive });
+                    const result = await rpc("admin_set_user_role", { p_user_id: profile.id, p_role_id: role, p_enabled: enable });
                     if (result === false) throw new Error("The role change was not confirmed by the server.");
                     await refreshUserDrawer(profile.id);
                     await loadUsers();
