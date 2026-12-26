@@ -20,7 +20,7 @@ The function also uses Supabase-provided `SUPABASE_URL` and `SUPABASE_SERVICE_RO
 
 ## Dispatch
 
-Deploy `supabase/functions/juladirect-email-dispatch`. Invoke it with POST, a valid Supabase JWT (the function keeps JWT verification enabled), and the header `x-juladirect-cron-secret`. Schedule it every minute using Supabase Scheduled Functions or an external scheduler. It claims at most 25 due rows per run.
+Deploy `supabase/functions/juladirect-email-dispatch`. It authenticates scheduled POST requests with the high-entropy `x-juladirect-cron-secret` header; JWT verification is disabled only for this endpoint because the function performs its own secret check. Store the same secret in Supabase Edge Function Secrets and Supabase Vault. Schedule it every minute with pg_cron/pg_net. It claims at most 25 due rows per run.
 
 ## Events currently queued
 
