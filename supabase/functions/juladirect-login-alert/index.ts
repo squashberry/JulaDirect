@@ -1,14 +1,26 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
 const env = (name: string) => Deno.env.get(name) || "";
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "https://juladirect.com",
-  "Access-Control-Allow-Headers": "authorization, apikey, x-client-info, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Vary": "Origin"
-};
-const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+function corsHeaders(req: Request) {
+  const origin = req.headers.get("Origin") || "";
+  let allowedOrigin = "";
+  try {
+    const host = new URL(origin).hostname.toLowerCase();
+    if (
+      host === "juladirect.com" || host.endsWith(".juladirect.com") ||
+      host === "juladirect.pages.dev" || host.endsWith(".juladirect.pages.dev") ||
+      host === "localhost" || host === "127.0.0.1"
+    ) allowedOrigin = origin;
+  } catch { /* non-browser invocation */ }
+  return {
+    ...(allowedOrigin ? { "Access-Control-Allow-Origin": allowedOrigin } : {}),
+    "Access-Control-Allow-Headers": "authorization, apikey, x-client-info, content-type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Vary": "Origin"
+  };
+}
+const json = (req: Request, body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...corsHeaders(req), "Content-Type": "application/json" } });
 
 function decodeClaims(token: string): Record<string, unknown> {
   const part = token.split(".")[1];
@@ -18,25 +30,25 @@ function decodeClaims(token: string): Record<string, unknown> {
 }
 
 Deno.serve(async (req: Request) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
-  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders(req) });
+  if (req.method !== "POST") return json(req, { error: "Method not allowed" }, 405);
 
   try {
     const serviceKey = env("SUPABASE_SERVICE_ROLE_KEY");
     const supabaseUrl = env("SUPABASE_URL").replace(/\/$/, "");
     const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
-    if (!serviceKey || !supabaseUrl || !token) return json({ error: "Authentication required" }, 401);
+    if (!serviceKey || !supabaseUrl || !token) return json(req, { error: "Authentication required" }, 401);
 
     const authResponse = await fetch(supabaseUrl + "/auth/v1/user", {
       headers: { apikey: serviceKey, Authorization: "Bearer " + token }
     });
-    if (!authResponse.ok) return json({ error: "Invalid session" }, 401);
+    if (!authResponse.ok) return json(req, { error: "Invalid session" }, 401);
     const user = await authResponse.json();
-    if (!user?.id || !user?.email) return json({ error: "Verified email account required" }, 400);
+    if (!user?.id || !user?.email) return json(req, { error: "Verified email account required" }, 400);
 
     const claims = decodeClaims(token);
     const sessionId = String(claims.session_id || "");
-    if (!sessionId) return json({ error: "Session identifier unavailable" }, 400);
+    if (!sessionId) return json(req, { error: "Session identifier unavailable" }, 400);
 
     const profileResponse = await fetch(
       supabaseUrl + "/rest/v1/profiles?select=first_name,last_name&id=eq." + encodeURIComponent(user.id) + "&limit=1",
@@ -57,9 +69,9 @@ Deno.serve(async (req: Request) => {
         p_payload: { name, login_at: new Date().toISOString() }
       })
     });
-    if (!queued.ok) return json({ error: "Could not queue the security alert" }, 500);
-    return json({ success: true, queued: true });
+    if (!queued.ok) return json(req, { error: "Could not queue the security alert" }, 500);
+    return json(req, { success: true, queued: true });
   } catch {
-    return json({ error: "Could not process the login alert" }, 500);
+    return json(req, { error: "Could not process the login alert" }, 500);
   }
 });
