@@ -55,7 +55,7 @@ function content(row: OutboxRow) {
   const text = item.message + (extra.length ? "\n" + extra.join("\n") : "") + "\n\nJulaDirect — Trade. Shop. Connect.";
   const list = extra.length ? "<ul>" + extra.map(x => "<li>" + x + "</li>").join("") + "</ul>" : "";
   const items = Array.isArray(p.items) ? p.items.map((it: Record<string, unknown>) => "<li>" + esc(it.title) + " × " + esc(it.quantity) + " — " + esc(it.subtotal) + "</li>").join("") : "";
-  const itemList = items ? "<h2 style=\"font-size:16px;margin:24px 0 8px\">Order items</h2><ul>" + items + "</ul>" : "";
+  const itemList = items ? `<h2 style="font-size:16px;margin:24px 0 8px">Order items</h2><ul>${items}</ul>` : "";
   const html = '<!doctype html><html><body style="margin:0;background:#f5f7fb;font-family:Arial,sans-serif;color:#172033"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="padding:28px 12px"><tr><td align="center"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background:#fff;border-radius:12px;padding:32px"><tr><td><div style="font-size:22px;font-weight:700;color:#1455c0">JulaDirect</div><h1 style="font-size:22px;margin:24px 0 12px">' + item.heading + '</h1><p style="font-size:15px;line-height:1.6">' + item.message + '</p>' + (amountText ? '<p style="font-size:16px;font-weight:700">' + amountText + '</p>' : '') + itemList + list + '<p style="margin-top:28px;color:#64748b;font-size:13px">JulaDirect — Trade. Shop. Connect.</p></td></tr></table></td></tr></table></body></html>';
   return { subject: item.subject, html, text };
 }
