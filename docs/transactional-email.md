@@ -32,6 +32,7 @@ Deploy `supabase/functions/juladirect-email-dispatch`. Invoke it with POST, a va
 - Seller application submitted: admins.
 - New customer sign-in: the signed-in user, keyed by the Supabase session ID.
 - New customer message in a support conversation: `support@juladirect.com`.
+- Important platform announcement: selected audience (`all`, `buyers` or `sellers`) through the admin-only `juladirect_queue_platform_announcement` RPC; user email preferences are respected.
 
 Supabase Auth's own templates handle signup confirmation, OTP/magic link, password recovery and supported security-change notifications. A verified sign-in event also queues a new-login alert through the dedicated Edge Function.
 
@@ -39,7 +40,7 @@ Supabase Auth's own templates handle signup confirmation, OTP/magic link, passwo
 
 The outbox uses a unique event/recipient idempotency key, provider message IDs, retry limits and an `uncertain` state for ambiguous provider outcomes. The same event is not intentionally sent through both providers. The outbox is service-role only.
 
-Users can manage their own email preferences from the account settings page. Order updates, seller updates and platform-announcement preferences default on; marketing consent defaults off. Supabase Auth security-change emails remain enabled independently of ordinary notification preferences. Platform announcements are not automatically emailed from announcement bars; a dedicated admin announcement workflow is still needed to select the relevant audience.
+Users can manage their own email preferences from the account settings page. Order updates, seller updates and platform-announcement preferences default on; marketing consent defaults off. Supabase Auth security-change emails remain enabled independently of ordinary notification preferences. Platform announcement emails are deliberately separate from announcement banners. Admins can queue a one-off announcement with a stable idempotency key and select `all`, `buyers` or `sellers`; the same key cannot be queued twice. A dedicated admin UI for this RPC is still pending.
 
 ## Not yet activated
 
