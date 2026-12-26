@@ -8,6 +8,10 @@
     let workers = [];
     let reports = [];
     let sellerApplications = [];
+    let sellerApplicationsError = null;
+    let workerApplicationsError = null;
+    let reportsLoadError = null;
+    let reviewsLoadError = null;
     let stores = [];
     let websites = [];
     let messages = [];
@@ -2389,10 +2393,11 @@
                     }
                 ) || [];
 
-        } catch (_) {
-
+        } catch (error) {
             sellerApplications = [];
+            sellerApplicationsError = error?.message || "Database request failed.";
         }
+        if (!sellerApplicationsError) sellerApplicationsError = null;
 
 
         try {
@@ -2442,6 +2447,10 @@
 
 
     function renderSellers() {
+        if (sellerApplicationsError) {
+            $("#sellerApplicationsList").innerHTML = empty("Seller applications could not be loaded: " + sellerApplicationsError);
+            return;
+        }
 
         if (
             !sellerApplications.length
@@ -2577,10 +2586,11 @@
                     }
                 ) || [];
 
-        } catch (_) {
-
+        } catch (error) {
             workers = [];
+            workerApplicationsError = error?.message || "Database request failed.";
         }
+        if (workers.length || !workerApplicationsError) workerApplicationsError = null;
 
 
         $("#countWorkers")
@@ -2595,6 +2605,10 @@
 
 
     function renderWorkers() {
+        if (workerApplicationsError) {
+            $("#workersList").innerHTML = empty("Worker applications could not be loaded: " + workerApplicationsError);
+            return;
+        }
 
         if (!workers.length) {
 
@@ -3050,10 +3064,11 @@
                     }
                 ) || [];
 
-        } catch (_) {
-
+        } catch (error) {
             reports = [];
+            reportsLoadError = error?.message || "Database request failed.";
         }
+        if (reports.length || !reportsLoadError) reportsLoadError = null;
 
 
         $("#countReports")
@@ -3072,6 +3087,10 @@
 
 
     function renderReports() {
+        if (reportsLoadError) {
+            $("#reportsList").innerHTML = empty("Marketplace reports could not be loaded: " + reportsLoadError);
+            return;
+        }
 
         if (!reports.length) {
 
@@ -3292,14 +3311,19 @@
                     }
                 ) || [];
 
-        } catch (_) {
-
+        } catch (error) {
             reviews = [];
+            reviewsLoadError = error?.message || "Database request failed.";
         }
+        if (reviews.length || !reviewsLoadError) reviewsLoadError = null;
     }
 
 
     function renderReviews() {
+        if (reviewsLoadError) {
+            $("#reviewsList").innerHTML = empty("Reviews could not be loaded: " + reviewsLoadError);
+            return;
+        }
 
         if (!reviews.length) {
 
